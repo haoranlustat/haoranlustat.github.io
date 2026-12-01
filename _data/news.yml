@@ -1,4 +1,6 @@
 # Homepage news. Newest first. `text` supports inline HTML (links, <b>).
+- date: "2026.12"
+  text: 'Our paper <b>Large-Scale Feature Selection with a Coherent Ising Machine: Methods and Applications to Single-Cell Omics Data</b> is accepted to AAAI 2027 (main track).'
 - date: "2026.06"
   text: 'Our paper on <b>ReconST</b>, optimal gene panel selection for targeted spatial transcriptomics, is published in <i>Nucleic Acids Research</i>! <a href="https://github.com/haoranlustat/ReconST">[code]</a>'
 - date: "2026.05"

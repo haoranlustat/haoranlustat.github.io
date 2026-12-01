@@ -10,6 +10,10 @@ redirect_from:
 You can also find my latest articles on my [Google Scholar profile](https://scholar.google.com/citations?hl=en&user=CvNah7sAAAAJ).
 
 
+2027
+========
+- Yiran Zhou\*, Wenxin Li\*, **Haoran Lu**\*, Qi Gao, Yin Ma, Hai Wei, Kai Wen, Ping Ma (2027). Large-Scale Feature Selection with a Coherent Ising Machine: Methods and Applications to Single-Cell Omics Data. ***AAAI Conference on Artificial Intelligence (AAAI 2027)***, to appear. (\* joint first authors)
+
 2026
 ========
 - **Haoran Lu**, Luyang Fang, Orlando Zeng, Wenxuan Zhong, Guo-Cheng Yuan, Ping Ma (2026). [Optimal Gene Panel Selection for Targeted Spatial Transcriptomics Experiments](https://academic.oup.com/nar/article-abstract/doi/10.1093/nar/gkag621/8709438?utm_source=authortollfreelink&utm_campaign=nar&utm_medium=email), ***Nucleic Acids Research***, Volume 54, Issue 11, gkag621. 
