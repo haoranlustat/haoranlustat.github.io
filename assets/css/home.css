@@ -1,5 +1,5 @@
-:root{--bg:#fff;--text:#1d1d1f;--muted:#5f6368;--accent:#a51c30;--card:#fff;--border:#e5e7eb;--shadow:0 4px 18px rgba(0,0,0,.07)}
-[data-theme=dark]{--bg:#121316;--text:#e8e9ee;--muted:#a0a5b0;--accent:#e58a96;--card:#1a1b20;--border:#2c2e36;--shadow:0 4px 18px rgba(0,0,0,.45)}
+:root{--bg:#fff;--text:#1d1d1f;--muted:#5f6368;--accent:#1a5fb4;--card:#fff;--border:#e5e7eb;--shadow:0 4px 18px rgba(0,0,0,.07)}
+[data-theme=dark]{--bg:#121316;--text:#e8e9ee;--muted:#a0a5b0;--accent:#8ab4f8;--card:#1a1b20;--border:#2c2e36;--shadow:0 4px 18px rgba(0,0,0,.45)}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:72px}
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.7 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
