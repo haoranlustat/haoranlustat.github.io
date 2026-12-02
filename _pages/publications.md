@@ -13,6 +13,7 @@ You can also find my latest articles on my [Google Scholar profile](https://scho
 2027
 ========
 - Yiran Zhou\*, Wenxin Li\*, **Haoran Lu**\*, Qi Gao, Yin Ma, Hai Wei, Kai Wen, Ping Ma (2027). Large-Scale Feature Selection with a Coherent Ising Machine: Methods and Applications to Single-Cell Omics Data. ***AAAI Conference on Artificial Intelligence (AAAI 2027)***, to appear. (\* joint first authors)
+- Yingchuan Zhang, **Haoran Lu**, Yanjun Yang, Jiaheng Cui, Xinyi Liu, Ping Ma, Wenxuan Zhong, Yiping Zhao (2027). Beyond Reconstruction Loss: Cross-Window Consensus Selection for Neural SERS Analyte-Spectrum Recovery. ***Analytical Chemistry***, to appear.
 
 2026
 ========
