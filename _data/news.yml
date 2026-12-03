@@ -9,3 +9,5 @@
   text: '<b>Knowledge Cascade</b> is published in the <i>Journal of Machine Learning Research</i>.'
 - date: "2026.05"
   text: 'Introducing <b>NeuroMAS</b>: multi-agent systems as neural networks with joint reinforcement learning, a Paper Award Honorable Mention at STAI-X 2026! <a href="https://arxiv.org/abs/2605.16757">[arXiv]</a> <a href="https://github.com/haoranlustat/NeuroMAS">[code]</a>'
+- date: "2024"
+  text: '<a href="https://doi.org/10.1080/01621459.2024.2404259">Bisection Grover’s Search</a> published in JASA. <a href="https://franklin.uga.edu/news/stories/2024/uga-researchers-unveil-development-novel-quantum-computing-algorithm">UGA news coverage</a>.'
