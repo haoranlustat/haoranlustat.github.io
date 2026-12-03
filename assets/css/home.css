@@ -24,6 +24,9 @@ button{font-family:inherit}
 .hero__banner{position:relative;display:flex;align-items:center;min-height:14.74rem}
 .hero__fx{position:absolute;inset:0;width:100%;height:100%;display:block;-webkit-mask-image:linear-gradient(to right,transparent,#000 12%,#000 90%,transparent),linear-gradient(to bottom,transparent,#000 16%,#000 84%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(to right,transparent,#000 12%,#000 90%,transparent),linear-gradient(to bottom,transparent,#000 16%,#000 84%,transparent);mask-composite:intersect}
 .hero__id{position:relative;z-index:1}
+.hero__swap{position:absolute;right:0;bottom:0;z-index:2;width:30px;height:30px;padding:0;border:0;background:none;cursor:pointer;opacity:.16;transition:opacity .25s}
+.hero__swap::before{content:"";display:block;width:7px;height:7px;margin:auto;border-radius:50%;background:var(--muted)}
+.hero__swap:hover,.hero__swap:focus-visible{opacity:.85}
 .hero__id::before{content:"";position:absolute;z-index:-1;inset:-30px -56px;background:radial-gradient(ellipse closest-side,var(--bg) 52%,transparent)}
 .hero__main{display:flex;gap:48px;align-items:flex-start;justify-content:space-between;margin-top:20px}
 .hero__text{flex:1;min-width:0}

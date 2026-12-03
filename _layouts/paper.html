@@ -20,6 +20,7 @@
   <script>if(window.matchMedia&&!window.matchMedia('(max-width:720px)').matches)document.documentElement.className='paging'</script>
 </head>
 <body>
+<a class="back" href="{{ '/' | relative_url }}">&larr; Homepage</a>
 <main class="paper">
 <div class="sheet">
   <a class="stamp" href="{{ '/' | relative_url }}">{{ site.url | remove: "https://" | remove: "http://" }}&nbsp;&nbsp;[stat.ML]&nbsp;&nbsp;{{ site.time | date: "%-d %b %Y" }}</a>
@@ -95,7 +96,7 @@
     <div class="sub">{{ teach | markdownify }}</div>
   </section>
 
-  <div class="footnote">Preprint. Under review.</div>
+  <div class="footnote">Preprint. The author is still under major revision.</div>
   <div class="pageno">1</div>
 </div>
 </main>
