@@ -14,21 +14,23 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <title>{{ site.author.name }}</title>
+  <title>{{ page.title | default: site.author.name }}</title>
   <link rel="shortcut icon" href="{{ '/images/favicon.ico' | relative_url }}">
   <link rel="stylesheet" href="{{ '/assets/css/paper.css' | relative_url }}?v={{ site.time | date: '%s' }}">
+  <script>if(window.matchMedia&&!window.matchMedia('(max-width:720px)').matches)document.documentElement.className='paging'</script>
 </head>
 <body>
-<main class="sheet">
+<main class="paper">
+<div class="sheet">
   <a class="stamp" href="{{ '/' | relative_url }}">{{ site.url | remove: "https://" | remove: "http://" }}&nbsp;&nbsp;[stat.ML]&nbsp;&nbsp;{{ site.time | date: "%-d %b %Y" }}</a>
 
-  <header class="title"><h1>{{ site.author.name }}</h1></header>
+  <header class="title"><h1>{{ page.title | default: site.author.name }}</h1></header>
 
   <div class="authors">
     <div class="author">
       <b>{{ site.author.name }}</b><br>
       {{ home.role }}<br>
-      {{ site.author.location }}<br>
+      {{ page.address | default: site.author.location }}<br>
       <code>{{ site.author.email }}</code>
     </div>
   </div>
@@ -37,6 +39,11 @@
     <h2>Abstract</h2>
     <div class="abstract__body">{{ bio | markdownify }}</div>
   </section>
+
+  <figure class="portrait">
+    <img src="{{ '/images/' | append: site.author.avatar | relative_url }}" alt="{{ site.author.name }}">
+    <figcaption>Figure 1: {{ site.author.name }}.</figcaption>
+  </figure>
 
   <section>
     <h2 class="sec">Research Interests</h2>
@@ -57,8 +64,8 @@
     {% for p in site.data.research %}
     {% assign m = p.media | downcase %}
     <figure>
-      {% unless m contains ".mp4" or m contains ".webm" %}<img src="{{ '/images/research/' | append: p.media | relative_url }}" alt="{{ p.title | escape }}" loading="lazy">{% endunless %}
-      <figcaption>Figure {{ forloop.index }}: <b>{{ p.title }}.</b> {{ p.authors | markdownify | remove: "<p>" | remove: "</p>" | strip }}{% if p.note %} ({{ p.note }}){% endif %}. {{ p.summary }} <i>{{ p.venue }}</i>{% if p.award %} ({{ p.award }}){% endif %}.{% for l in p.links %} <a href="{{ l.url }}">[{{ l.label }}]</a>{% endfor %}</figcaption>
+      {% unless m contains ".mp4" or m contains ".webm" %}<img src="{{ '/images/research/' | append: p.media | relative_url }}" alt="{{ p.title | escape }}">{% endunless %}
+      <figcaption>Figure {{ forloop.index | plus: 1 }}: <b>{{ p.title }}.</b> {{ p.authors | markdownify | remove: "<p>" | remove: "</p>" | strip }}{% if p.note %} ({{ p.note }}){% endif %}. {{ p.summary }} <i>{{ p.venue }}</i>{% if p.award %} ({{ p.award }}){% endif %}.{% for l in p.links %} <a href="{{ l.url }}">[{{ l.label }}]</a>{% endfor %}</figcaption>
     </figure>
     {% endfor %}
   </section>
@@ -91,6 +98,8 @@
 
   <div class="footnote">Preprint. Under review.</div>
   <div class="pageno">1</div>
+</div>
 </main>
+<script src="{{ '/assets/js/paper.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
 </body>
 </html>
