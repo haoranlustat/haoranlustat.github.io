@@ -44,8 +44,13 @@ li{margin:.28em 0}
 figure{margin:1.5em 0 1.7em;text-align:center}
 figure img{display:block;margin:0 auto;max-width:86%;height:auto}
 figcaption{margin-top:.75em;text-align:justify}
-.portrait img{width:11em}
-.portrait figcaption{text-align:center}
+/* the photo sits to the right of the first section, text wrapping beside it */
+.wrap{display:flow-root}
+.wrap li{text-align:left}
+.portrait{float:right;width:9em;margin:1.3em 0 .3em 2.4em}
+.portrait img{width:100%;max-width:none}
+.portrait figcaption{margin-top:.5em;text-align:center;white-space:nowrap}
+.page .portrait.pg-first{margin-top:1.3em}
 .booktabs{margin:.4em auto 1.2em;border-collapse:collapse;text-align:left}
 .booktabs caption{caption-side:top;margin-bottom:.6em;text-align:center}
 .booktabs th,.booktabs td{padding:.2em .7em;vertical-align:top}
@@ -77,7 +82,8 @@ h2.sec[data-n]::before,h2.app[data-n]::before,.sub h1[data-n]::before,.sub h2[da
   .stamp{position:static;display:block;margin:0 0 1.4em;writing-mode:horizontal-tb;transform:none;font-size:.9em;text-align:center;white-space:normal}
   .abstract__body{margin:0 1em}
   figure img{max-width:100%}
-  .portrait img{width:9em}
+  .portrait{width:7.8em;margin-left:1em}
+  .portrait figcaption{font-size:.9em}
   .booktabs{font-size:.95em}
 }
 @media print{

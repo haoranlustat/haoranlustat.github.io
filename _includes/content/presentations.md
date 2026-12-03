@@ -1,7 +1,7 @@
 <div class="upcoming">
 <h2>Upcoming</h2>
 <ul>
-<li>ICLR (Journal-to-Conference Track), 2027</li>
+<li>ICLR, 2027</li>
 </ul>
 </div>
 

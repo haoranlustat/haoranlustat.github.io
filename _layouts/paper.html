@@ -40,12 +40,11 @@
     <div class="abstract__body">{{ bio | markdownify }}</div>
   </section>
 
-  <figure class="portrait">
-    <img src="{{ '/images/' | append: site.author.avatar | relative_url }}" alt="{{ site.author.name }}">
-    <figcaption>Figure 1: {{ site.author.name }}.</figcaption>
-  </figure>
-
-  <section>
+  <section class="wrap">
+    <figure class="portrait">
+      <img src="{{ '/images/' | append: site.author.avatar | relative_url }}" alt="{{ site.author.name }}">
+      <figcaption>Figure 1: {{ site.author.name }}.</figcaption>
+    </figure>
     <h2 class="sec">Research Interests</h2>
     <ul>
       {% for i in home.interests %}<li>{{ i }}</li>{% endfor %}

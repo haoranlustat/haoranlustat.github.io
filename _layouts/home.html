@@ -22,6 +22,7 @@
           {% if site.author.googlescholar %}<a href="{{ site.author.googlescholar }}">Google Scholar</a>{% endif %}
           <a href="https://github.com/haoranlustat">GitHub</a>
           {% if site.author.email %}<a href="mailto:{{ site.author.email }}">Email</a>{% endif %}
+          <a class="readme" href="{{ '/preprint/' | relative_url }}">read me</a>
         </p>
       </div>
       <img class="hero__photo" width="220" height="240" src="{{ '/images/' | append: site.author.avatar | relative_url }}" alt="{{ site.author.name }}">
@@ -77,7 +78,7 @@
     </ul>
   </section>
 
-  <footer class="foot">© {{ site.time | date: "%Y" }} {{ site.author.name }} <a class="foot__end" href="{{ '/preprint/' | relative_url }}" aria-label="Preprint">∎</a></footer>
+  <footer class="foot">© {{ site.time | date: "%Y" }} {{ site.author.name }}</footer>
 </main>
 
 <div id="lightbox" class="lightbox" hidden><img alt=""></div>
