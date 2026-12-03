@@ -20,10 +20,10 @@
 
 /* Hero banner: three animated scenes. A small, nearly hidden button in the
    banner's corner switches between them.
-     galaxy   a spiral galaxy stippled in a single ink
+     protein  a chain that folds into a barrel of eight strands ringed by eight helices
+     galaxy   a spiral galaxy: a warm core, blue arms, and the glow of new stars along them
      quantum  a Raman measurement: a laser on a nanorod substrate, the molecules
               on it, and their spectrum taken apart into its analytes (SERS)
-     protein  a chain that folds into a barrel of eight strands ringed by eight helices
    Each scene answers the pointer in two ways. Moving it: the galaxy tilts and
    its stars stir, the laser follows, the chain melts where it is touched.
    Clicking: a star goes off and its shock runs through the disc, a drop of a
@@ -36,7 +36,7 @@
   var root = document.documentElement;
   var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   var TAU = Math.PI * 2;
-  var MODES = ['galaxy', 'quantum', 'protein'], mode = 0;
+  var MODES = ['protein', 'galaxy', 'quantum'], mode = 0;
   try { mode = Math.max(0, MODES.indexOf(sessionStorage.getItem('fx'))); } catch (e) {}
   var w = 0, h = 0, dpr = 1, dark = false;
   var cx = -1, cy = -1, px = 0, py = 0, lx = 0, ly = 0, pa = 0, aim = 0, placed = false;
@@ -73,9 +73,11 @@
       return g;
     }
     glow = tone.cols.map(sprite);
-    tone.ink = dark ? '208,220,244' : '26,44,82';          // the galaxy's one colour: silver-blue on dark, navy ink on white
+    tone.ink = dark ? '208,220,244' : '26,44,82';          // the galaxy's main colour: silver-blue on dark, navy ink on white
     tone.gInk = sprite(tone.ink);
-    tone.core = dark ? '255,238,214' : tone.ink;
+    tone.core = dark ? '255,234,204' : '200,128,56';        // its old, warm middle
+    tone.blue = dark ? '136,178,255' : '34,84,164';        // young stars in the arms
+    tone.pink = dark ? '255,138,172' : '184,66,110';       // gas lit by the stars being born in it
     tone.gCore = sprite(tone.core);
     tone.line = dark ? '8,9,12' : '34,38,52';              // the protein's outline
     // The Raman scene: the laser, three analytes, silver rods, and shaded balls for the atoms.
@@ -101,7 +103,6 @@
     tone.balls = tone.an.map(ball);
     tone.ballC = ball(dark ? '150,158,174' : '96,104,120');
     tone.rod = dark ? rod('#7d8694', '#dfe4ec', '#4a505c') : rod('#aab2bf', '#f6f8fb', '#7c8593');
-    tone.rodB = dark ? rod('#4c525d', '#8a919d', '#32363e') : rod('#cdd3dc', '#f8f9fb', '#aeb5c0');
     tex = null;
   }
 
@@ -109,7 +110,7 @@
   var rnd = rng(20261202), gauss = gaussOf(rnd), NS = 190, sky = [], i, q;
   for (i = 0; i < NS; i++) {
     sky.push({ x: rnd(), y: rnd(), s: 0.9 + rnd() * rnd() * 1.8, a: 0.35 + 0.6 * rnd(), f: 0.25 + 0.7 * rnd(),
-               p: rnd() * TAU, d: 0.3 + 0.7 * rnd(), k: rnd(), c: rnd() < 0.66 ? 1 : (rnd() < 0.4 ? 0 : rnd() < 0.5 ? 2 : rnd() < 0.5 ? 3 : 4), ray: i < 10 });
+               p: rnd() * TAU, d: 0.3 + 0.7 * rnd(), k: rnd(), c: rnd() < 0.66 ? 1 : (rnd() < 0.4 ? 0 : rnd() < 0.5 ? 2 : rnd() < 0.5 ? 3 : 4), ray: i < 16 });
   }
   function specks(T, rays, dim, mono) {       // mono: all in the galaxy's ink
     var near = pa > 0.004, S2 = 1 / (2 * 100 * 100), frac = Math.min(1, w * h / 330000);
@@ -192,30 +193,78 @@
 
   var dust = [];
   function shed(x, y, vx, vy) {                // stardust left behind by the pointer
-    if (dust.length > 160) dust.shift();
+    if (dust.length > 180) dust.shift();
     var m = 1.1 + Math.random() * 1.4;
     dust.push({ x: x + (Math.random() - 0.5) * 8, y: y + (Math.random() - 0.5) * 8,
                 vx: vx * 0.1 + (Math.random() - 0.5) * 20, vy: vy * 0.1 + (Math.random() - 0.5) * 20,
                 life: m, max: m, s: 0.7 + Math.random() * 1.3 });
   }
-  // A click sets a star off: a flash, and a shock that runs outward through the disc.
+  function dustDraw(dt, gx0, gy0) {            // stardust drifts, spirals in towards the core, and fades
+    var k, d, dx, dy, dist, f;
+    ctx.fillStyle = 'rgb(' + tone.ink + ')';
+    for (k = dust.length - 1; k >= 0; k--) {
+      d = dust[k];
+      d.life -= dt;
+      if (d.life <= 0) { dust.splice(k, 1); continue; }
+      dx = gx0 - d.x; dy = gy0 - d.y;
+      dist = Math.sqrt(dx * dx + dy * dy) + 1;
+      d.vx += (dx / dist * 46 - dy / dist * 30) * dt; d.vy += (dy / dist * 46 + dx / dist * 30) * dt;
+      d.vx *= 1 - 0.8 * dt; d.vy *= 1 - 0.8 * dt;
+      d.x += d.vx * dt; d.y += d.vy * dt;
+      f = d.life / d.max;
+      ctx.globalAlpha = (dark ? 0.85 : 0.6) * (f < 0.8 ? f / 0.8 : 1);
+      ctx.beginPath(); ctx.arc(d.x, d.y, d.s * 0.55, 0, TAU); ctx.fill();
+    }
+  }
+  // A click sets a star off: a flash with rays, sparks, and a shock that runs outward through the disc.
   var novae = [], blast = new Float32Array(9);
   function nova(x, y) {
     if (novae.length > 2) novae.shift();
     novae.push({ x: x, y: y, t: 0 });
-    if (!G) for (var n = 0; n < 26; n++) { var a = Math.random() * TAU, v = 60 + Math.random() * 160; shed(x, y, Math.cos(a) * v * 10, Math.sin(a) * v * 10); }
+    for (var n = 0; n < 24; n++) { var a = Math.random() * TAU, v = 60 + Math.random() * 160; shed(x, y, Math.cos(a) * v * 10, Math.sin(a) * v * 10); }
   }
   function novaeDraw(dt) {
-    var k, n, f, hs;
+    var k, n, f, hs, L;
     for (k = 0; k < 9; k++) blast[k] = -1;
     for (k = novae.length - 1; k >= 0; k--) { novae[k].t += dt; if (novae[k].t > 3.2) novae.splice(k, 1); }
-    ctx.strokeStyle = 'rgb(' + tone.core + ')';
     for (k = 0; k < novae.length; k++) {
       n = novae[k]; blast[k * 3] = n.x; blast[k * 3 + 1] = n.y; blast[k * 3 + 2] = n.t;
       f = Math.exp(-n.t * 3.2); hs = 16 + 70 * (1 - f);
       ctx.globalAlpha = Math.min(1, f * 1.2); ctx.drawImage(tone.gCore, n.x - hs, n.y - hs, hs * 2, hs * 2);
-      ctx.globalAlpha = (dark ? 0.5 : 0.34) * Math.exp(-n.t * 1.4); ctx.lineWidth = 1;
+      L = 8 + 60 * f * Math.min(1, n.t * 12);
+      ctx.strokeStyle = 'rgb(' + tone.core + ')'; ctx.lineWidth = 1; ctx.globalAlpha = Math.min(1, f * 1.5) * 0.85;
+      ctx.beginPath(); ctx.moveTo(n.x - L, n.y); ctx.lineTo(n.x + L, n.y); ctx.moveTo(n.x, n.y - L * 0.7); ctx.lineTo(n.x, n.y + L * 0.7); ctx.stroke();
+      ctx.strokeStyle = 'rgb(' + tone.ink + ')';
+      ctx.globalAlpha = (dark ? 0.5 : 0.34) * Math.exp(-n.t * 1.4);
       ctx.beginPath(); ctx.arc(n.x, n.y, n.t * 190, 0, TAU); ctx.stroke();
+      ctx.globalAlpha *= 0.5; ctx.lineWidth = 0.6;
+      ctx.beginPath(); ctx.arc(n.x, n.y, n.t * 120, 0, TAU); ctx.stroke();
+    }
+  }
+  // Behind the galaxy: thin coloured clouds, and now and then a meteor.
+  var CLOUDS = [[0.6, 0.2, 0.3, 0, 0.1], [0.93, 0.72, 0.26, 3, 0.07], [0.5, 0.9, 0.24, 4, 0.06]];   // x, y, size, colour, strength
+  var met = null, metNext = 2.5 + Math.random() * 3;
+  function heavens(T, dt) {
+    var k, c, sz, f, hx, hy, L, gr;
+    for (k = 0; k < CLOUDS.length; k++) {
+      c = CLOUDS[k]; sz = c[2] * Math.max(w, 2.4 * h) * (1 + 0.06 * Math.sin(T * 0.13 + k * 2));
+      ctx.globalAlpha = c[4] * (dark ? 1 : 0.35);
+      ctx.drawImage(glow[c[3]], c[0] * w - sz + 12 * Math.sin(T * 0.07 + k * 1.7), c[1] * h - sz * 0.6, 2 * sz, 1.2 * sz);
+    }
+    metNext -= dt;
+    if (metNext < 0 && !met && !reduce) {
+      met = { x: (0.5 + 0.45 * Math.random()) * w, y: (0.02 + 0.25 * Math.random()) * h, a: 2.55 + 0.4 * Math.random(), t: 0, v: 230 + 120 * Math.random() };
+      metNext = 5 + 6 * Math.random();
+    }
+    if (met) {
+      met.t += dt; f = met.t / 0.9;
+      if (f >= 1) { met = null; return; }
+      hx = met.x + Math.cos(met.a) * met.v * met.t; hy = met.y + Math.sin(met.a) * met.v * met.t; L = 80 * Math.sin(Math.PI * f);
+      gr = ctx.createLinearGradient(hx, hy, hx - Math.cos(met.a) * L, hy - Math.sin(met.a) * L);
+      gr.addColorStop(0, 'rgba(' + tone.ink + ',' + tone.met * Math.sin(Math.PI * f) + ')'); gr.addColorStop(1, 'rgba(' + tone.ink + ',0)');
+      ctx.globalAlpha = 1; ctx.strokeStyle = gr; ctx.lineWidth = 1.2; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(hx - Math.cos(met.a) * L, hy - Math.sin(met.a) * L); ctx.stroke();
+      ctx.lineCap = 'butt';
     }
   }
   function galaxy(T, dt) {
@@ -229,7 +278,14 @@
 
     if (G) {                                   // on the graphics card: stars on their own orbits
       if (dark) ctx.globalCompositeOperation = 'lighter';
-      specks(T, true, 0.9, true);
+      heavens(T, dt);
+      specks(T, true, 1, false);
+      ctx.save();                              // the disc's own light: a wide blue halo, and the bloom of the core
+      ctx.translate(gx0, gy0); ctx.rotate(tilt); ctx.scale(1, flat + 0.12);
+      hs = R * 1.25; ctx.globalAlpha = dark ? 0.2 : 0.09; ctx.drawImage(glow[0], -hs, -hs, 2 * hs, 2 * hs);
+      hs = R * 0.42; ctx.globalAlpha = dark ? 0.42 : 0.14; ctx.drawImage(tone.gCore, -hs, -hs * 1.3, 2 * hs, 2.6 * hs);
+      ctx.restore();
+      dustDraw(dt, gx0, gy0);
       novaeDraw(dt);
       G.galaxy(T, R, gx0, gy0, tilt, flat, blast);
       return;
@@ -240,7 +296,8 @@
     ctx.drawImage(tex, -D, -D, 2 * D, 2 * D);
     ctx.restore();
     if (dark) ctx.globalCompositeOperation = 'lighter';
-    specks(T, true, 0.9, true);
+    heavens(T, dt);
+    specks(T, true, 1, false);
     novaeDraw(dt);
     ctx.fillStyle = 'rgb(' + tone.ink + ')';
 
@@ -265,19 +322,7 @@
       ctx.beginPath(); ctx.arc(X, Y, s * 0.5, 0, TAU); ctx.fill();
     }
 
-    for (k = dust.length - 1; k >= 0; k--) {   // stardust drifts, spirals in towards the core, and fades
-      var d = dust[k];
-      d.life -= dt;
-      if (d.life <= 0) { dust.splice(k, 1); continue; }
-      dx = gx0 - d.x; dy = gy0 - d.y;
-      var dist = Math.sqrt(dx * dx + dy * dy) + 1;
-      d.vx += (dx / dist * 46 - dy / dist * 30) * dt; d.vy += (dy / dist * 46 + dx / dist * 30) * dt;
-      d.vx *= 1 - 0.8 * dt; d.vy *= 1 - 0.8 * dt;
-      d.x += d.vx * dt; d.y += d.vy * dt;
-      var f = d.life / d.max;
-      ctx.globalAlpha = (dark ? 0.85 : 0.6) * (f < 0.8 ? f / 0.8 : 1);
-      ctx.beginPath(); ctx.arc(d.x, d.y, d.s * 0.55, 0, TAU); ctx.fill();
-    }
+    dustDraw(dt, gx0, gy0);
   }
 
   /* ---------- Scene 2: a Raman measurement (SERS) ----------
@@ -289,11 +334,11 @@
      analyte's colour. Left alone the laser scans to and fro; with the pointer
      in the banner it follows the pointer. A click lets a drop of the next
      analyte fall on the rods. */
-  var RN = 170, RLO = 400, RHI = 1800, RMAX = 64;
+  var RN = 170, RLO = 400, RHI = 1800, RMAX = 26;
   var RLINES = [                               // each analyte's lines: shift in cm-1, height, half-width
-    [[520, 0.42, 9], [1001, 1, 7], [1030, 0.36, 7], [1075, 0.5, 9], [1580, 0.62, 11]],
-    [[612, 0.9, 8], [772, 0.46, 8], [1185, 0.34, 10], [1362, 0.85, 10], [1510, 0.78, 10], [1650, 0.5, 10]],
-    [[733, 1, 9], [960, 0.28, 10], [1330, 0.62, 12], [1460, 0.3, 11]]];
+    [[1001, 1, 8], [1075, 0.45, 10], [1580, 0.62, 12]],
+    [[612, 0.9, 9], [1362, 0.85, 11], [1510, 0.6, 11]],
+    [[733, 1, 10], [1210, 0.55, 12], [1330, 0.4, 12]]];
   var RARMS = [[3.67, 5.76], [1.57, 3.67, 5.76], [0, 3.14]];   // where each analyte's outer atoms sit round the middle one
   var rSpec = null, rBack, rNoise, rods = [], mols = [], rConc = [0, 0, 0], rTick = -1, rSpot = -1, rNext = 2, rRand = rng(31), rGauss = gaussOf(rRand);
   function ramanInit() {
@@ -309,23 +354,21 @@
     });
     rBack = new Float32Array(RN); rNoise = new Float32Array(RN);
     for (n = 0; n < RN; n++) { x = (n + 0.5) / RN; rBack[n] = 0.15 + 0.3 * Math.exp(-(x - 0.36) * (x - 0.36) / 0.15) - 0.06 * x; }
-    for (k = 1; k >= 0; k--) for (n = 0; n < 26; n++) {          // two rows of rods, the far one first
-      rods.push({ u: (n + (k ? 0.5 : 0) + (rRand() - 0.5) * 0.3) / 26, back: k, len: 0.82 + 0.36 * rRand(), tilt: 0.5 + 0.16 * rRand() });
-    }
-    for (n = 0; n < 15; n++) { x = (n + rRand()) / 15; mols.push(molecule(0.03 + 0.94 * x, x < 0.42 ? 0 : x > 0.58 ? 1 : n & 1, 1, 0)); }   // one analyte to the left, another to the right
+    for (n = 0; n < 20; n++) rods.push({ u: (n + 0.5 + (rRand() - 0.5) * 0.24) / 20, len: 0.86 + 0.28 * rRand(), tilt: 0.52 + 0.1 * rRand() });
+    for (n = 0; n < 9; n++) { x = (n + 0.25 + 0.5 * rRand()) / 9; mols.push(molecule(0.03 + 0.94 * x, x < 0.42 ? 0 : x > 0.58 ? 1 : n & 1, 1, 0)); }   // one analyte to the left, another to the right
   }
   function molecule(u, sp, y, from) { return { u: u, sp: sp, y: y, from: from, rot: rRand() * TAU, ph: rRand() * TAU, k: rRand() }; }
   function drop(x, y) {                        // a click: a few molecules of the next analyte fall where it was made
-    for (var n = 0; n < 6; n++) {
+    for (var n = 0; n < 4; n++) {
       if (mols.length >= RMAX) mols.shift();
-      mols.push(molecule(x + (rRand() - 0.5) * 0.2, rNext, -0.25 * rRand(), y));
+      mols.push(molecule(x + (n - 1.5) * 0.045 + (rRand() - 0.5) * 0.03, rNext, -0.25 * rRand(), y));
     }
     rNext = (rNext + 1) % 3;
   }
   function quantum(T, dt) {
     if (!rSpec) ramanInit();
     var small = w < 620, X0 = (small ? 0.08 : 0.585) * w, X1 = (small ? 0.92 : 0.94) * w, XW = X1 - X0;
-    var yb = 0.8 * h, RL = 0.115 * h, yf = yb - RL * 0.84, bond = Math.max(5.5, 0.034 * h), sig = 0.075 * h;
+    var yb = 0.8 * h, RL = 0.115 * h, yf = yb - RL * 0.84, bond = Math.max(5.5, 0.034 * h), sig = 0.09 * h;
     var PYB = 0.45 * h, PH = 0.3 * h, n, k, m, x, y, v, I, sp, raw = [0, 0, 0], tot;
     var laser = 'rgb(' + tone.laser + ')', line = 'rgb(' + tone.line + ')', muted = 'rgb(' + tone.cols[1] + ')';
 
@@ -344,7 +387,7 @@
       m.I = Math.exp(-(m.X - rSpot) * (m.X - rSpot) / (2 * sig * sig));
       if (m.y >= 1) raw[m.sp] += m.I;
     }
-    for (sp = 0, tot = 0; sp < 3; sp++) { rConc[sp] += (1 - Math.exp(-raw[sp] / 1.5) - rConc[sp]) * (dt ? 1 - Math.exp(-dt * 5) : 1); tot += rConc[sp]; }
+    for (sp = 0, tot = 0; sp < 3; sp++) { rConc[sp] += (1 - Math.exp(-raw[sp] / 0.8) - rConc[sp]) * (dt ? 1 - Math.exp(-dt * 5) : 1); tot += rConc[sp]; }
     tot = Math.min(1, tot);
 
     // The spectrum, behind everything else: axis, background, each analyte's part, and the measured line.
@@ -352,16 +395,10 @@
     function sx(i) { return X0 + (i + 0.5) / RN * XW; }
     ctx.lineJoin = 'round'; ctx.lineCap = 'butt';
     ctx.strokeStyle = ctx.fillStyle = muted; ctx.lineWidth = 1; ctx.globalAlpha = 0.5;
-    ctx.beginPath(); ctx.moveTo(X0, PYB + 0.5); ctx.lineTo(X1, PYB + 0.5);
-    for (v = RLO; v <= RHI; v += 200) { x = X0 + (v - RLO) / (RHI - RLO) * XW; ctx.moveTo(x, PYB); ctx.lineTo(x, PYB + (v % 400 === 200 ? 4 : 2.5)); }
-    ctx.stroke();
-    ctx.font = (small ? 9 : 10) + 'px "Times New Roman",Times,serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.globalAlpha = 0.62;
-    for (v = 600; v <= 1400; v += 400) ctx.fillText(v, X0 + (v - RLO) / (RHI - RLO) * XW, PYB + 6);
-    ctx.textAlign = 'right'; ctx.fillText('Raman shift (cm⁻¹)', X1, PYB + 6);
+    ctx.beginPath(); ctx.moveTo(X0, PYB + 0.5); ctx.lineTo(X1, PYB + 0.5); ctx.stroke();
+    ctx.font = (small ? 9 : 10) + 'px "Times New Roman",Times,serif'; ctx.textBaseline = 'top'; ctx.globalAlpha = 0.6;
+    ctx.textAlign = 'right'; ctx.fillText('Raman shift', X1, PYB + 5);
     var back = 0.5 + 0.5 * tot;
-    ctx.globalAlpha = 0.5; ctx.setLineDash([3, 3]);
-    ctx.beginPath(); for (n = 0; n < RN; n++) { if (n) ctx.lineTo(sx(n), sy(rBack[n] * back)); else ctx.moveTo(sx(n), sy(rBack[n] * back)); }
-    ctx.stroke(); ctx.setLineDash([]);
     for (sp = 0; sp < 3; sp++) {
       if (rConc[sp] < 0.02) continue;
       ctx.fillStyle = ctx.strokeStyle = 'rgb(' + tone.an[sp] + ')';
@@ -380,7 +417,7 @@
     ctx.beginPath();
     for (n = 0; n < RN; n++) {
       v = rBack[n] * back + rSpec[0][n] * rConc[0] + rSpec[1][n] * rConc[1] + rSpec[2][n] * rConc[2];
-      v += rNoise[n] * 0.022 * Math.sqrt(0.4 + v);
+      v += rNoise[n] * 0.014 * Math.sqrt(0.4 + v);
       if (n) ctx.lineTo(sx(n), sy(v)); else ctx.moveTo(sx(n), sy(v));
     }
     ctx.stroke();
@@ -390,14 +427,11 @@
       if (sp === rNext) { ctx.globalAlpha = 0.6; ctx.strokeStyle = muted; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, 7, 0, TAU); ctx.stroke(); }
     }
 
-    // The scattered light gathered up towards the spectrum, a share for each analyte under the beam.
-    for (sp = 0; sp < 3; sp++) {
-      if (rConc[sp] < 0.02) continue;
-      var gr = ctx.createLinearGradient(0, yf, 0, PYB + 16);
-      gr.addColorStop(0, 'rgba(' + tone.an[sp] + ',' + (dark ? 0.34 : 0.26) * rConc[sp] + ')'); gr.addColorStop(1, 'rgba(' + tone.an[sp] + ',0)');
-      ctx.fillStyle = gr; ctx.globalAlpha = 1;
-      ctx.beginPath(); ctx.moveTo(rSpot - 2, yf); ctx.lineTo(rSpot - 0.16 * h + sp * 5, PYB + 16); ctx.lineTo(rSpot + 0.12 * h + sp * 5, PYB + 16); ctx.lineTo(rSpot + 2, yf); ctx.closePath(); ctx.fill();
-    }
+    // The scattered light gathered up towards the spectrum.
+    var gr = ctx.createLinearGradient(0, yf, 0, PYB + 14);
+    gr.addColorStop(0, 'rgba(' + tone.cols[1] + ',' + (dark ? 0.26 : 0.2) * tot + ')'); gr.addColorStop(1, 'rgba(' + tone.cols[1] + ',0)');
+    ctx.fillStyle = gr; ctx.globalAlpha = 1;
+    ctx.beginPath(); ctx.moveTo(rSpot - 2, yf); ctx.lineTo(rSpot - 0.14 * h, PYB + 14); ctx.lineTo(rSpot + 0.14 * h, PYB + 14); ctx.lineTo(rSpot + 2, yf); ctx.closePath(); ctx.fill();
 
     // The bed of rods on its slide.
     var slab = ctx.createLinearGradient(0, yb, 0, yb + 0.045 * h);
@@ -405,10 +439,10 @@
     ctx.globalAlpha = 1; ctx.fillStyle = slab; ctx.strokeStyle = line; ctx.lineWidth = 0.8;
     ctx.beginPath(); ctx.rect(X0 - 8, yb - 1, XW + 20, 0.045 * h); ctx.fill(); ctx.globalAlpha = 0.6; ctx.stroke();
     for (k = 0; k < rods.length; k++) {
-      var rd = rods[k], rw = RL * 0.23, rl = RL * rd.len * (rd.back ? 0.9 : 1);
+      var rd = rods[k], rw = RL * 0.23, rl = RL * rd.len;
       ctx.save();
-      ctx.translate(X0 + rd.u * XW - (rd.back ? 0 : 0), yb - (rd.back ? 0.028 * h : 0)); ctx.rotate(rd.tilt);
-      ctx.globalAlpha = 1; ctx.drawImage(rd.back ? tone.rodB : tone.rod, -rw / 2, -rl, rw, rl);
+      ctx.translate(X0 + rd.u * XW, yb); ctx.rotate(rd.tilt);
+      ctx.globalAlpha = 1; ctx.drawImage(tone.rod, -rw / 2, -rl, rw, rl);
       ctx.restore();
     }
 
@@ -662,9 +696,9 @@
     // and the stars drift through them.
     var pts = program([
       'attribute vec4 aOrb;',                  // orbit radius, phase, height above the disc, seed
-      'attribute vec4 aLook;',                 // size in px, brightness, kind (0 star, 1 arm star, 2 haze), twinkle phase
-      'uniform float uT, uR, uDpr, uFlat, uUp, uGain, uHaze, uMid;',
-      'uniform vec2 uRes, uC, uRot; uniform vec3 uPtr, uInk, uCore, uBlast[3];',
+      'attribute vec4 aLook;',                 // size in px, brightness, kind (0 star, 1 arm star, 2 haze, 3 glowing knot), twinkle phase
+      'uniform float uT, uR, uDpr, uFlat, uUp, uGain, uHaze, uMid, uKnot;',
+      'uniform vec2 uRes, uC, uRot; uniform vec3 uPtr, uInk, uCore, uBlue, uPink, uBlast[3];',
       'varying vec4 vCol; varying float vSoft;',
       'void main() {',
       '  float a = aOrb.x, kap = mix(1.0, 0.78, smoothstep(0.05, 0.24, a));',
@@ -682,13 +716,19 @@
       '    float bw = exp(-br * br / 420.0) * exp(-b.z * 1.4) * step(0.0, b.z);',
       '    q += bd / bl * bw * 20.0; g += bw * 1.5;',
       '  }',
-      '  float arm = 0.5 - 0.5 * sin(2.0 * th); arm *= arm;',          // 1 where the orbits crowd together
-      '  float al = aLook.y * (0.8 + 0.2 * sin(uT * (0.6 + aOrb.w) + aLook.w)) * uGain * (1.0 + 1.5 * g);',
+      '  float s2 = sin(2.0 * th), c2 = cos(2.0 * th), arm = 0.5 - 0.5 * s2; arm *= arm;',   // arm: 1 where the orbits crowd together
+      '  float lane = clamp(c2, 0.0, 1.0) * clamp(-s2, 0.0, 1.0) * 2.0 * smoothstep(0.1, 0.3, a);',   // the dust lane along one edge of each arm
+      '  float al = aLook.y * (0.8 + 0.2 * sin(uT * (0.6 + aOrb.w) + aLook.w)) * uGain * (1.0 + 0.45 * g);',
       '  if (aLook.z > 0.5) al *= (0.05 + 1.5 * arm) * (0.62 + 0.38 * sin(a * 41.0) * sin(a * 17.0 + 1.0));',   // brighter in the arms, and patchy along them
       '  al *= (1.0 - smoothstep(0.8, 1.08, a)) * mix(uMid, 1.0, smoothstep(0.03, 0.42, a));',   // the crowded middle is held back so it keeps its shape
-      '  if (aLook.z > 1.5) al *= uHaze;',
-      '  float size = aLook.x * uDpr * ps * (1.0 + 0.5 * g) * uR / 230.0;'], TAIL, [
-      '  vCol = vec4(mix(uCore, uInk, smoothstep(0.02, 0.3, a)), al);',
+      '  if (aLook.z > 2.5) al *= arm * uKnot; else if (aLook.z > 1.5) al *= uHaze; else al *= 1.0 - 0.6 * lane;',
+      '  float size = aLook.x * uDpr * ps * (1.0 + 0.3 * g) * uR / 230.0;'], TAIL, [
+      '  float rout = smoothstep(0.1, 0.32, a);',
+      '  vec3 col = mix(uCore, uInk, smoothstep(0.02, 0.3, a));',
+      '  if (aLook.z > 2.5) col = mix(uPink, uBlue, step(0.7, aOrb.w));',                       // knots: mostly rose, some blue clusters
+      '  else if (aLook.z > 1.5) col = mix(mix(uCore, uBlue, rout), uPink, 0.4 * step(0.62, aOrb.w) * rout);',
+      '  else if (aLook.z > 0.5) col = mix(col, uBlue, arm * (0.3 + 0.6 * aOrb.w) * rout);',     // the arms' stars are young and blue
+      '  vCol = vec4(col, al);',
       '  vSoft = step(1.5, aLook.z);',
       '}']), FS_POINT);
     // Protein: a tube built on the CPU each frame, lit softly here. Drawn a second time
@@ -744,7 +784,8 @@
           d[o + 2] = g() * 0.011;
           m = m * m * m;
           if (u > 0.95) { d[o + 4] = 14 + 40 * r(); d[o + 5] = 0.5 + 0.5 * r(); d[o + 6] = 2; }             // haze
-          else if (u > 0.45) { d[o + 4] = 0.7 + 1.7 * m; d[o + 5] = 0.2 + 0.8 * m + 0.25 * r(); d[o + 6] = 1; }   // stars that light up in the arms
+          else if (u > 0.94) { d[o + 4] = 3.5 + 6 * r(); d[o + 5] = 0.5 + 0.5 * r(); d[o + 6] = 3; }        // knots of glowing gas, seen only along the arms
+          else if (u > 0.45) { d[o + 4] = 0.7 + 1.7 * m + (m > 0.97 ? 1.7 : 0); d[o + 5] = 0.2 + 0.8 * m + 0.25 * r(); d[o + 6] = 1; }   // stars that light up in the arms, a few of them giants
           else { d[o + 4] = 0.6 + 1.2 * m * m; d[o + 5] = 0.08 + 0.45 * m + 0.17 * r(); d[o + 6] = 0; }
         }
         d[o] = a; d[o + 1] = r() * TAU; d[o + 3] = r(); d[o + 7] = r() * TAU;
@@ -766,7 +807,8 @@
         points(pts);
         gl.bindBuffer(gl.ARRAY_BUFFER, gbuf);
         attr(pts, 'aOrb', 4, 32, 0); attr(pts, 'aLook', 4, 32, 16);
-        var ink = rgb(tone.ink), core = rgb(tone.core);
+        var ink = rgb(tone.ink), core = rgb(tone.core), blue = rgb(tone.blue), pink = rgb(tone.pink);
+        gl.uniform3f(pts.u.uBlue, blue[0], blue[1], blue[2]); gl.uniform3f(pts.u.uPink, pink[0], pink[1], pink[2]); gl.uniform1f(pts.u.uKnot, dark ? 0.9 : 0.75);
         gl.uniform1f(pts.u.uT, T); gl.uniform1f(pts.u.uR, R); gl.uniform1f(pts.u.uFlat, flat); gl.uniform1f(pts.u.uUp, Math.sqrt(1 - flat * flat));
         gl.uniform1f(pts.u.uGain, dark ? 0.5 : 0.6); gl.uniform1f(pts.u.uHaze, dark ? 0.05 : 0.022); gl.uniform1f(pts.u.uMid, dark ? 0.26 : 0.8);
         gl.uniform2f(pts.u.uC, x0, y0); gl.uniform2f(pts.u.uRot, Math.cos(tilt), Math.sin(tilt));
@@ -871,7 +913,7 @@
   }
 
   /* ---------- Shared: drawing, pointer, loop ---------- */
-  var scenes = [galaxy, quantum, protein];
+  var scenes = [protein, galaxy, quantum];
   function draw(T, dt) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
@@ -895,7 +937,7 @@
           px += (mx - px) * e; py += (my - py) * e;
           nx = Math.max(-1, Math.min(1, (mx - 0.73 * w) / (0.5 * w))); ny = Math.max(-1, Math.min(1, (my - 0.5 * h) / (0.5 * h)));
           var mdx = mx - lx, mdy = my - ly, moved = Math.sqrt(mdx * mdx + mdy * mdy), j;
-          if (mode === 0 && !G) {              // stardust along the path travelled since the last frame
+          if (MODES[mode] === 'galaxy') {        // stardust along the path travelled since the last frame
             var n = Math.min(3, Math.floor(moved / 12));
             for (j = 0; j < n; j++) shed(lx + mdx * (j + 1) / n, ly + mdy * (j + 1) / n, mdx / dt, mdy / dt);
           }
@@ -947,8 +989,8 @@
   banner.addEventListener('click', function (e) {        // each scene's second answer to the pointer
     if (e.target.closest && e.target.closest('a,button')) return;
     var r = banner.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
-    if (mode === 0) nova(mx, my);
-    else if (mode === 1) { var X0 = (w < 620 ? 0.08 : 0.585) * w, X1 = (w < 620 ? 0.92 : 0.94) * w; drop(Math.max(0.04, Math.min(0.96, (mx - X0) / (X1 - X0))), my); }
+    if (MODES[mode] === 'galaxy') nova(mx, my);
+    else if (MODES[mode] === 'quantum') { var X0 = (w < 620 ? 0.08 : 0.585) * w, X1 = (w < 620 ? 0.92 : 0.94) * w; drop(Math.max(0.04, Math.min(0.96, (mx - X0) / (X1 - X0))), my); }
     else refold();
     run();
   });
