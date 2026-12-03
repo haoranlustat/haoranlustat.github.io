@@ -27,7 +27,6 @@ button{font-family:inherit}
 .hero__swap{position:absolute;right:0;bottom:0;z-index:2;width:30px;height:30px;padding:0;border:0;background:none;cursor:pointer;opacity:.16;transition:opacity .25s}
 .hero__swap::before{content:"";display:block;width:7px;height:7px;margin:auto;border-radius:50%;background:var(--muted)}
 .hero__swap:hover,.hero__swap:focus-visible{opacity:.85}
-.hero__id::before{content:"";position:absolute;z-index:-1;inset:-30px -56px;background:radial-gradient(ellipse closest-side,var(--bg) 52%,transparent)}
 .hero__main{display:flex;gap:48px;align-items:flex-start;justify-content:space-between;margin-top:20px}
 .hero__text{flex:1;min-width:0}
 .hero h1{font-size:2.5263rem;font-weight:700;line-height:1.15;margin:0 0 10px}
@@ -90,7 +89,6 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
   .nav__theme{position:absolute;top:8px;right:20px}
   .hero{padding-top:4px}
   .hero__banner{min-height:230px}
-  .hero__id::before{inset:-26px -34px}
   .hero__main{flex-direction:column-reverse;gap:24px;margin-top:12px}
   .hero__photo{width:160px}
   .hero h1{font-size:35px}

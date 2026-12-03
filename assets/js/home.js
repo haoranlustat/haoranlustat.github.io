@@ -22,6 +22,7 @@
    banner's corner switches between them.
      protein  a chain that folds into a barrel of eight strands ringed by eight helices
      galaxy   a spiral galaxy: a warm core, blue arms, and the glow of new stars along them
+              (a night scene: only on the dark page; on the light one the protein stands in)
      quantum  a Raman measurement: a laser on a nanorod substrate, the molecules
               on it, and their spectrum taken apart into its analytes (SERS)
    Each scene answers the pointer in two ways. Moving it: the galaxy tilts and
@@ -36,8 +37,8 @@
   var root = document.documentElement;
   var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   var TAU = Math.PI * 2;
-  var MODES = ['protein', 'galaxy', 'quantum'], mode = 0;
-  try { mode = Math.max(0, MODES.indexOf(sessionStorage.getItem('fx'))); } catch (e) {}
+  var MODES = ['protein', 'galaxy', 'quantum'], want = 0, mode = 0;   // want: the scene chosen; mode: the one shown
+  try { want = mode = Math.max(0, MODES.indexOf(sessionStorage.getItem('fx'))); } catch (e) {}
   var w = 0, h = 0, dpr = 1, dark = false;
   var cx = -1, cy = -1, px = 0, py = 0, lx = 0, ly = 0, pa = 0, aim = 0, placed = false;
   var lean = 0, tip = 0;                       // how far the object is turned and tipped by the pointer, -1 to 1
@@ -104,6 +105,7 @@
     tone.ballC = ball(dark ? '150,158,174' : '96,104,120');
     tone.rod = dark ? rod('#7d8694', '#dfe4ec', '#4a505c') : rod('#aab2bf', '#f6f8fb', '#7c8593');
     tex = null;
+    mode = !dark && MODES[want] === 'galaxy' ? 0 : want;   // the galaxy keeps to the dark page
   }
 
   // Faint specks across the whole banner (stars, or just depth); the first few can carry rays.
@@ -974,7 +976,9 @@
   var swap = document.querySelector('.hero__swap');
   if (swap) {
     swap.addEventListener('click', function () {
-      mode = (mode + 1) % MODES.length;
+      want = (mode + 1) % MODES.length;
+      if (!dark && MODES[want] === 'galaxy') want = (want + 1) % MODES.length;
+      mode = want;
       try { sessionStorage.setItem('fx', MODES[mode]); } catch (e) {}
       dust.length = 0; novae.length = 0; rSpot = -1; fState = 1; fT = 0; fold = 0;
       draw(t0 + performance.now() / 1000, 0);

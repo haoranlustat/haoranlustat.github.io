@@ -25,7 +25,9 @@ a:hover{text-decoration:underline}
 html.paging .sheet{visibility:hidden;animation:paper-reveal 0s 5s forwards}
 @keyframes paper-reveal{to{visibility:visible}}
 
-.stamp{position:absolute;left:3.1em;top:9em;writing-mode:vertical-rl;transform:rotate(180deg);font-size:2em;color:#7f7f7f;white-space:nowrap}
+/* the identifier arXiv prints up the left margin, 20pt grey, from a fixed foot (lengths here are in its own em = 20pt) */
+.stamp{position:absolute;left:1.1em;top:4.6em;writing-mode:vertical-rl;transform:rotate(180deg);font-size:2em;color:#7f7f7f;white-space:nowrap}
+.page .stamp{top:auto;bottom:11.5em}
 .stamp:hover{text-decoration:none;color:#555}
 .title{border-top:.4em solid #000;border-bottom:.1em solid #000;padding:1.75em 0 1.95em;text-align:center}
 .title h1{margin:0;font-size:1.7em;line-height:1.15;font-weight:700}
