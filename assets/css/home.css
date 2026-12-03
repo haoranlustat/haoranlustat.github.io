@@ -1,8 +1,8 @@
-:root{color-scheme:light;--bg:#fff;--text:#1d1d1f;--muted:#5f6368;--accent:#1a5fb4;--card:#fff;--border:#e5e7eb;--shadow:0 4px 18px rgba(0,0,0,.07)}
+:root{color-scheme:light;--bg:#fff;--text:#111;--muted:#54585e;--accent:#1a5fb4;--card:#fff;--border:#e5e7eb;--shadow:0 4px 18px rgba(0,0,0,.07)}
 [data-theme=dark]{color-scheme:dark;--bg:#121316;--text:#e8e9ee;--muted:#a0a5b0;--accent:#8ab4f8;--card:#1a1b20;--border:#2c2e36;--shadow:0 4px 18px rgba(0,0,0,.45)}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:72px}
-body{margin:0;background:var(--bg);color:var(--text);font:19px/1.6 "Times New Roman",Times,"Liberation Serif","Nimbus Roman",serif;-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--bg);color:var(--text);font:19px/1.6 "Times New Roman",Times,"Liberation Serif","Nimbus Roman",serif;-webkit-text-stroke:.3px currentColor}
 a{color:var(--accent);text-decoration:none}
 a:hover{text-decoration:underline}
 h1,h2,h3{font-family:inherit}
@@ -17,11 +17,12 @@ button{font-family:inherit}
 .nav__links a.is-current{color:var(--text);font-weight:600}
 .nav__theme{border:1px solid var(--border);background:var(--bg);color:var(--text);width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:14px}
 .wrap{max-width:960px;margin:0 auto;padding:0 24px}
-.hero{padding:28px 0 44px}
-.hero__banner{position:relative;display:flex;align-items:center;min-height:300px;padding:32px 44px;border:1px solid var(--border);border-radius:14px;overflow:hidden;background:linear-gradient(100deg,var(--bg) 36%,rgba(26,95,180,.08));background:linear-gradient(100deg,var(--bg) 36%,color-mix(in srgb,var(--accent) 9%,var(--bg)))}
-.hero__fx{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hero{padding:12px 0 44px}
+.hero__banner{position:relative;display:flex;align-items:center;min-height:280px}
+.hero__fx{position:absolute;inset:0;width:100%;height:100%;display:block;-webkit-mask-image:linear-gradient(to right,transparent,#000 12%,#000 90%,transparent),linear-gradient(to bottom,transparent,#000 16%,#000 84%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(to right,transparent,#000 12%,#000 90%,transparent),linear-gradient(to bottom,transparent,#000 16%,#000 84%,transparent);mask-composite:intersect}
 .hero__id{position:relative;z-index:1}
-.hero__main{display:flex;gap:48px;align-items:flex-start;justify-content:space-between;margin-top:36px}
+.hero__id::before{content:"";position:absolute;z-index:-1;inset:-30px -56px;background:radial-gradient(ellipse closest-side,var(--bg) 52%,transparent)}
+.hero__main{display:flex;gap:48px;align-items:flex-start;justify-content:space-between;margin-top:20px}
 .hero__text{flex:1;min-width:0}
 .hero h1{font-size:48px;font-weight:700;line-height:1.15;margin:0 0 10px}
 .hero__role{color:var(--muted);margin:0;font-size:19px}
@@ -53,6 +54,8 @@ button{font-family:inherit}
 .card__links{display:flex;gap:18px;font-size:17.5px;font-weight:500;margin-top:8px!important}
 .more{margin:18px 0 0;font-weight:500}
 .foot{padding:28px 0 44px;text-align:center;color:var(--muted);font-size:16.5px;border-top:1px solid var(--border)}
+.foot__end{margin-left:.5em;font-size:.7em;color:inherit;opacity:.3;transition:opacity .3s}
+.foot__end:hover{opacity:1;text-decoration:none}
 .lightbox{position:fixed;inset:0;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;z-index:50;cursor:zoom-out;padding:24px}
 .lightbox[hidden]{display:none}
 .lightbox img{max-width:100%;max-height:100%;background:#fff;border-radius:6px}
@@ -79,9 +82,10 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
   .nav__links{gap:16px;font-size:16px;overflow-x:auto;white-space:nowrap;scrollbar-width:none}
   .nav__links::-webkit-scrollbar{display:none}
   .nav__theme{position:absolute;top:8px;right:20px}
-  .hero{padding-top:20px}
-  .hero__banner{align-items:flex-start;min-height:300px;padding:24px 22px}
-  .hero__main{flex-direction:column-reverse;gap:24px;margin-top:28px}
+  .hero{padding-top:4px}
+  .hero__banner{min-height:230px}
+  .hero__id::before{inset:-26px -34px}
+  .hero__main{flex-direction:column-reverse;gap:24px;margin-top:12px}
   .hero__photo{width:160px}
   .hero h1{font-size:35px}
   .card{flex-direction:column;align-items:stretch;gap:16px}

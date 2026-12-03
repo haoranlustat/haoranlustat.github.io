@@ -18,9 +18,9 @@
 })();
 
 
-/* Hero banner: a small neural network. Signals travel forward through it on
-   their own; nodes near the mouse pointer fire and send signals both forward
-   (blue) and backward (violet), like a forward pass and backpropagation. */
+/* Hero banner: contour lines of a slowly drifting smooth surface, like the
+   level sets of a density or a loss landscape. The mouse pointer adds a gentle
+   peak that the contours form around. Motion is deliberately slow and soft. */
 (function () {
   var banner = document.querySelector('.hero__banner');
   var cv = document.querySelector('.hero__fx');
@@ -28,220 +28,128 @@
   var ctx = cv.getContext('2d');
   var root = document.documentElement;
   var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  var w = 0, h = 0, dpr = 1, narrow = null;
-  var nodes = [], edges = [], pulses = [], inputs = [], outputs = [];
-  var cx = -1, cy = -1, mx = -9999, my = -9999, inside = false;
-  var raf = 0, last = 0, ambientAt = 0, ambientN = 0, visible = true;
-  var pal = null, sprites = {};
-  var seed = 20261;
-  function rand() { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
-
+  var CELL = 10, LEVELS = 24, STEP = 0.17, BASE = 0.14, peak = 0;
+  var w = 0, h = 0, dpr = 1, cols = 0, rows = 0, field = null;
+  var cx = -1, cy = -1, px = 0, py = 0, pa = 0, aim = 0, placed = false;
+  var raf = 0, last = 0, visible = true, t0 = Math.random() * 200;
+  // Hills of the surface: centre (as a fraction of the banner), drift, width, height.
+  var hills = [
+    { x: 0.70, y: 0.42, ax: 0.10, ay: 0.16, sx: 0.20, sy: 0.50, a: 1.00, f: 0.050, p: 0.0 },
+    { x: 0.88, y: 0.66, ax: 0.07, ay: 0.14, sx: 0.14, sy: 0.42, a: 0.80, f: 0.037, p: 1.9 },
+    { x: 0.50, y: 0.74, ax: 0.09, ay: 0.12, sx: 0.17, sy: 0.40, a: 0.62, f: 0.043, p: 3.7 },
+    { x: 0.30, y: 0.22, ax: 0.08, ay: 0.10, sx: 0.16, sy: 0.38, a: 0.55, f: 0.031, p: 5.1 },
+    { x: 0.10, y: 0.74, ax: 0.06, ay: 0.10, sx: 0.13, sy: 0.36, a: 0.50, f: 0.045, p: 2.6 }
+  ];
+  var tone;
   function palette() {
-    pal = root.getAttribute('data-theme') === 'dark'
-      ? { dark: true, line: '138,180,248', node: [138, 180, 248], hot: [214, 232, 255], fwd: '96,205,255', back: '186,156,255' }
-      : { dark: false, line: '26,95,180', node: [120, 160, 214], hot: [22, 84, 170], fwd: '16,128,216', back: '126,82,222' };
-    sprites = {};
-  }
-  function glow(rgb) {
-    if (sprites[rgb]) return sprites[rgb];
-    var c = document.createElement('canvas'); c.width = c.height = 64;
-    var g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-    gr.addColorStop(0, 'rgba(' + rgb + ',.85)');
-    gr.addColorStop(0.3, 'rgba(' + rgb + ',.3)');
-    gr.addColorStop(1, 'rgba(' + rgb + ',0)');
-    g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
-    return (sprites[rgb] = c);
+    tone = root.getAttribute('data-theme') === 'dark'
+      ? { lo: [120, 144, 190], hi: [176, 200, 240], top: [220, 194, 150], a0: 0.24, a1: 0.62 }
+      : { lo: [118, 140, 178], hi: [44, 72, 124], top: [164, 126, 78], a0: 0.2, a1: 0.56 };
   }
 
-  function link(a, b) {
-    for (var i = 0; i < a.out.length; i++) if (a.out[i].b === b) return;
-    var e = { a: a, b: b, heat: 0 };
-    edges.push(e); a.out.push(e); b.inn.push(e);
-  }
-  function build() {
-    seed = 20261;
-    var counts = narrow ? [2, 4, 5, 5, 4, 2] : [3, 4, 6, 7, 6, 7, 6, 4, 3];
-    var L = counts.length, layers = [], i, j;
-    nodes = []; edges = []; pulses = [];
-    for (i = 0; i < L; i++) {
-      layers[i] = [];
-      for (j = 0; j < counts[i]; j++) {
-        var nd = {
-          u: 0.05 + 0.9 * i / (L - 1) + (rand() - 0.5) * 0.035,
-          v: (j + 0.5) / counts[i] + (rand() - 0.5) * 0.06,
-          x: 0, y: 0, out: [], inn: [], e: 0, cool: 0,
-          ph: rand() * 6.283, sp: 0.35 + rand() * 0.5, amp: 3 + rand() * 4
-        };
-        nodes.push(nd); layers[i].push(nd);
-      }
+  function compute(T) {
+    var hs = [], i, x, y, k = 0;
+    peak = 0;
+    for (i = 0; i < hills.length; i++) {
+      var g = hills[i];
+      hs.push([
+        (g.x + g.ax * Math.sin(T * g.f + g.p)) * w,
+        (g.y + g.ay * Math.cos(T * g.f * 0.8 + g.p)) * h,
+        1 / (2 * Math.pow(g.sx * w * (w < 620 ? 1.7 : 1), 2)),
+        1 / (2 * Math.pow(g.sy * h, 2)),
+        g.a
+      ]);
     }
-    var near = function (list, v) {
-      return list.slice().sort(function (p, q) { return Math.abs(p.v - v) - Math.abs(q.v - v); });
-    };
-    for (i = 0; i < L - 1; i++) {
-      for (j = 0; j < layers[i].length; j++) {
-        var a = layers[i][j], s = near(layers[i + 1], a.v), k = 2 + (rand() < 0.45 ? 1 : 0);
-        for (var t = 0; t < k && t < s.length; t++) link(a, s[t]);
+    if (pa > 0.004) hs.push([px, py, 1 / (2 * 74 * 74), 1 / (2 * 74 * 74), 0.8 * pa]);
+    for (y = 0; y <= rows; y++) {
+      for (x = 0; x <= cols; x++) {
+        var v = 0, X = x * CELL, Y = y * CELL;
+        for (i = 0; i < hs.length; i++) {
+          var dx = X - hs[i][0], dy = Y - hs[i][1];
+          v += hs[i][4] * Math.exp(-(dx * dx * hs[i][2] + dy * dy * hs[i][3]));
+        }
+        if (v > peak) peak = v;
+        field[k++] = v;
       }
-    }
-    for (i = 1; i < L; i++) {
-      for (j = 0; j < layers[i].length; j++) {
-        if (!layers[i][j].inn.length) link(near(layers[i - 1], layers[i][j].v)[0], layers[i][j]);
-      }
-    }
-    inputs = layers[0]; outputs = layers[L - 1];
-  }
-
-  // The network fades out around the name and role so the text stays clear.
-  var idEl = banner.querySelector('.hero__id'), box = [0, 0, 0, 0];
-  function fade(x, y) {
-    var dx = Math.max(box[0] - x, 0, x - box[2]), dy = Math.max(box[1] - y, 0, y - box[3]);
-    var f = Math.sqrt(dx * dx + dy * dy) / 64;
-    if (f > 1) return 1;
-    return 0.05 + 0.95 * f * f * (3 - 2 * f);
-  }
-  function at(e, t) {
-    var a = e.a, b = e.b, c = (b.x - a.x) * 0.5, m = 1 - t;
-    var x = m * m * m * a.x + 3 * m * m * t * (a.x + c) + 3 * m * t * t * (b.x - c) + t * t * t * b.x;
-    var y = m * m * m * a.y + 3 * m * m * t * a.y + 3 * m * t * t * b.y + t * t * t * b.y;
-    return [x, y];
-  }
-
-  function fire(n, s, dir, kind) {
-    n.e = Math.min(1, n.e + s * 0.8);
-    if (s < 0.2) return;
-    var list = dir > 0 ? n.out : n.inn;
-    if (!list.length) return;
-    var k = pulses.length > 220 ? 1 : (s > 0.6 ? 2 : 1), start = Math.floor(Math.random() * list.length);
-    for (var i = 0; i < k && i < list.length; i++) {
-      pulses.push({ e: list[(start + i) % list.length], t: dir > 0 ? 0 : 1, dir: dir, s: s * 0.88, kind: kind, v: 1.15 + Math.random() * 0.7 });
     }
   }
 
-  function step(dt, T, now) {
-    var i, n, p;
-    if (cx >= 0) {
-      var r = banner.getBoundingClientRect();
-      mx = cx - r.left; my = cy - r.top;
-      inside = mx >= 0 && mx <= w && my >= 0 && my <= h;
-    } else { inside = false; }
-    var padY = 26;
-    for (i = 0; i < nodes.length; i++) {
-      n = nodes[i];
-      var bx = n.u * w + Math.sin(T * n.sp + n.ph) * n.amp;
-      var by = padY + n.v * (h - 2 * padY) + Math.cos(T * n.sp * 0.8 + n.ph) * n.amp;
-      if (inside) {
-        var dx = mx - bx, dy = my - by, d = Math.sqrt(dx * dx + dy * dy);
-        if (d < 140 && d > 0.01) { var pull = Math.pow(1 - d / 140, 2) * 14; bx += dx / d * pull; by += dy / d * pull; }
-        if (d < 48 && n.cool <= 0) { fire(n, 1, 1, 'fwd'); fire(n, 0.85, -1, 'back'); n.cool = 0.9; }
-      }
-      n.x = bx; n.y = by;
-      n.e *= Math.exp(-dt * 2.1);
-      if (n.cool > 0) n.cool -= dt;
-    }
-    for (i = 0; i < edges.length; i++) edges[i].heat *= Math.exp(-dt * 2.6);
-    for (i = pulses.length - 1; i >= 0; i--) {
-      p = pulses[i];
-      p.t += p.dir * p.v * dt;
-      if (p.t >= 1 || p.t <= 0) {
-        p.e.heat = Math.max(p.e.heat, p.s);
-        fire(p.dir > 0 ? p.e.b : p.e.a, p.s, p.dir, p.kind);
-        pulses.splice(i, 1);
-      }
-    }
-    if (now > ambientAt) {
-      ambientN++;
-      if (ambientN % 3 === 0) fire(outputs[Math.floor(Math.random() * outputs.length)], 0.7, -1, 'back');
-      else fire(inputs[Math.floor(Math.random() * inputs.length)], 0.95, 1, 'fwd');
-      ambientAt = now + 380 + Math.random() * 520;
-    }
-  }
-
-  function draw() {
-    var i, n, e, p, f, a, q;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, w, h);
-    ctx.lineWidth = 1;
-    for (i = 0; i < edges.length; i++) {
-      e = edges[i];
-      f = fade((e.a.x + e.b.x) / 2, (e.a.y + e.b.y) / 2);
-      var c = (e.b.x - e.a.x) * 0.5;
-      ctx.strokeStyle = 'rgba(' + pal.line + ',' + ((0.2 + 0.55 * e.heat) * f).toFixed(3) + ')';
-      ctx.beginPath();
-      ctx.moveTo(e.a.x, e.a.y);
-      ctx.bezierCurveTo(e.a.x + c, e.a.y, e.b.x - c, e.b.y, e.b.x, e.b.y);
-      ctx.stroke();
-    }
-    if (inside) {
-      for (i = 0; i < nodes.length; i++) {
-        n = nodes[i];
-        var dx = n.x - mx, dy = n.y - my, d = Math.sqrt(dx * dx + dy * dy);
-        if (d < 130) {
-          ctx.strokeStyle = 'rgba(' + pal.fwd + ',' + (0.5 * (1 - d / 130) * fade(n.x, n.y)).toFixed(3) + ')';
-          ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(n.x, n.y); ctx.stroke();
+  function trace(L) {
+    var W = cols + 1, x, y;
+    ctx.beginPath();
+    for (y = 0; y < rows; y++) {
+      for (x = 0; x < cols; x++) {
+        var i = y * W + x, a = field[i], b = field[i + 1], c = field[i + W + 1], d = field[i + W];
+        var id = (a > L ? 8 : 0) | (b > L ? 4 : 0) | (c > L ? 2 : 0) | (d > L ? 1 : 0);
+        if (id === 0 || id === 15) continue;
+        var X = x * CELL, Y = y * CELL;
+        var tx = X + CELL * (L - a) / (b - a), ry = Y + CELL * (L - b) / (c - b);
+        var bx = X + CELL * (L - d) / (c - d), ly = Y + CELL * (L - a) / (d - a);
+        switch (id) {
+          case 1: case 14: ctx.moveTo(X, ly); ctx.lineTo(bx, Y + CELL); break;
+          case 2: case 13: ctx.moveTo(bx, Y + CELL); ctx.lineTo(X + CELL, ry); break;
+          case 3: case 12: ctx.moveTo(X, ly); ctx.lineTo(X + CELL, ry); break;
+          case 4: case 11: ctx.moveTo(tx, Y); ctx.lineTo(X + CELL, ry); break;
+          case 6: case 9: ctx.moveTo(tx, Y); ctx.lineTo(bx, Y + CELL); break;
+          case 7: case 8: ctx.moveTo(X, ly); ctx.lineTo(tx, Y); break;
+          case 5: ctx.moveTo(X, ly); ctx.lineTo(tx, Y); ctx.moveTo(bx, Y + CELL); ctx.lineTo(X + CELL, ry); break;
+          case 10: ctx.moveTo(tx, Y); ctx.lineTo(X + CELL, ry); ctx.moveTo(X, ly); ctx.lineTo(bx, Y + CELL); break;
         }
       }
     }
-    for (i = 0; i < pulses.length; i++) {
-      p = pulses[i];
-      var rgb = p.kind === 'back' ? pal.back : pal.fwd;
-      q = at(p.e, p.t); f = fade(q[0], q[1]);
-      a = Math.min(1, p.s * 1.5) * f;
-      if (pal.dark) ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = a * 0.9;
-      ctx.drawImage(glow(rgb), q[0] - 18, q[1] - 18, 36, 36);
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.fillStyle = 'rgb(' + rgb + ')';
-      for (var k = 0; k < 7; k++) {
-        var tt = p.t - p.dir * k * 0.03;
-        if (tt < 0 || tt > 1) break;
-        q = at(p.e, tt);
-        ctx.globalAlpha = a * (1 - k / 7);
-        ctx.beginPath(); ctx.arc(q[0], q[1], 2.6 - k * 0.27, 0, 6.2832); ctx.fill();
-      }
+    ctx.stroke();
+  }
+
+  function draw(T) {
+    compute(T);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    ctx.lineWidth = 1.1;
+    ctx.lineCap = 'round';
+    // Levels drift upward very slowly, so the rings seem to breathe outward.
+    var shift = (T * 0.03) % 1;
+    for (var k = 0; k < LEVELS; k++) {
+      var L = BASE + (k + shift) * STEP;
+      if (L > peak) break;
+      var u = L / 2.3; if (u > 1) u = 1;                  // height of this ring, 0 to 1
+      var c0 = u < 0.7 ? tone.lo : tone.hi, c1 = u < 0.7 ? tone.hi : tone.top;
+      var m = u < 0.7 ? u / 0.7 : (u - 0.7) / 0.3;
+      var r = Math.round(c0[0] + (c1[0] - c0[0]) * m), g = Math.round(c0[1] + (c1[1] - c0[1]) * m), b = Math.round(c0[2] + (c1[2] - c0[2]) * m);
+      var alpha = (tone.a0 + (tone.a1 - tone.a0) * u) * Math.min(1, (k + shift) / 1.3);
+      ctx.strokeStyle = 'rgba(' + r + ',' + g + ',' + b + ',' + alpha.toFixed(3) + ')';
+      trace(L);
     }
-    for (i = 0; i < nodes.length; i++) {
-      n = nodes[i]; f = fade(n.x, n.y);
-      var en = n.e > 1 ? 1 : n.e, rad = 3.8 + 3 * en;
-      if (pal.dark) ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = (0.22 + 0.78 * en) * f;
-      var gs = 24 + 36 * en;
-      ctx.drawImage(glow(pal.fwd), n.x - gs / 2, n.y - gs / 2, gs, gs);
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.globalAlpha = (0.7 + 0.3 * en) * f;
-      ctx.fillStyle = 'rgb(' + Math.round(pal.node[0] + (pal.hot[0] - pal.node[0]) * en) + ',' +
-        Math.round(pal.node[1] + (pal.hot[1] - pal.node[1]) * en) + ',' +
-        Math.round(pal.node[2] + (pal.hot[2] - pal.node[2]) * en) + ')';
-      ctx.beginPath(); ctx.arc(n.x, n.y, rad, 0, 6.2832); ctx.fill();
-      if (en > 0.05) {
-        ctx.globalAlpha = 0.85 * en * f;
-        ctx.fillStyle = '#fff';
-        ctx.beginPath(); ctx.arc(n.x, n.y, rad * 0.42, 0, 6.2832); ctx.fill();
-      }
-    }
-    ctx.globalAlpha = 1;
   }
 
   function frame(now) {
     raf = 0;
-    var dt = Math.min(0.05, (now - last) / 1000 || 0);
-    last = now;
-    step(dt, now / 1000, now);
-    draw();
+    if (now - last >= 12) {
+      var dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      if (cx >= 0) {
+        var r = banner.getBoundingClientRect(), mx = cx - r.left, my = cy - r.top;
+        aim = mx > -40 && mx < w + 40 && my > -40 && my < h + 40 ? 1 : 0;
+        if (aim) {
+          if (!placed || pa < 0.02) { px = mx; py = my; placed = true; }
+          var e = 1 - Math.exp(-dt * 14);
+          px += (mx - px) * e; py += (my - py) * e;
+        }
+      } else { aim = 0; }
+      pa += (aim - pa) * (1 - Math.exp(-dt * (aim ? 7 : 2.2)));
+      draw(t0 + now / 1000);
+    }
     if (visible && !reduce) raf = requestAnimationFrame(frame);
   }
-  function run() { if (!raf && visible && !reduce) { last = performance.now(); raf = requestAnimationFrame(frame); } }
-  function still() { ambientAt = Infinity; step(0, 0, 0); draw(); }
+  function run() { if (!raf && visible && !reduce) raf = requestAnimationFrame(frame); }
 
   function size() {
     var r = banner.getBoundingClientRect();
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     w = r.width; h = r.height;
     cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
-    if (idEl) { var t = idEl.getBoundingClientRect(); box = [t.left - r.left - 4, t.top - r.top - 2, t.right - r.left + 4, t.bottom - r.top + 2]; }
-    var nw = w < 620;
-    if (nw !== narrow) { narrow = nw; build(); }
-    if (reduce) still(); else if (!raf) { step(0, performance.now() / 1000, 0); draw(); }
+    cols = Math.ceil(w / CELL); rows = Math.ceil(h / CELL);
+    field = new Float32Array((cols + 1) * (rows + 1));
+    draw(t0 + performance.now() / 1000);
   }
 
   palette();
@@ -249,25 +157,15 @@
   if (window.ResizeObserver) new ResizeObserver(size).observe(banner);
   else window.addEventListener('resize', size);
   if (window.MutationObserver) {
-    new MutationObserver(function () { palette(); if (reduce) still(); })
+    new MutationObserver(function () { palette(); draw(t0 + performance.now() / 1000); })
       .observe(root, { attributes: true, attributeFilter: ['data-theme'] });
   }
   if (reduce) return;
-
   window.addEventListener('pointermove', function (e) {
     if (e.pointerType === 'touch') return;
     cx = e.clientX; cy = e.clientY;
   }, { passive: true });
   document.addEventListener('mouseleave', function () { cx = -1; });
-  banner.addEventListener('pointerdown', function (e) {
-    var r = banner.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top, best = null, bd = 1e9;
-    for (var i = 0; i < nodes.length; i++) {
-      var d = Math.pow(nodes[i].x - px, 2) + Math.pow(nodes[i].y - py, 2);
-      if (d < bd) { bd = d; best = nodes[i]; }
-    }
-    if (best) { fire(best, 1, 1, 'fwd'); fire(best, 1, -1, 'back'); }
-    for (i = 0; i < inputs.length; i++) fire(inputs[i], 0.9, 1, 'fwd');
-  });
   if (window.IntersectionObserver) {
     new IntersectionObserver(function (en) { visible = en[0].isIntersecting; run(); }).observe(banner);
   }

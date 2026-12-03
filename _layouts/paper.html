@@ -1,0 +1,96 @@
+{% comment %}
+  Experimental homepage laid out like a NeurIPS paper. It reuses the same
+  content as the main site: _includes/content/*.md and _data/*.yml.
+{% endcomment %}
+{% assign home = site.pages | where: "layout", "home" | first %}
+{% capture bio %}{% include content/bio.md %}{% endcapture %}
+{% capture pubs %}{% include content/publications.md %}{% endcapture %}
+{% assign pubs_html = pubs | markdownify %}
+{% capture talks %}{% include content/presentations.md %}{% endcapture %}
+{% capture teach %}{% include content/teaching.md %}{% endcapture %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>{{ site.author.name }}</title>
+  <link rel="shortcut icon" href="{{ '/images/favicon.ico' | relative_url }}">
+  <link rel="stylesheet" href="{{ '/assets/css/paper.css' | relative_url }}?v={{ site.time | date: '%s' }}">
+</head>
+<body>
+<main class="sheet">
+  <a class="stamp" href="{{ '/' | relative_url }}">{{ site.url | remove: "https://" | remove: "http://" }}&nbsp;&nbsp;[stat.ML]&nbsp;&nbsp;{{ site.time | date: "%-d %b %Y" }}</a>
+
+  <header class="title"><h1>{{ site.author.name }}</h1></header>
+
+  <div class="authors">
+    <div class="author">
+      <b>{{ site.author.name }}</b><br>
+      {{ home.role }}<br>
+      {{ site.author.location }}<br>
+      <code>{{ site.author.email }}</code>
+    </div>
+  </div>
+
+  <section class="abstract">
+    <h2>Abstract</h2>
+    <div class="abstract__body">{{ bio | markdownify }}</div>
+  </section>
+
+  <section>
+    <h2 class="sec">Research Interests</h2>
+    <ul>
+      {% for i in home.interests %}<li>{{ i }}</li>{% endfor %}
+    </ul>
+  </section>
+
+  <section>
+    <h2 class="sec">News</h2>
+    <dl class="news">
+      {% for n in site.data.news %}<dt>{{ n.date }}</dt><dd>{{ n.text }}</dd>{% endfor %}
+    </dl>
+  </section>
+
+  <section>
+    <h2 class="sec">Research</h2>
+    {% for p in site.data.research %}
+    {% assign m = p.media | downcase %}
+    <figure>
+      {% unless m contains ".mp4" or m contains ".webm" %}<img src="{{ '/images/research/' | append: p.media | relative_url }}" alt="{{ p.title | escape }}" loading="lazy">{% endunless %}
+      <figcaption>Figure {{ forloop.index }}: <b>{{ p.title }}.</b> {{ p.authors | markdownify | remove: "<p>" | remove: "</p>" | strip }}{% if p.note %} ({{ p.note }}){% endif %}. {{ p.summary }} <i>{{ p.venue }}</i>{% if p.award %} ({{ p.award }}){% endif %}.{% for l in p.links %} <a href="{{ l.url }}">[{{ l.label }}]</a>{% endfor %}</figcaption>
+    </figure>
+    {% endfor %}
+  </section>
+
+  <section>
+    <h2 class="sec">Awards</h2>
+    <table class="booktabs">
+      <caption>Table 1: Awards.</caption>
+      <thead><tr><th>Year</th><th>Award</th></tr></thead>
+      <tbody>
+        {% for a in site.data.awards %}<tr><td>{{ a.year }}</td><td>{{ a.text }}</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>References</h2>
+    <div class="refs" style="counter-reset:ref {{ pubs_html | split: '<li>' | size }}">{{ pubs_html }}</div>
+  </section>
+
+  <section class="appendix">
+    <h2 class="app">Presentations</h2>
+    <div class="sub">{{ talks | markdownify }}</div>
+  </section>
+
+  <section class="appendix">
+    <h2 class="app">Teaching</h2>
+    <div class="sub">{{ teach | markdownify }}</div>
+  </section>
+
+  <div class="footnote">Preprint. Under review.</div>
+  <div class="pageno">1</div>
+</main>
+</body>
+</html>
