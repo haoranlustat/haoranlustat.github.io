@@ -487,11 +487,22 @@
      ribbons, strands as flat arrows, loops as thread, coloured from one end to
      the other. The fold is a TIM barrel: eight strands side by side in a
      closed barrel, each followed by a helix on the outside. It starts as a
-     thread stretched across the banner and folds from one end to the other,
+     thread lying clear of the name (beside it, or along the foot of the banner
+     where there is no room beside) and folds from one end to the other,
      a strand and its helix at a time, until the barrel closes. After a while it
      unfolds and starts again. Near the pointer the ribbons melt back to
      thread and shake, as if heated. */
   var chain = null, fState = 1, fT = 0, fold = 0, HR = 0.9;
+  var textR = 0, textB = 0;                    // right and bottom edge of the name and the line under it, within the banner
+  function measureText(r) {
+    textR = textB = 0;
+    if (!document.createRange) return;
+    var els = banner.querySelectorAll('h1, .hero__role'), k, rg, b;
+    for (k = 0; k < els.length; k++) {
+      rg = document.createRange(); rg.selectNodeContents(els[k]); b = rg.getBoundingClientRect();
+      if (b.width) { textR = Math.max(textR, b.right - r.left); textB = Math.max(textB, b.bottom - r.top); }
+    }
+  }
   function proteinInit() {
     var pts = [], res = 0, n, s;
     function add(p, a, nrm, kind, r) { pts.push({ p: p, a: a, n: nrm, k: kind, r: r }); }
@@ -567,6 +578,10 @@
     var N = chain.length, small = w < 620, gx0 = (small ? 0.62 : 0.73) * w, gy0 = 0.5 * h;
     var U = small ? Math.min(0.034 * w, 0.044 * h) : Math.min(0.022 * w, 0.046 * h);
     var near = pa > 0.004, k;
+    // Where the loose chain lies: beside the name when there is room, otherwise in the strip under it.
+    var side = w - textR > 0.3 * w, cx0 = side ? Math.max(0.06 * w, textR + 0.035 * w) : 0.06 * w, cx1 = (side ? 0.95 : 0.94) * w;
+    var cyc = side ? 0.5 * h : Math.max(0.5 * h, Math.min(0.82 * h, textB + 0.09 * h)), cya = side ? 0.2 * h : Math.max(0.035 * h, Math.min(0.2 * h, 0.88 * h - cyc));
+    var cfq = 26 * Math.max(0.6, Math.min(1, (cx1 - cx0) / (0.9 * w)));
     // unfolded, folding, folded, unfolding
     fT += dt;
     if (fState === 0 && fT > 2) { fState = 1; fT = 0; }
@@ -592,7 +607,7 @@
       var e = smooth((fold * 1.55 - 0.9 * o.t - (kind === 1 ? 0 : kind === 2 ? 0.07 : 0.12)) / 0.5);
       turn(o.p);
       var ps = 1 + 0.035 * rz, FX = gx0 + rx * U * ps, FY = gy0 - ry * U * ps, zf = rz;
-      var CX = (0.06 + 0.9 * o.t) * w, CY = 0.5 * h + 0.2 * h * Math.sin(o.t * 26 + 1) * (0.6 + 0.4 * Math.sin(o.t * 9)) + 0.03 * h * Math.sin(T * 0.8 + o.t * 32);
+      var CX = cx0 + (cx1 - cx0) * o.t, CY = cyc + cya * (Math.sin(o.t * cfq + 1) * (0.6 + 0.4 * Math.sin(o.t * 9)) + 0.15 * Math.sin(T * 0.8 + o.t * 32));
       var wob = Math.sin(Math.PI * e) * 12, grow = e * e * U * ps;
       X[k] = CX + (FX - CX) * e + wob * Math.sin(T * 3 + o.r * 1.3);
       Y[k] = CY + (FY - CY) * e + wob * Math.cos(T * 2.6 + o.r * 1.7);
@@ -959,6 +974,7 @@
     var r = banner.getBoundingClientRect();
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     w = r.width; h = r.height;
+    measureText(r);
     cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
     if (G) G.resize();
     draw(t0 + performance.now() / 1000, 0);
