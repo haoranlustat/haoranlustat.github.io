@@ -20,7 +20,7 @@
 
 /* Hero banner: three animated scenes on one canvas. A small, nearly hidden
    button in the banner's corner switches between them.
-     galaxy   a spiral galaxy in the colours of space-telescope images
+     galaxy   a spiral galaxy stippled in a single ink
      quantum  an atom's orbital cloud, probe pulses and a Ramsey fringe
      protein  a chain that folds into helices and a sheet
    In every scene the mouse pointer tilts the object in space and does one
@@ -60,14 +60,18 @@
           chain: [[64, 206, 232], [92, 136, 255], [170, 124, 255], [255, 112, 188], [255, 140, 92], [255, 204, 116]] }
       : { cols: ['34,96,160', '92,112,150', '196,122,40', '204,70,122', '22,140,150'], bg: '255,255,255', neb: 1, ga: 0.72, sa: 0.8, dust: 0.8, met: 0.45,
           chain: [[24, 150, 178], [56, 100, 204], [122, 84, 192], [206, 68, 130], [228, 110, 66], [212, 150, 46]] };
-    glow = tone.cols.map(function (c) {        // a soft round sprite per colour: halos, stardust, electrons
+    function sprite(c) {                       // a soft round dot of one colour: halos, electrons, the galaxy's core
       var g = document.createElement('canvas'); g.width = g.height = 48;
       var x = g.getContext('2d'), gr = x.createRadialGradient(24, 24, 0, 24, 24, 24);
       gr.addColorStop(0, 'rgba(' + c + ',1)'); gr.addColorStop(0.22, 'rgba(' + c + ',.5)');
       gr.addColorStop(0.6, 'rgba(' + c + ',.1)'); gr.addColorStop(1, 'rgba(' + c + ',0)');
       x.fillStyle = gr; x.fillRect(0, 0, 48, 48);
       return g;
-    });
+    }
+    glow = tone.cols.map(sprite);
+    tone.ink = dark ? '208,220,244' : '26,44,82';          // the galaxy's one colour: silver-blue on dark, navy ink on white
+    tone.gInk = sprite(tone.ink);
+    tone.gCore = sprite(dark ? '255,240,220' : tone.ink);
     tex = null;
   }
 
@@ -77,7 +81,7 @@
     sky.push({ x: rnd(), y: rnd(), s: 0.9 + rnd() * rnd() * 1.8, a: 0.35 + 0.6 * rnd(), f: 0.25 + 0.7 * rnd(),
                p: rnd() * TAU, d: 0.3 + 0.7 * rnd(), k: rnd(), c: rnd() < 0.66 ? 1 : (rnd() < 0.4 ? 0 : rnd() < 0.5 ? 2 : rnd() < 0.5 ? 3 : 4), ray: i < 10 });
   }
-  function specks(T, rays, dim) {
+  function specks(T, rays, dim, mono) {       // mono: all in the galaxy's ink
     var near = pa > 0.004, S2 = 1 / (2 * 100 * 100), frac = Math.min(1, w * h / 330000);
     var ox = near ? (px - w / 2) * -0.012 * pa : 0, oy = near ? (py - h / 2) * -0.02 * pa : 0;
     ctx.lineWidth = 0.8;
@@ -89,102 +93,80 @@
       if (near) { var dx = X - px, dy = Y - py, b = pa * Math.exp(-(dx * dx + dy * dy) * S2); al *= 1 + 1.3 * b; s *= 1 + 0.5 * b; }
       if (al > 1) al = 1;
       ctx.globalAlpha = al;
-      ctx.fillStyle = ctx.strokeStyle = 'rgb(' + tone.cols[st.c] + ')';
+      ctx.fillStyle = ctx.strokeStyle = 'rgb(' + (mono ? tone.ink : tone.cols[st.c]) + ')';
       ctx.beginPath(); ctx.arc(X, Y, s * 0.6, 0, TAU); ctx.fill();
       if (st.ray && rays) {
         var L = (4 + s * 3) * (0.75 + 0.25 * Math.sin(T * st.f * 1.7 + st.p)), hs = s * 4.5;
-        ctx.globalAlpha = al * 0.7; ctx.drawImage(glow[st.c], X - hs, Y - hs, hs * 2, hs * 2);
+        ctx.globalAlpha = al * 0.7; ctx.drawImage(mono ? tone.gInk : glow[st.c], X - hs, Y - hs, hs * 2, hs * 2);
         ctx.globalAlpha = al * 0.55;
         ctx.beginPath(); ctx.moveTo(X - L, Y); ctx.lineTo(X + L, Y); ctx.moveTo(X, Y - L); ctx.lineTo(X, Y + L); ctx.stroke();
       }
     }
   }
 
-  /* ---------- Scene 1: the galaxy ---------- */
-  var SPIN = 0.035, TILT0 = -0.3, FLAT0 = 0.52, WIND = 2.3;
+  /* ---------- Scene 1: the galaxy ----------
+     Drawn in a single ink, like an astronomer's plate: a fine stipple of tens
+     of thousands of points, denser along the two spiral arms and thinned where
+     the dust lanes run, around a soft round core. */
+  var SPIN = 0.03, TILT0 = -0.3, FLAT0 = 0.5, WIND = 2.3;
   function spiral(r, g, spread) {              // a point of the two-armed spiral: radius 0 to 1 and angle
     var rad = 0.1 + 0.9 * Math.pow(r(), 1.35);
     var th = (r() < 0.5 ? 0 : Math.PI) - WIND * Math.log(rad / 0.1) + 0.1 * Math.sin(rad * 19) + g() * (0.15 + 0.2 * (1 - rad)) * spread;
     if (r() < 0.14 * spread) th = r() * TAU;
     return [rad, th];
   }
-  var NG = 2400, gal = [];
+  var NG = 620, gal = [];                      // the brighter stars, drawn live so they can twinkle
   for (i = 0; i < NG; i++) {
-    var gr0, gth, gc;
-    if (rnd() < 0.16) { gr0 = Math.abs(gauss()) * 0.09; gth = rnd() * TAU; gc = rnd() < 0.75 ? 2 : 1; }
-    else {
-      q = spiral(rnd, gauss, 1); gr0 = q[0]; gth = q[1];
-      gc = gr0 < 0.26 ? (rnd() < 0.5 ? 2 : 1) : gr0 < 0.6 ? (rnd() < 0.45 ? 0 : rnd() < 0.6 ? 1 : 4) : (rnd() < 0.5 ? 0 : rnd() < 0.5 ? 4 : 1);
-      if (rnd() < 0.1 && gr0 > 0.2) gc = 3;
-    }
-    gal.push({ r: gr0, th: gth, z: gauss() * 0.02 * (1 - 0.5 * gr0), s: 0.85 + rnd() * rnd() * 1.9,
-               a: (0.45 + 0.55 * rnd()) * (1 - 0.3 * gr0) * (gr0 < 0.16 ? 0.5 : 1), c: gc, p: rnd() * TAU, k: rnd() });
+    var gr0, gth, gz, mag = rnd();
+    if (rnd() < 0.3) { gr0 = Math.abs(gauss()) * 0.07; gth = rnd() * TAU; gz = gauss() * 0.045; }   // the core is a ball, not a disc
+    else { q = spiral(rnd, gauss, 1); gr0 = q[0]; gth = q[1]; gz = gauss() * 0.012; }
+    gal.push({ r: gr0, th: gth, z: gz, s: 0.55 + 1.5 * mag * mag * mag, a: (0.4 + 0.6 * rnd()) * (1 - 0.35 * gr0), p: rnd() * TAU, k: rnd() });
   }
-  gal.sort(function (a, b) { return a.c - b.c; });
 
-  // The nebula, painted once face-on, in the palette of space-telescope
-  // images: a cream core, gold inner arms turning violet-blue and then teal
-  // further out, dust lanes cut along the inner edge of each arm with an
-  // amber rim, and magenta knots where stars form.
+  // The disc, painted once face-on.
   function nebula() {
-    var S = 1024, c = document.createElement('canvas'); c.width = c.height = S;
-    var x = c.getContext('2d'), r = rng(7), g = gaussOf(r), n, rad, a, sz, K = S * 0.46;
-    var P = dark
-      ? { inner: ['255,190,120', '255,150,96', '255,214,170'], mid: ['96,120,255', '150,110,255', '64,150,255'], outer: ['40,170,230', '40,200,210', '70,110,240'],
-          fil: ['150,200,255', '120,230,240', '200,214,255'], rim: ['255,140,70', '255,104,84', '226,120,64'], rose: '255,84,160', spark: '255,214,236',
-          warm: '255,180,110', cream: '255,236,208', white: '255,250,240', halo: '70,90,200' }
-      : { inner: ['240,160,70', '234,120,84', '244,184,96'], mid: ['72,84,196', '120,84,196', '50,110,206'], outer: ['30,130,196', '26,156,166', '60,90,190'],
-          fil: ['40,90,190', '24,140,170', '90,70,180'], rim: ['236,140,60', '228,100,84', '206,120,60'], rose: '216,56,128', spark: '236,120,170',
-          warm: '242,170,90', cream: '250,206,140', white: '255,236,200', halo: '90,110,200' };
-    var add = dark ? 'lighter' : 'source-over';
+    var S = 1280, c = document.createElement('canvas'); c.width = c.height = S;
+    var x = c.getContext('2d'), r = rng(7), g = gaussOf(r), n, rad, a, u, ph, sz, X, Y, K = S * 0.46;
     x.translate(S / 2, S / 2);
-    x.globalCompositeOperation = add;
-    function blob(X, Y, size, col, al) {
-      var gr = x.createRadialGradient(X, Y, 0, X, Y, size);
-      gr.addColorStop(0, 'rgba(' + col + ',' + al + ')'); gr.addColorStop(1, 'rgba(' + col + ',0)');
-      x.fillStyle = gr; x.beginPath(); x.arc(X, Y, size, 0, TAU); x.fill();
+    if (dark) x.globalCompositeOperation = 'lighter';
+    function blob(bx, by, size, al) {
+      var gr = x.createRadialGradient(bx, by, 0, bx, by, size);
+      gr.addColorStop(0, 'rgba(' + tone.ink + ',' + al + ')'); gr.addColorStop(1, 'rgba(' + tone.ink + ',0)');
+      x.fillStyle = gr; x.beginPath(); x.arc(bx, by, size, 0, TAU); x.fill();
     }
-    function pick(list) { return list[Math.floor(r() * list.length)]; }
-    function band(v) { v += 0.08 * g(); return v < 0.3 ? P.inner : v < 0.62 ? P.mid : P.outer; }
-    blob(0, 0, S * 0.5, P.halo, dark ? 0.12 : 0.07);                       // faint outer halo
-    for (n = 0; n < 900; n++) {                                            // broad light of the arms
-      q = spiral(r, g, 0.75); rad = q[0]; a = q[1] + 0.05;
-      blob(rad * Math.cos(a) * K, rad * Math.sin(a) * K, S * (0.028 + 0.05 * r()) * (0.6 + 0.7 * rad), pick(band(rad)), (dark ? 0.055 : 0.07) * (1 - 0.4 * rad));
+    blob(0, 0, S * 0.5, dark ? 0.09 : 0.045);                               // the faint disc
+    for (n = 0; n < 420; n++) {                                             // soft light along the arms
+      q = spiral(r, g, 0.7); rad = q[0]; a = q[1];
+      blob(rad * Math.cos(a) * K, rad * Math.sin(a) * K, S * (0.025 + 0.045 * r()) * (0.6 + 0.7 * rad), (dark ? 0.04 : 0.03) * (1 - 0.45 * rad));
     }
-    for (n = 0; n < 1500; n++) {                                           // fine bright filaments
-      q = spiral(r, g, 0.45); rad = q[0]; a = q[1] + 0.08;
-      blob(rad * Math.cos(a) * K, rad * Math.sin(a) * K, S * (0.004 + 0.012 * r()), rad < 0.2 ? P.cream : pick(P.fil), dark ? 0.11 : 0.15);
+    x.fillStyle = 'rgb(' + tone.ink + ')';
+    for (n = 0; n < 56000; n++) {                                           // the stipple
+      u = r();
+      if (u < 0.16) { rad = Math.abs(g()) * 0.08 + 0.004; a = r() * TAU; }               // core
+      else if (u < 0.36) { rad = -0.27 * Math.log(1 - 0.975 * r()); a = r() * TAU; }     // the smooth disc between the arms
+      else {
+        q = spiral(r, g, 0.62); rad = q[0]; a = q[1];
+        ph = a + WIND * Math.log(rad / 0.1) - 0.1 * Math.sin(rad * 19);                  // angle from the ridge of the arm
+        ph -= Math.PI * Math.round(ph / Math.PI);
+        if (rad > 0.16 && ph < -0.1 && ph > -0.3 && r() < 0.8) continue;                 // dust lane on the arm's inner edge
+      }
+      if (rad > 1.05) continue;
+      sz = 0.4 + 1.2 * Math.pow(r(), 4);
+      x.globalAlpha = (0.2 + 0.8 * r()) * (dark ? 0.9 : 0.95) * (1 - 0.3 * Math.min(1, rad));
+      X = rad * Math.cos(a) * K; Y = rad * Math.sin(a) * K;
+      if (sz < 0.75) x.fillRect(X - sz, Y - sz, 2 * sz, 2 * sz);
+      else { x.beginPath(); x.arc(X, Y, sz, 0, TAU); x.fill(); }
     }
-    x.globalCompositeOperation = 'destination-out';
-    for (n = 0; n < 800; n++) {                                            // dust lanes: light taken away
-      q = spiral(r, g, 0.32); rad = q[0]; a = q[1] - 0.15;
-      if (rad < 0.14) continue;
-      blob(rad * Math.cos(a) * K, rad * Math.sin(a) * K, S * (0.006 + 0.016 * r()) * (0.7 + 0.5 * rad), '0,0,0', 0.2);
-    }
-    x.globalCompositeOperation = add;
-    for (n = 0; n < 600; n++) {                                            // the amber rim of the lanes
-      q = spiral(r, g, 0.3); rad = q[0]; a = q[1] - 0.2;
-      blob(rad * Math.cos(a) * K, rad * Math.sin(a) * K, S * (0.005 + 0.012 * r()), pick(P.rim), dark ? 0.1 : 0.11);
-    }
-    for (n = 0; n < 110; n++) {                                            // magenta star-forming knots
-      q = spiral(r, g, 0.3); rad = q[0]; a = q[1] + 0.03; sz = S * (0.006 + 0.013 * r());
-      if (rad < 0.2) continue;
-      blob(rad * Math.cos(a) * K, rad * Math.sin(a) * K, sz, P.rose, dark ? 0.38 : 0.34);
-      blob(rad * Math.cos(a) * K, rad * Math.sin(a) * K, sz * 0.4, P.spark, 0.5);
-    }
-    blob(0, 0, S * 0.2, P.warm, dark ? 0.3 : 0.34);
-    blob(0, 0, S * 0.09, P.cream, 0.5);
-    blob(0, 0, S * 0.03, P.white, 0.8);
     return c;
   }
 
-  var dust = [], meteor = null, nextMeteor = 4 + Math.random() * 5;
+  var dust = [];
   function shed(x, y, vx, vy) {                // stardust left behind by the pointer
-    if (dust.length > 240) dust.shift();
-    var m = 1.1 + Math.random() * 1.5;
-    dust.push({ x: x + (Math.random() - 0.5) * 10, y: y + (Math.random() - 0.5) * 10,
-                vx: vx * 0.12 + (Math.random() - 0.5) * 26, vy: vy * 0.12 + (Math.random() - 0.5) * 26,
-                life: m, max: m, s: 1 + Math.random() * 2.2, c: Math.floor(Math.random() * 5) });
+    if (dust.length > 160) dust.shift();
+    var m = 1.1 + Math.random() * 1.4;
+    dust.push({ x: x + (Math.random() - 0.5) * 8, y: y + (Math.random() - 0.5) * 8,
+                vx: vx * 0.1 + (Math.random() - 0.5) * 20, vy: vy * 0.1 + (Math.random() - 0.5) * 20,
+                life: m, max: m, s: 0.7 + Math.random() * 1.3 });
   }
   function galaxy(T, dt) {
     if (!tex) tex = nebula();
@@ -195,30 +177,33 @@
     var tilt = TILT0 + 0.34 * lean, flat = FLAT0 + 0.14 * tip + 0.03 * Math.sin(T * 0.21);
     var X, Y, dx, dy, al, s, k, b, hs;
 
-    var spin = T * SPIN, D = R / 0.92;         // the nebula turns with the stars and tilts with the disc
+    var spin = T * SPIN, D = R / 0.92;         // the disc turns slowly and tilts with the pointer
     ctx.save();
     ctx.translate(gx0, gy0); ctx.rotate(tilt); ctx.scale(1, flat); ctx.rotate(spin);
-    ctx.globalAlpha = tone.neb;
     ctx.drawImage(tex, -D, -D, 2 * D, 2 * D);
     ctx.restore();
     if (dark) ctx.globalCompositeOperation = 'lighter';
-    specks(T, true, 1);
+    specks(T, true, 0.9, true);
 
-    var ct = Math.cos(tilt), sn = Math.sin(tilt), up = Math.sqrt(1 - flat * flat), group = -1;
+    hs = R * 0.19;                             // the glow of the core, round whatever the tilt
+    ctx.globalAlpha = dark ? 0.9 : 0.42;
+    ctx.drawImage(tone.gCore, gx0 - hs, gy0 - hs * 0.8, 2 * hs, 1.6 * hs);
+
+    var ct = Math.cos(tilt), sn = Math.sin(tilt), up = Math.sqrt(1 - flat * flat);
     var gfrac = Math.min(1, w * h / 300000 + 0.3);
+    ctx.fillStyle = 'rgb(' + tone.ink + ')';
     for (k = 0; k < NG; k++) {
       var p = gal[k];
-      if (p.k > gfrac || (!dark && p.r < 0.14)) continue;   // on a white page the core is left to the painted glow
-      if (p.c !== group) { group = p.c; ctx.fillStyle = 'rgb(' + tone.cols[group] + ')'; }
+      if (p.k > gfrac) continue;
       var a = p.th + spin, u = p.r * R * Math.cos(a), v = p.r * R * Math.sin(a) * flat + p.z * R * up;
       X = gx0 + u * ct - v * sn; Y = gy0 + u * sn + v * ct;
-      al = p.a * (0.8 + 0.2 * Math.sin(T * 0.7 + p.p)) * tone.ga;
+      al = p.a * (0.82 + 0.18 * Math.sin(T * 0.7 + p.p)) * (dark ? 1 : 0.85);
       s = p.s;
-      if (near) { dx = X - px; dy = Y - py; b = pa * Math.exp(-(dx * dx + dy * dy) * S2); al *= 1 + 1.3 * b; s *= 1 + 0.5 * b; }
+      if (near) { dx = X - px; dy = Y - py; b = pa * Math.exp(-(dx * dx + dy * dy) * S2); al *= 1 + 1.2 * b; s *= 1 + 0.4 * b; }
       if (al > 1) al = 1;
-      if (s > 1.5 && p.r > 0.16) { hs = s * 2.6; ctx.globalAlpha = al * 0.75; ctx.drawImage(glow[group], X - hs, Y - hs, hs * 2, hs * 2); }
+      if (s > 1.25) { hs = s * 2.4; ctx.globalAlpha = al * (dark ? 0.6 : 0.3); ctx.drawImage(tone.gInk, X - hs, Y - hs, hs * 2, hs * 2); }
       ctx.globalAlpha = al;
-      ctx.fillRect(X - s * 0.42, Y - s * 0.42, s * 0.84, s * 0.84);
+      ctx.beginPath(); ctx.arc(X, Y, s * 0.5, 0, TAU); ctx.fill();
     }
 
     for (k = dust.length - 1; k >= 0; k--) {   // stardust drifts, spirals in towards the core, and fades
@@ -231,32 +216,8 @@
       d.vx *= 1 - 0.8 * dt; d.vy *= 1 - 0.8 * dt;
       d.x += d.vx * dt; d.y += d.vy * dt;
       var f = d.life / d.max;
-      hs = d.s * (2.2 + 1.2 * (1 - f));
-      ctx.globalAlpha = tone.dust * (f < 0.8 ? f / 0.8 : 1) * (0.5 + 0.5 * Math.sin(T * 9 + k));
-      ctx.drawImage(glow[d.c], d.x - hs, d.y - hs, hs * 2, hs * 2);
-    }
-
-    nextMeteor -= dt;                          // a slow shooting star now and then
-    if (!meteor && nextMeteor <= 0 && dt > 0) {
-      var ang = (Math.random() < 0.5 ? 0.28 : Math.PI - 0.28) + (Math.random() - 0.5) * 0.3, sp = 150 + Math.random() * 70;
-      meteor = { x: (0.15 + 0.7 * Math.random()) * w, y: (0.08 + 0.3 * Math.random()) * h, ux: Math.cos(ang), uy: Math.sin(ang),
-                 vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, len: 70 + Math.random() * 60, dur: 1.5 + Math.random() * 0.7, t: 0 };
-      nextMeteor = 7 + Math.random() * 8;
-    }
-    if (meteor) {
-      meteor.t += dt;
-      var mf = meteor.t / meteor.dur;
-      if (mf >= 1) meteor = null;
-      else {
-        var mx = meteor.x + meteor.vx * meteor.t, my = meteor.y + meteor.vy * meteor.t;
-        var ml = meteor.len * Math.min(1, mf * 4), ma = Math.sin(Math.PI * mf) * tone.met;
-        var tx = mx - meteor.ux * ml, ty = my - meteor.uy * ml;
-        var lg = ctx.createLinearGradient(mx, my, tx, ty);
-        lg.addColorStop(0, 'rgba(' + tone.cols[1] + ',' + ma + ')'); lg.addColorStop(1, 'rgba(' + tone.cols[0] + ',0)');
-        ctx.globalAlpha = 1; ctx.strokeStyle = lg; ctx.lineWidth = 1.3; ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(tx, ty); ctx.stroke();
-        ctx.globalAlpha = ma; ctx.drawImage(glow[1], mx - 6, my - 6, 12, 12);
-      }
+      ctx.globalAlpha = (dark ? 0.85 : 0.6) * (f < 0.8 ? f / 0.8 : 1);
+      ctx.beginPath(); ctx.arc(d.x, d.y, d.s * 0.55, 0, TAU); ctx.fill();
     }
   }
 
@@ -539,7 +500,7 @@
           nx = Math.max(-1, Math.min(1, (mx - 0.73 * w) / (0.5 * w))); ny = Math.max(-1, Math.min(1, (my - 0.5 * h) / (0.5 * h)));
           var mdx = mx - lx, mdy = my - ly, moved = Math.sqrt(mdx * mdx + mdy * mdy), j;
           if (mode === 0) {                    // stardust along the path travelled since the last frame
-            var n = Math.min(6, Math.floor(moved / 7));
+            var n = Math.min(3, Math.floor(moved / 12));
             for (j = 0; j < n; j++) shed(lx + mdx * (j + 1) / n, ly + mdy * (j + 1) / n, mdx / dt, mdy / dt);
           } else if (mode === 1) {             // a probe pulse every so often while the pointer moves
             ringGap += moved + dt * 30;
@@ -578,7 +539,7 @@
     swap.addEventListener('click', function () {
       mode = (mode + 1) % MODES.length;
       try { sessionStorage.setItem('fx', MODES[mode]); } catch (e) {}
-      dust.length = 0; rings.length = 0; meteor = null; fState = 1; fT = 0; fold = 0;
+      dust.length = 0; rings.length = 0; fState = 1; fT = 0; fold = 0;
       draw(t0 + performance.now() / 1000, 0);
     });
   }

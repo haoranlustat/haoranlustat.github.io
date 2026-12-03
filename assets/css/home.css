@@ -5,7 +5,7 @@
    monitors, and the column widens from 960px to 1320px. Font sizes are written
    in rem as (px at laptop size)/19. */
 html{scroll-behavior:smooth;scroll-padding-top:72px;font-size:clamp(19px,.42vw + 12.9px,22px);--wrap:clamp(960px,40vw + 440px,1320px)}
-body{margin:0;background:var(--bg);color:var(--text);font:1rem/1.6 "Times New Roman",Times,"Liberation Serif","Nimbus Roman",serif;-webkit-text-stroke:.3px currentColor}
+body{margin:0;background:var(--bg);color:var(--text);font:1rem/1.6 "Times New Roman",Times,"Liberation Serif","Nimbus Roman",serif}
 a{color:var(--accent);text-decoration:none}
 a:hover{text-decoration:underline}
 h1,h2,h3{font-family:inherit}
