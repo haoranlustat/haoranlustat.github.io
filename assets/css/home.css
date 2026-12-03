@@ -29,8 +29,8 @@ button{font-family:inherit}
 .hero__bio p{margin:0 0 14px}
 .hero__photo{width:220px;height:auto;border-radius:8px;flex:none}
 .links{margin:18px 0 0;display:flex;flex-wrap:wrap;align-items:center;gap:8px 28px;font-weight:500}
-.readme{display:block;width:max-content;margin:12px auto 0;padding:0 13px;border:1px solid currentColor;border-radius:999px;font-size:.84em;line-height:1.55;letter-spacing:.02em;transition:background .2s,color .2s}
-.readme:hover{background:var(--accent);border-color:var(--accent);color:var(--bg);text-decoration:none}
+.readme{margin-left:.8em;color:inherit;opacity:.6;transition:opacity .2s}
+.readme:hover{opacity:1;text-decoration:none}
 .section{padding:36px 0;border-top:1px solid var(--border)}
 .section h2{font-size:27px;font-weight:700;margin:0 0 20px}
 .interests{margin:0;padding-left:22px}
