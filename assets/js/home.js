@@ -18,9 +18,10 @@
 })();
 
 
-/* Hero banner: contour lines of a slowly drifting smooth surface, like the
-   level sets of a density or a loss landscape. The mouse pointer adds a gentle
-   peak that the contours form around. Motion is deliberately slow and soft. */
+/* Hero banner: a quiet patch of sky. A spiral galaxy turns slowly among faint,
+   twinkling stars, drawn like ink on a star chart in light mode. The mouse
+   pointer acts as a gravitational lens: starlight bends around it and the
+   stars nearby brighten. Motion is deliberately slow and soft. */
 (function () {
   var banner = document.querySelector('.hero__banner');
   var cv = document.querySelector('.hero__fx');
@@ -28,97 +29,119 @@
   var ctx = cv.getContext('2d');
   var root = document.documentElement;
   var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  var CELL = 10, LEVELS = 24, STEP = 0.17, BASE = 0.14, peak = 0;
-  var w = 0, h = 0, dpr = 1, cols = 0, rows = 0, field = null;
+  var TAU = Math.PI * 2, TILT = -0.3, FLAT = 0.4, SPIN = 0.03;
+  var w = 0, h = 0, dpr = 1;
   var cx = -1, cy = -1, px = 0, py = 0, pa = 0, aim = 0, placed = false;
-  var raf = 0, last = 0, visible = true, t0 = Math.random() * 200;
-  // Hills of the surface: centre (as a fraction of the banner), drift, width, height.
-  var hills = [
-    { x: 0.70, y: 0.42, ax: 0.10, ay: 0.16, sx: 0.20, sy: 0.50, a: 1.00, f: 0.050, p: 0.0 },
-    { x: 0.88, y: 0.66, ax: 0.07, ay: 0.14, sx: 0.14, sy: 0.42, a: 0.80, f: 0.037, p: 1.9 },
-    { x: 0.50, y: 0.74, ax: 0.09, ay: 0.12, sx: 0.17, sy: 0.40, a: 0.62, f: 0.043, p: 3.7 },
-    { x: 0.30, y: 0.22, ax: 0.08, ay: 0.10, sx: 0.16, sy: 0.38, a: 0.55, f: 0.031, p: 5.1 },
-    { x: 0.10, y: 0.74, ax: 0.06, ay: 0.10, sx: 0.13, sy: 0.36, a: 0.50, f: 0.045, p: 2.6 }
-  ];
+  var raf = 0, last = 0, visible = true, t0 = Math.random() * 600;
+
+  // The same sky on every visit: a small seeded random generator.
+  var seed = 20261202;
+  function rnd() {
+    seed = (seed + 0x6D2B79F5) | 0;
+    var t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  function gauss() { return (rnd() + rnd() + rnd() + rnd() - 2) * 1.732; }
+
+  // Galaxy stars: radius (0 to 1), angle, height above the disc, size, brightness,
+  // colour group (0 and 1 arms, 2 core, 3 accent), twinkle phase, and a rank
+  // used to thin them out on small screens.
+  var NG = 2300, gal = [], i;
+  for (i = 0; i < NG; i++) {
+    var r, th, col;
+    if (rnd() < 0.24) {
+      r = Math.abs(gauss()) * 0.1; th = rnd() * TAU; col = 2;
+    } else {
+      r = 0.08 + 0.92 * Math.pow(rnd(), 1.15);
+      th = (rnd() < 0.5 ? 0 : Math.PI) - r * 4.4 + gauss() * (0.2 + 0.24 * (1 - r));
+      if (rnd() < 0.17) th = rnd() * TAU;
+      col = r < 0.28 ? (rnd() < 0.55 ? 2 : 1) : (rnd() < 0.68 ? 0 : 1);
+      if (rnd() < 0.045) col = 3;
+    }
+    gal.push({ r: r, th: th, z: gauss() * 0.02 * (1 - 0.5 * r), s: 0.9 + rnd() * rnd() * 1.5,
+               a: (0.45 + 0.55 * rnd()) * (1 - 0.34 * r), c: col, p: rnd() * TAU, k: rnd() });
+  }
+  gal.sort(function (a, b) { return a.c - b.c; });
+
+  // Field stars across the whole banner; a few of the brightest get a small cross.
+  var NS = 170, sky = [];
+  for (i = 0; i < NS; i++) {
+    sky.push({ x: rnd(), y: rnd(), s: 0.9 + rnd() * rnd() * 1.7, a: 0.35 + 0.6 * rnd(), f: 0.25 + 0.7 * rnd(),
+               p: rnd() * TAU, d: 0.3 + 0.7 * rnd(), k: rnd(), x4: i < 9 });
+  }
+
   var tone;
   function palette() {
     tone = root.getAttribute('data-theme') === 'dark'
-      ? { lo: [120, 144, 190], hi: [176, 200, 240], top: [220, 194, 150], a0: 0.24, a1: 0.62 }
-      : { lo: [118, 140, 178], hi: [44, 72, 124], top: [164, 126, 78], a0: 0.2, a1: 0.56 };
-  }
-
-  function compute(T) {
-    var hs = [], i, x, y, k = 0;
-    peak = 0;
-    for (i = 0; i < hills.length; i++) {
-      var g = hills[i];
-      hs.push([
-        (g.x + g.ax * Math.sin(T * g.f + g.p)) * w,
-        (g.y + g.ay * Math.cos(T * g.f * 0.8 + g.p)) * h,
-        1 / (2 * Math.pow(g.sx * w * (w < 620 ? 1.7 : 1), 2)),
-        1 / (2 * Math.pow(g.sy * h, 2)),
-        g.a
-      ]);
-    }
-    if (pa > 0.004) hs.push([px, py, 1 / (2 * 74 * 74), 1 / (2 * 74 * 74), 0.8 * pa]);
-    for (y = 0; y <= rows; y++) {
-      for (x = 0; x <= cols; x++) {
-        var v = 0, X = x * CELL, Y = y * CELL;
-        for (i = 0; i < hs.length; i++) {
-          var dx = X - hs[i][0], dy = Y - hs[i][1];
-          v += hs[i][4] * Math.exp(-(dx * dx * hs[i][2] + dy * dy * hs[i][3]));
-        }
-        if (v > peak) peak = v;
-        field[k++] = v;
-      }
-    }
-  }
-
-  function trace(L) {
-    var W = cols + 1, x, y;
-    ctx.beginPath();
-    for (y = 0; y < rows; y++) {
-      for (x = 0; x < cols; x++) {
-        var i = y * W + x, a = field[i], b = field[i + 1], c = field[i + W + 1], d = field[i + W];
-        var id = (a > L ? 8 : 0) | (b > L ? 4 : 0) | (c > L ? 2 : 0) | (d > L ? 1 : 0);
-        if (id === 0 || id === 15) continue;
-        var X = x * CELL, Y = y * CELL;
-        var tx = X + CELL * (L - a) / (b - a), ry = Y + CELL * (L - b) / (c - b);
-        var bx = X + CELL * (L - d) / (c - d), ly = Y + CELL * (L - a) / (d - a);
-        switch (id) {
-          case 1: case 14: ctx.moveTo(X, ly); ctx.lineTo(bx, Y + CELL); break;
-          case 2: case 13: ctx.moveTo(bx, Y + CELL); ctx.lineTo(X + CELL, ry); break;
-          case 3: case 12: ctx.moveTo(X, ly); ctx.lineTo(X + CELL, ry); break;
-          case 4: case 11: ctx.moveTo(tx, Y); ctx.lineTo(X + CELL, ry); break;
-          case 6: case 9: ctx.moveTo(tx, Y); ctx.lineTo(bx, Y + CELL); break;
-          case 7: case 8: ctx.moveTo(X, ly); ctx.lineTo(tx, Y); break;
-          case 5: ctx.moveTo(X, ly); ctx.lineTo(tx, Y); ctx.moveTo(bx, Y + CELL); ctx.lineTo(X + CELL, ry); break;
-          case 10: ctx.moveTo(tx, Y); ctx.lineTo(X + CELL, ry); ctx.moveTo(X, ly); ctx.lineTo(bx, Y + CELL); break;
-        }
-      }
-    }
-    ctx.stroke();
+      ? { cols: ['160,186,236', '205,218,246', '236,206,160', '226,170,176'], star: '200,214,240', glow: 0.24, ga: 1, sa: 0.95 }
+      : { cols: ['52,78,130', '112,134,176', '158,120,72', '150,96,104'], star: '70,92,138', glow: 0.2, ga: 0.95, sa: 0.85 };
   }
 
   function draw(T) {
-    compute(T);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
-    ctx.lineWidth = 1.1;
-    ctx.lineCap = 'round';
-    // Levels drift upward very slowly, so the rings seem to breathe outward.
-    var shift = (T * 0.03) % 1;
-    for (var k = 0; k < LEVELS; k++) {
-      var L = BASE + (k + shift) * STEP;
-      if (L > peak) break;
-      var u = L / 2.3; if (u > 1) u = 1;                  // height of this ring, 0 to 1
-      var c0 = u < 0.7 ? tone.lo : tone.hi, c1 = u < 0.7 ? tone.hi : tone.top;
-      var m = u < 0.7 ? u / 0.7 : (u - 0.7) / 0.3;
-      var r = Math.round(c0[0] + (c1[0] - c0[0]) * m), g = Math.round(c0[1] + (c1[1] - c0[1]) * m), b = Math.round(c0[2] + (c1[2] - c0[2]) * m);
-      var alpha = (tone.a0 + (tone.a1 - tone.a0) * u) * Math.min(1, (k + shift) / 1.3);
-      ctx.strokeStyle = 'rgba(' + r + ',' + g + ',' + b + ',' + alpha.toFixed(3) + ')';
-      trace(L);
+    var small = w < 620;
+    var R = small ? Math.min(0.44 * w, 0.8 * h) : Math.min(0.26 * w, 0.86 * h);
+    var lens = pa > 0.004, K = 1100 * pa, E2 = 34 * 34, S2 = 1 / (2 * 95 * 95);
+    // The sky leans a little away from the pointer, nearer stars more.
+    var ox = lens ? (px - w / 2) * -0.014 * pa : 0, oy = lens ? (py - h / 2) * -0.024 * pa : 0;
+    var gx0 = (small ? 0.64 : 0.73) * w + ox, gy0 = 0.5 * h + oy;
+    var X, Y, dx, dy, d2, f, al, s, k;
+
+    // Soft glow of the galactic core.
+    ctx.save();
+    ctx.translate(gx0, gy0); ctx.rotate(TILT); ctx.scale(1, 0.55);
+    var g = ctx.createRadialGradient(0, 0, 0, 0, 0, R * 0.36);
+    g.addColorStop(0, 'rgba(' + tone.cols[2] + ',' + tone.glow + ')');
+    g.addColorStop(1, 'rgba(' + tone.cols[2] + ',0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(0, 0, R * 0.36, 0, TAU); ctx.fill();
+    ctx.restore();
+
+    // Field stars.
+    var frac = Math.min(1, w * h / 330000);
+    ctx.fillStyle = ctx.strokeStyle = 'rgb(' + tone.star + ')';
+    ctx.lineWidth = 0.8;
+    for (k = 0; k < NS; k++) {
+      var st = sky[k];
+      if (st.k > frac && !st.x4) continue;
+      X = st.x * w + ox * st.d * 1.6; Y = st.y * h + oy * st.d * 1.6;
+      al = st.a * (0.55 + 0.45 * Math.sin(T * st.f + st.p)) * tone.sa;
+      if (lens) {
+        dx = X - px; dy = Y - py; d2 = dx * dx + dy * dy; f = K / (d2 + E2);
+        X += dx * f; Y += dy * f; al *= 1 + 0.9 * pa * Math.exp(-d2 * S2);
+      }
+      ctx.globalAlpha = al > 1 ? 1 : al;
+      s = st.s;
+      ctx.beginPath(); ctx.arc(X, Y, s * 0.62, 0, TAU); ctx.fill();
+      if (st.x4) {
+        var L = 3.2 + s * 2.2;
+        ctx.globalAlpha = (al > 1 ? 1 : al) * 0.6;
+        ctx.beginPath(); ctx.moveTo(X - L, Y); ctx.lineTo(X + L, Y); ctx.moveTo(X, Y - L); ctx.lineTo(X, Y + L); ctx.stroke();
+      }
     }
+
+    // The galaxy: a flattened, tilted disc turning as one pattern.
+    var ct = Math.cos(TILT), sn = Math.sin(TILT), spin = T * SPIN, group = -1;
+    var gfrac = Math.min(1, w * h / 300000 + 0.3);
+    for (k = 0; k < NG; k++) {
+      var p = gal[k];
+      if (p.k > gfrac) continue;
+      if (p.c !== group) { group = p.c; ctx.fillStyle = 'rgb(' + tone.cols[group] + ')'; }
+      var a = p.th + spin, u = p.r * R * Math.cos(a), v = p.r * R * Math.sin(a) * FLAT + p.z * R;
+      X = gx0 + u * ct - v * sn; Y = gy0 + u * sn + v * ct;
+      al = p.a * (0.82 + 0.18 * Math.sin(T * 0.6 + p.p)) * tone.ga;
+      if (lens) {
+        dx = X - px; dy = Y - py; d2 = dx * dx + dy * dy; f = K / (d2 + E2);
+        X += dx * f; Y += dy * f; al *= 1 + 0.9 * pa * Math.exp(-d2 * S2);
+      }
+      ctx.globalAlpha = al > 1 ? 1 : al;
+      s = p.s;
+      if (s > 1.35) { ctx.beginPath(); ctx.arc(X, Y, s * 0.6, 0, TAU); ctx.fill(); }
+      else ctx.fillRect(X - s / 2, Y - s / 2, s, s);
+    }
+    ctx.globalAlpha = 1;
   }
 
   function frame(now) {
@@ -147,8 +170,6 @@
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     w = r.width; h = r.height;
     cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
-    cols = Math.ceil(w / CELL); rows = Math.ceil(h / CELL);
-    field = new Float32Array((cols + 1) * (rows + 1));
     draw(t0 + performance.now() / 1000);
   }
 
