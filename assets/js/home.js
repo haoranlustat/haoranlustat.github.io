@@ -18,13 +18,16 @@
 })();
 
 
-/* Hero banner: three animated scenes on one canvas. A small, nearly hidden
-   button in the banner's corner switches between them.
+/* Hero banner: three animated scenes. A small, nearly hidden button in the
+   banner's corner switches between them.
      galaxy   a spiral galaxy stippled in a single ink
-     quantum  the double-slit experiment: single particles building up a wave's stripes
+     quantum  a Raman measurement: a laser on a nanorod substrate, the molecules
+              on it, and their spectrum taken apart into its analytes (SERS)
      protein  a chain that folds into a barrel of eight strands ringed by eight helices
-   In every scene the mouse pointer tilts the object in space and does one
-   more thing: sheds stardust, watches the slits, or shakes the chain loose. */
+   Each scene answers the pointer in two ways. Moving it: the galaxy tilts and
+   its stars stir, the laser follows, the chain melts where it is touched.
+   Clicking: a star goes off and its shock runs through the disc, a drop of a
+   new analyte lands on the substrate, the protein unfolds or folds again. */
 (function () {
   var banner = document.querySelector('.hero__banner');
   var cv = document.querySelector('.hero__fx');
@@ -75,6 +78,30 @@
     tone.core = dark ? '255,238,214' : tone.ink;
     tone.gCore = sprite(tone.core);
     tone.line = dark ? '8,9,12' : '34,38,52';              // the protein's outline
+    // The Raman scene: the laser, three analytes, silver rods, and shaded balls for the atoms.
+    tone.laser = dark ? '255,104,88' : '206,54,46';
+    tone.an = [tone.cols[0], tone.cols[2], tone.cols[4]];
+    function ball(c) {
+      var g = document.createElement('canvas'); g.width = g.height = 40;
+      var x = g.getContext('2d'), v = c.split(','), gr = x.createRadialGradient(15, 13, 1, 20, 20, 18);
+      gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(0.32, 'rgb(' + c + ')');
+      gr.addColorStop(1, 'rgb(' + Math.round(v[0] * 0.55) + ',' + Math.round(v[1] * 0.55) + ',' + Math.round(v[2] * 0.55) + ')');
+      x.beginPath(); x.arc(20, 20, 17, 0, TAU); x.fillStyle = gr; x.fill();
+      x.lineWidth = 2.6; x.strokeStyle = 'rgb(' + tone.line + ')'; x.stroke();
+      return g;
+    }
+    function rod(c0, c1, c2) {                 // a rod with a round top, lit from the left
+      var g = document.createElement('canvas'); g.width = 28; g.height = 128;
+      var x = g.getContext('2d'), gr = x.createLinearGradient(3, 0, 25, 0);
+      gr.addColorStop(0, c0); gr.addColorStop(0.3, c1); gr.addColorStop(1, c2);
+      x.beginPath(); x.moveTo(3, 128); x.lineTo(3, 14); x.arc(14, 14, 11, Math.PI, 0); x.lineTo(25, 128);
+      x.fillStyle = gr; x.fill(); x.lineWidth = 2.2; x.strokeStyle = 'rgb(' + tone.line + ')'; x.stroke();
+      return g;
+    }
+    tone.balls = tone.an.map(ball);
+    tone.ballC = ball(dark ? '150,158,174' : '96,104,120');
+    tone.rod = dark ? rod('#7d8694', '#dfe4ec', '#4a505c') : rod('#aab2bf', '#f6f8fb', '#7c8593');
+    tone.rodB = dark ? rod('#4c525d', '#8a919d', '#32363e') : rod('#cdd3dc', '#f8f9fb', '#aeb5c0');
     tex = null;
   }
 
@@ -171,6 +198,26 @@
                 vx: vx * 0.1 + (Math.random() - 0.5) * 20, vy: vy * 0.1 + (Math.random() - 0.5) * 20,
                 life: m, max: m, s: 0.7 + Math.random() * 1.3 });
   }
+  // A click sets a star off: a flash, and a shock that runs outward through the disc.
+  var novae = [], blast = new Float32Array(9);
+  function nova(x, y) {
+    if (novae.length > 2) novae.shift();
+    novae.push({ x: x, y: y, t: 0 });
+    if (!G) for (var n = 0; n < 26; n++) { var a = Math.random() * TAU, v = 60 + Math.random() * 160; shed(x, y, Math.cos(a) * v * 10, Math.sin(a) * v * 10); }
+  }
+  function novaeDraw(dt) {
+    var k, n, f, hs;
+    for (k = 0; k < 9; k++) blast[k] = -1;
+    for (k = novae.length - 1; k >= 0; k--) { novae[k].t += dt; if (novae[k].t > 3.2) novae.splice(k, 1); }
+    ctx.strokeStyle = 'rgb(' + tone.core + ')';
+    for (k = 0; k < novae.length; k++) {
+      n = novae[k]; blast[k * 3] = n.x; blast[k * 3 + 1] = n.y; blast[k * 3 + 2] = n.t;
+      f = Math.exp(-n.t * 3.2); hs = 16 + 70 * (1 - f);
+      ctx.globalAlpha = Math.min(1, f * 1.2); ctx.drawImage(tone.gCore, n.x - hs, n.y - hs, hs * 2, hs * 2);
+      ctx.globalAlpha = (dark ? 0.5 : 0.34) * Math.exp(-n.t * 1.4); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(n.x, n.y, n.t * 190, 0, TAU); ctx.stroke();
+    }
+  }
   function galaxy(T, dt) {
     if (!tex) tex = nebula();
     var small = w < 620;
@@ -183,7 +230,8 @@
     if (G) {                                   // on the graphics card: stars on their own orbits
       if (dark) ctx.globalCompositeOperation = 'lighter';
       specks(T, true, 0.9, true);
-      G.galaxy(T, R, gx0, gy0, tilt, flat);
+      novaeDraw(dt);
+      G.galaxy(T, R, gx0, gy0, tilt, flat, blast);
       return;
     }
     var spin = T * SPIN, D = R / 0.92;         // the disc turns slowly and tilts with the pointer
@@ -193,6 +241,8 @@
     ctx.restore();
     if (dark) ctx.globalCompositeOperation = 'lighter';
     specks(T, true, 0.9, true);
+    novaeDraw(dt);
+    ctx.fillStyle = 'rgb(' + tone.ink + ')';
 
     hs = R * 0.19;                             // the glow of the core, round whatever the tilt
     ctx.globalAlpha = dark ? 0.9 : 0.42;
@@ -230,112 +280,170 @@
     }
   }
 
-  /* ---------- Scene 2: the double slit ----------
-     Particles leave the source one at a time and meet a wall with two slits.
-     Each lands on the screen as a single dot, at a place nobody can predict,
-     yet together the dots build the stripes of a wave that went through both
-     slits at once. A tally of the dots grows beside the screen. Bring the
-     pointer to the slits and you are watching which one each particle takes:
-     the waves stop interfering, the plate is wiped, and the stripes stay away
-     until you stop looking.
-     Lengths are in units of the distance from the wall to the screen. */
-  var SD = 0.215, SLAM = 0.036, SSRC = 0.4, SYM = 0.72, SNB = 720, SBINS = 60, SCAP = 3400;
-  var sCdf = null, sDots = new Float32Array(SCAP * 3), sN = 0, sHist = new Float32Array(SBINS), sPeak = 1;
-  var sPhase = 0, sT = 0, sClock = 0, sAcc = 0, sWatch = 0, sCoh = 1, sRand = rng(7);
-  function slitsInit() {                       // where a particle may land: watched (two plain beams) and unwatched (stripes)
-    var kw = TAU / SLAM, n, b, y, t, r1, r2, a1, a2, sum, max = 0;
-    sCdf = [new Float32Array(SNB + 1), new Float32Array(SNB + 1)];
-    for (b = 0; b < 2; b++) {
-      for (n = 0, sum = 0; n < SNB; n++) {
-        y = -SYM + (n + 0.5) / SNB * 2 * SYM;
-        t = y - SD / 2; r1 = Math.sqrt(1 + t * t); a1 = Math.exp(-t * t / 0.5) / Math.sqrt(r1);
-        t = y + SD / 2; r2 = Math.sqrt(1 + t * t); a2 = Math.exp(-t * t / 0.5) / Math.sqrt(r2);
-        sum += a1 * a1 + a2 * a2 + (b ? 2 * a1 * a2 * Math.cos(kw * (r1 - r2)) : 0);
-        sCdf[b][n + 1] = sum;
+  /* ---------- Scene 2: a Raman measurement (SERS) ----------
+     A laser is brought to a point on a bed of slanted silver nanorods. The
+     molecules sitting there scatter a little of the light at shifted colours,
+     the rods amplify it, and above the bed the spectrum is drawn as measured:
+     noisy, riding on a broad background. Under the measured line it is taken
+     apart into that background and the lines of each analyte, in the
+     analyte's colour. Left alone the laser scans to and fro; with the pointer
+     in the banner it follows the pointer. A click lets a drop of the next
+     analyte fall on the rods. */
+  var RN = 170, RLO = 400, RHI = 1800, RMAX = 64;
+  var RLINES = [                               // each analyte's lines: shift in cm-1, height, half-width
+    [[520, 0.42, 9], [1001, 1, 7], [1030, 0.36, 7], [1075, 0.5, 9], [1580, 0.62, 11]],
+    [[612, 0.9, 8], [772, 0.46, 8], [1185, 0.34, 10], [1362, 0.85, 10], [1510, 0.78, 10], [1650, 0.5, 10]],
+    [[733, 1, 9], [960, 0.28, 10], [1330, 0.62, 12], [1460, 0.3, 11]]];
+  var RARMS = [[3.67, 5.76], [1.57, 3.67, 5.76], [0, 3.14]];   // where each analyte's outer atoms sit round the middle one
+  var rSpec = null, rBack, rNoise, rods = [], mols = [], rConc = [0, 0, 0], rTick = -1, rSpot = -1, rNext = 2, rRand = rng(31), rGauss = gaussOf(rRand);
+  function ramanInit() {
+    var n, k, x, v, L;
+    rSpec = RLINES.map(function (lines) {
+      var a = new Float32Array(RN);
+      for (n = 0; n < RN; n++) {
+        x = RLO + (n + 0.5) / RN * (RHI - RLO);
+        for (k = 0, v = 0; k < lines.length; k++) { L = lines[k]; v += L[1] / (1 + (x - L[0]) * (x - L[0]) / (L[2] * L[2])); }
+        a[n] = v;
       }
-      for (n = 1; n <= SNB; n++) sCdf[b][n] /= sum;
+      return a;
+    });
+    rBack = new Float32Array(RN); rNoise = new Float32Array(RN);
+    for (n = 0; n < RN; n++) { x = (n + 0.5) / RN; rBack[n] = 0.15 + 0.3 * Math.exp(-(x - 0.36) * (x - 0.36) / 0.15) - 0.06 * x; }
+    for (k = 1; k >= 0; k--) for (n = 0; n < 26; n++) {          // two rows of rods, the far one first
+      rods.push({ u: (n + (k ? 0.5 : 0) + (rRand() - 0.5) * 0.3) / 26, back: k, len: 0.82 + 0.36 * rRand(), tilt: 0.5 + 0.16 * rRand() });
     }
-    for (n = 0; n < SBINS; n++) { t = sCdf[1][(n + 1) * SNB / SBINS] - sCdf[1][n * SNB / SBINS]; if (t > max) max = t; }
-    sPeak = max * SCAP;                        // the fullest bin of the tally once the plate is full
+    for (n = 0; n < 15; n++) { x = (n + rRand()) / 15; mols.push(molecule(0.03 + 0.94 * x, x < 0.42 ? 0 : x > 0.58 ? 1 : n & 1, 1, 0)); }   // one analyte to the left, another to the right
   }
-  function slitsLand() {                       // one more particle arrives
-    var c = sCdf[sCoh], u = sRand(), lo = 0, hi = SNB, mid, y;
-    while (hi - lo > 1) { mid = (lo + hi) >> 1; if (c[mid] <= u) lo = mid; else hi = mid; }
-    y = -SYM + (lo + sRand()) / SNB * 2 * SYM;
-    sDots[sN * 3] = y; sDots[sN * 3 + 1] = sRand(); sDots[sN * 3 + 2] = sClock;
-    sHist[Math.min(SBINS - 1, Math.floor((y + SYM) / (2 * SYM) * SBINS))]++;
-    sN++;
+  function molecule(u, sp, y, from) { return { u: u, sp: sp, y: y, from: from, rot: rRand() * TAU, ph: rRand() * TAU, k: rRand() }; }
+  function drop(x, y) {                        // a click: a few molecules of the next analyte fall where it was made
+    for (var n = 0; n < 6; n++) {
+      if (mols.length >= RMAX) mols.shift();
+      mols.push(molecule(x + (rRand() - 0.5) * 0.2, rNext, -0.25 * rRand(), y));
+    }
+    rNext = (rNext + 1) % 3;
   }
-  function slitsReset() { sN = 0; sPhase = 0; sT = 0; sClock = 0; sAcc = 0; for (var n = 0; n < SBINS; n++) sHist[n] = 0; }
   function quantum(T, dt) {
-    if (!sCdf) slitsInit();
-    var small = w < 620, L = small ? Math.min(0.5 * w, 0.75 * h) : Math.min(0.2 * w, 0.75 * h);
-    var xd = (small ? 0.82 : 0.85) * w, xb = xd - L, xs = xb - SSRC * L, y0 = 0.5 * h, SW = 0.14 * L;
-    var top = 0.06 * h, bot = 0.94 * h, half = SD * L / 2, gap = 0.036 * L, fade = 1, n, x, y, r;
-    var dx = px - xb, dy = py - y0, watch = pa > 0.3 && dx * dx + dy * dy < 0.36 * L * L ? 1 : 0;
-    sWatch += (watch - sWatch) * (1 - Math.exp(-dt * 6));
-    n = sWatch > 0.5 ? 0 : 1;
-    if (n !== sCoh) { sCoh = n; if (sPhase !== 2 && sN) { sPhase = 2; sT = 0; } }    // the plate is wiped and a new run starts
-    sT += dt; sClock += dt;
-    if (reduce) { while (sN < SCAP) slitsLand(); }
-    else if (sPhase === 0) {                   // slowly at first, so the first dots look like chance
-      sAcc += dt * (20 + 40 * Math.pow(sClock, 1.5));
-      while (sAcc >= 1 && sN < SCAP) { sAcc -= 1; slitsLand(); }
-      if (sN >= SCAP) { sPhase = 1; sT = 0; }
-    } else if (sPhase === 1) { if (sT > 6) { sPhase = 2; sT = 0; } }
-    else { fade = Math.max(0, 1 - sT / 0.8); if (sT >= 0.8) slitsReset(); }
+    if (!rSpec) ramanInit();
+    var small = w < 620, X0 = (small ? 0.08 : 0.585) * w, X1 = (small ? 0.92 : 0.94) * w, XW = X1 - X0;
+    var yb = 0.8 * h, RL = 0.115 * h, yf = yb - RL * 0.84, bond = Math.max(5.5, 0.034 * h), sig = 0.075 * h;
+    var PYB = 0.45 * h, PH = 0.3 * h, n, k, m, x, y, v, I, sp, raw = [0, 0, 0], tot;
+    var laser = 'rgb(' + tone.laser + ')', line = 'rgb(' + tone.line + ')', muted = 'rgb(' + tone.cols[1] + ')';
 
-    var wave = 'rgb(' + tone.cols[0] + ')', dot = dark ? tone.cols[2] : tone.ink, ph = T * 2.2 * TAU;
-    if (G) G.slits(ph % TAU, L, xb, y0, xs - 0.06 * L, xd, 1 - sWatch, sDots, sN, sClock, fade, SW, dot);
-    else {                                     // without the graphics card: the crests as arcs, the dots as squares
-      var lam = SLAM * L, off = (ph / TAU % 1) * lam, vis = dark ? 0.5 : 0.42;
-      if (dark) ctx.globalCompositeOperation = 'lighter';
-      ctx.strokeStyle = wave; ctx.lineWidth = 1;
-      ctx.save(); ctx.beginPath(); ctx.rect(xs, 0, xb - xs, h); ctx.clip();
-      for (r = off; r < SSRC * L * 1.3; r += lam) { ctx.globalAlpha = vis * Math.min(1, 14 / (r + 6)); ctx.beginPath(); ctx.arc(xs, y0, r, -0.7, 0.7); ctx.stroke(); }
-      ctx.restore();
-      ctx.save(); ctx.beginPath(); ctx.rect(xb, 0, L, h); ctx.clip();
-      for (n = -1; n <= 1; n += 2) for (r = off; r < 1.25 * L; r += lam) {
-        ctx.globalAlpha = vis * (0.35 + 0.65 * (1 - sWatch)) * Math.min(1, 26 / (r + 18)); ctx.beginPath(); ctx.arc(xb, y0 + n * half, r, -0.85, 0.85); ctx.stroke();
-      }
-      ctx.restore();
-      ctx.fillStyle = 'rgb(' + dot + ')'; ctx.globalAlpha = 0.7 * fade;
-      for (n = 0; n < sN; n++) ctx.fillRect(xd + 2 + sDots[n * 3 + 1] * (SW - 3), y0 + sDots[n * 3] * L - 0.6, 1.3, 1.3);
+    // Where the laser points: at the pointer, or scanning.
+    x = aim && px > X0 - 30 && px < X1 + 30 ? Math.max(X0, Math.min(X1, px)) : X0 + (0.5 + 0.44 * Math.sin(T * 0.33)) * XW;
+    if (rSpot < 0 || reduce) rSpot = reduce ? X0 + 0.5 * XW : x;
+    rSpot += (x - rSpot) * (1 - Math.exp(-dt * 7));
+
+    // Molecules: falling ones land; lit ones count towards the spectrum.
+    for (k = 0; k < mols.length; k++) {
+      m = mols[k];
+      if (m.y < 1) m.y = Math.min(1, m.y + dt / 0.6);
+      m.X = X0 + Math.max(0.01, Math.min(0.99, m.u)) * XW;
+      v = Math.max(0, m.y);
+      m.Y = m.y < 1 ? m.from + (yf - bond * (0.5 + 1.1 * m.k) - m.from) * v * v : yf - bond * (0.5 + 1.1 * m.k);
+      m.I = Math.exp(-(m.X - rSpot) * (m.X - rSpot) / (2 * sig * sig));
+      if (m.y >= 1) raw[m.sp] += m.I;
     }
+    for (sp = 0, tot = 0; sp < 3; sp++) { rConc[sp] += (1 - Math.exp(-raw[sp] / 1.5) - rConc[sp]) * (dt ? 1 - Math.exp(-dt * 5) : 1); tot += rConc[sp]; }
+    tot = Math.min(1, tot);
+
+    // The spectrum, behind everything else: axis, background, each analyte's part, and the measured line.
+    function sy(val) { return PYB - val / 1.45 * PH; }
+    function sx(i) { return X0 + (i + 0.5) / RN * XW; }
+    ctx.lineJoin = 'round'; ctx.lineCap = 'butt';
+    ctx.strokeStyle = ctx.fillStyle = muted; ctx.lineWidth = 1; ctx.globalAlpha = 0.5;
+    ctx.beginPath(); ctx.moveTo(X0, PYB + 0.5); ctx.lineTo(X1, PYB + 0.5);
+    for (v = RLO; v <= RHI; v += 200) { x = X0 + (v - RLO) / (RHI - RLO) * XW; ctx.moveTo(x, PYB); ctx.lineTo(x, PYB + (v % 400 === 200 ? 4 : 2.5)); }
+    ctx.stroke();
+    ctx.font = (small ? 9 : 10) + 'px "Times New Roman",Times,serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.globalAlpha = 0.62;
+    for (v = 600; v <= 1400; v += 400) ctx.fillText(v, X0 + (v - RLO) / (RHI - RLO) * XW, PYB + 6);
+    ctx.textAlign = 'right'; ctx.fillText('Raman shift (cm⁻¹)', X1, PYB + 6);
+    var back = 0.5 + 0.5 * tot;
+    ctx.globalAlpha = 0.5; ctx.setLineDash([3, 3]);
+    ctx.beginPath(); for (n = 0; n < RN; n++) { if (n) ctx.lineTo(sx(n), sy(rBack[n] * back)); else ctx.moveTo(sx(n), sy(rBack[n] * back)); }
+    ctx.stroke(); ctx.setLineDash([]);
+    for (sp = 0; sp < 3; sp++) {
+      if (rConc[sp] < 0.02) continue;
+      ctx.fillStyle = ctx.strokeStyle = 'rgb(' + tone.an[sp] + ')';
+      ctx.beginPath(); ctx.moveTo(sx(0), sy(rBack[0] * back));
+      for (n = 0; n < RN; n++) ctx.lineTo(sx(n), sy(rBack[n] * back + rSpec[sp][n] * rConc[sp]));
+      for (n = RN - 1; n >= 0; n--) ctx.lineTo(sx(n), sy(rBack[n] * back));
+      ctx.closePath();
+      ctx.globalAlpha = dark ? 0.34 : 0.3; ctx.fill();
+      ctx.globalAlpha = 0.9; ctx.lineWidth = 1;
+      ctx.beginPath(); for (n = 0; n < RN; n++) { y = sy(rBack[n] * back + rSpec[sp][n] * rConc[sp]); if (n) ctx.lineTo(sx(n), y); else ctx.moveTo(sx(n), y); }
+      ctx.stroke();
+    }
+    k = Math.floor(T * 14);
+    if (k !== rTick && !reduce) { rTick = k; for (n = 0; n < RN; n++) rNoise[n] = rGauss(); }      // a fresh reading
+    ctx.strokeStyle = 'rgb(' + (dark ? tone.cols[1] : tone.line) + ')'; ctx.lineWidth = 1.1; ctx.globalAlpha = dark ? 0.85 : 0.8;
+    ctx.beginPath();
+    for (n = 0; n < RN; n++) {
+      v = rBack[n] * back + rSpec[0][n] * rConc[0] + rSpec[1][n] * rConc[1] + rSpec[2][n] * rConc[2];
+      v += rNoise[n] * 0.022 * Math.sqrt(0.4 + v);
+      if (n) ctx.lineTo(sx(n), sy(v)); else ctx.moveTo(sx(n), sy(v));
+    }
+    ctx.stroke();
+    for (sp = 0; sp < 3; sp++) {               // the three analytes; the ringed one is the next to be dropped
+      x = X0 + 9 + sp * 15; y = PYB - PH - 2;
+      ctx.globalAlpha = 0.95; ctx.drawImage(tone.balls[sp], x - 4.5, y - 4.5, 9, 9);
+      if (sp === rNext) { ctx.globalAlpha = 0.6; ctx.strokeStyle = muted; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, 7, 0, TAU); ctx.stroke(); }
+    }
+
+    // The scattered light gathered up towards the spectrum, a share for each analyte under the beam.
+    for (sp = 0; sp < 3; sp++) {
+      if (rConc[sp] < 0.02) continue;
+      var gr = ctx.createLinearGradient(0, yf, 0, PYB + 16);
+      gr.addColorStop(0, 'rgba(' + tone.an[sp] + ',' + (dark ? 0.34 : 0.26) * rConc[sp] + ')'); gr.addColorStop(1, 'rgba(' + tone.an[sp] + ',0)');
+      ctx.fillStyle = gr; ctx.globalAlpha = 1;
+      ctx.beginPath(); ctx.moveTo(rSpot - 2, yf); ctx.lineTo(rSpot - 0.16 * h + sp * 5, PYB + 16); ctx.lineTo(rSpot + 0.12 * h + sp * 5, PYB + 16); ctx.lineTo(rSpot + 2, yf); ctx.closePath(); ctx.fill();
+    }
+
+    // The bed of rods on its slide.
+    var slab = ctx.createLinearGradient(0, yb, 0, yb + 0.045 * h);
+    slab.addColorStop(0, dark ? 'rgb(70,75,86)' : 'rgb(222,226,233)'); slab.addColorStop(1, dark ? 'rgb(40,43,50)' : 'rgb(190,196,206)');
+    ctx.globalAlpha = 1; ctx.fillStyle = slab; ctx.strokeStyle = line; ctx.lineWidth = 0.8;
+    ctx.beginPath(); ctx.rect(X0 - 8, yb - 1, XW + 20, 0.045 * h); ctx.fill(); ctx.globalAlpha = 0.6; ctx.stroke();
+    for (k = 0; k < rods.length; k++) {
+      var rd = rods[k], rw = RL * 0.23, rl = RL * rd.len * (rd.back ? 0.9 : 1);
+      ctx.save();
+      ctx.translate(X0 + rd.u * XW - (rd.back ? 0 : 0), yb - (rd.back ? 0.028 * h : 0)); ctx.rotate(rd.tilt);
+      ctx.globalAlpha = 1; ctx.drawImage(rd.back ? tone.rodB : tone.rod, -rw / 2, -rl, rw, rl);
+      ctx.restore();
+    }
+
+    // The beam, coming down steeply from the left out of nothing, and the hot spot where it meets the rods.
+    var ex = rSpot - 0.17 * h, ey = yf - 0.2 * h, bx = rSpot - ex, by = yf - ey, bl = Math.sqrt(bx * bx + by * by), nx = -by / bl, ny = bx / bl;
+    var beam = ctx.createLinearGradient(ex, ey, rSpot, yf);
+    beam.addColorStop(0, 'rgba(' + tone.laser + ',0)'); beam.addColorStop(0.5, 'rgba(' + tone.laser + ',' + (dark ? 0.5 : 0.42) + ')'); beam.addColorStop(1, 'rgba(' + tone.laser + ',' + (dark ? 0.95 : 0.85) + ')');
+    if (dark) ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = beam; ctx.globalAlpha = 0.3;
+    ctx.beginPath(); ctx.moveTo(ex + nx * 5, ey + ny * 5); ctx.lineTo(rSpot + nx * 2.5, yf + ny * 2.5); ctx.lineTo(rSpot - nx * 2.5, yf - ny * 2.5); ctx.lineTo(ex - nx * 5, ey - ny * 5); ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.beginPath(); ctx.moveTo(ex + nx * 2.2, ey + ny * 2.2); ctx.lineTo(rSpot + nx * 0.7, yf + ny * 0.7); ctx.lineTo(rSpot - nx * 0.7, yf - ny * 0.7); ctx.lineTo(ex - nx * 2.2, ey - ny * 2.2); ctx.closePath(); ctx.fill();
+    v = 0.035 * h * (1 + 0.08 * Math.sin(T * 9));
+    ctx.globalAlpha = 0.5 + 0.4 * tot; ctx.drawImage(glow[2], rSpot - v * 3.4, yf - v * 3.4, v * 6.8, v * 6.8);
+    ctx.globalAlpha = 0.95; ctx.drawImage(glow[1], rSpot - v * 1.3, yf - v * 1.3, v * 2.6, v * 2.6);
     ctx.globalCompositeOperation = 'source-over';
 
-    // The wall with its two slits, the source, and the screen.
-    ctx.lineCap = 'butt'; ctx.strokeStyle = 'rgb(' + tone.cols[1] + ')'; ctx.lineWidth = 2.4; ctx.globalAlpha = dark ? 0.7 : 0.8;
-    ctx.beginPath();
-    ctx.moveTo(xb, top); ctx.lineTo(xb, y0 - half - gap / 2);
-    ctx.moveTo(xb, y0 - half + gap / 2); ctx.lineTo(xb, y0 + half - gap / 2);
-    ctx.moveTo(xb, y0 + half + gap / 2); ctx.lineTo(xb, bot);
-    ctx.stroke();
-    ctx.lineWidth = 1; ctx.globalAlpha = dark ? 0.4 : 0.45;
-    ctx.beginPath(); ctx.moveTo(xd, top); ctx.lineTo(xd, bot); ctx.stroke();
-    ctx.globalAlpha = 0.9; ctx.drawImage(glow[2], xs - 12, y0 - 12, 24, 24);
-    ctx.fillStyle = 'rgb(' + tone.cols[2] + ')'; ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(xs, y0, 2.1, 0, TAU); ctx.fill();
-
-    // The tally: how many dots at each height, lightly smoothed.
-    var hx = xd + SW + 6, HW = 0.22 * L;
-    ctx.beginPath(); ctx.moveTo(hx, y0 - SYM * L);
-    for (n = 0; n < SBINS; n++) {
-      x = (sHist[n] * 2 + sHist[n ? n - 1 : 0] + sHist[n < SBINS - 1 ? n + 1 : n]) / 4;
-      ctx.lineTo(hx + Math.min(1.2, x / sPeak) * HW, y0 + (-SYM + (n + 0.5) / SBINS * 2 * SYM) * L);
+    // The molecules: sticks, then atoms. Under the beam their bonds stretch and they glow.
+    for (k = 0; k < mols.length; k++) {
+      m = mols[k]; I = m.y >= 1 ? m.I : 0;
+      var arms = RARMS[m.sp], rot = m.rot + 0.25 * Math.sin(T * 0.6 + m.ph), ax = [], ay = [], bs = bond * (0.86 + 0.28 * m.k);
+      if (I > 0.08) { ctx.globalAlpha = 0.55 * I; ctx.drawImage(glow[2], m.X - bs * 2.6, m.Y - bs * 2.6, bs * 5.2, bs * 5.2); }
+      ctx.strokeStyle = line; ctx.lineWidth = 1.5; ctx.lineCap = 'round'; ctx.globalAlpha = 0.9;
+      ctx.beginPath();
+      for (n = 0; n < arms.length; n++) {
+        v = bs * (1 + (0.05 + 0.22 * I) * Math.sin(T * (17 + 5 * n) + m.ph + n * 2.1));
+        ax[n] = m.X + Math.cos(arms[n] + rot) * v; ay[n] = m.Y + Math.sin(arms[n] + rot) * v;
+        ctx.moveTo(m.X, m.Y); ctx.lineTo(ax[n], ay[n]);
+      }
+      ctx.stroke();
+      ctx.globalAlpha = 1; v = bs * 0.42;
+      for (n = 0; n < arms.length; n++) ctx.drawImage(tone.balls[m.sp], ax[n] - v, ay[n] - v, v * 2, v * 2);
+      v = bs * 0.5; ctx.drawImage(tone.ballC, m.X - v, m.Y - v, v * 2, v * 2);
     }
-    ctx.lineTo(hx, y0 + SYM * L); ctx.closePath();
-    ctx.fillStyle = ctx.strokeStyle = 'rgb(' + tone.cols[sCoh ? 4 : 3] + ')';
-    ctx.globalAlpha = 0.14 * fade; ctx.fill();
-    ctx.lineJoin = 'round'; ctx.lineWidth = 1; ctx.globalAlpha = 0.7 * fade; ctx.stroke();
-
-    // Watching: a detector at the slit nearer the pointer.
-    if (sWatch > 0.02) {
-      y = y0 + (py < y0 ? -half : half);
-      ctx.strokeStyle = ctx.fillStyle = 'rgb(' + tone.cols[3] + ')'; ctx.lineWidth = 1.2;
-      ctx.globalAlpha = 0.85 * sWatch; ctx.beginPath(); ctx.arc(xb, y, 7 + 1.5 * Math.sin(T * 5), 0, TAU); ctx.stroke();
-      ctx.globalAlpha = sWatch; ctx.beginPath(); ctx.arc(xb, y, 1.8, 0, TAU); ctx.fill();
-    }
-    ctx.globalAlpha = 1;
+    ctx.globalAlpha = 1; ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
   }
 
   /* ---------- Scene 3: the protein ----------
@@ -413,6 +521,10 @@
     });
     pts.forEach(function (o) { o.t = o.r / res; });
     chain = pts;
+  }
+  function refold() {                          // a click: unfold if it is folded or folding, fold if it is not
+    if (fState === 1 || fState === 2) { fState = 3; fT = (1 - fold) * 4; }
+    else { fState = 1; fT = fold * 7.5; }
   }
   function protein(T, dt) {
     if (!chain) proteinInit();
@@ -552,7 +664,7 @@
       'attribute vec4 aOrb;',                  // orbit radius, phase, height above the disc, seed
       'attribute vec4 aLook;',                 // size in px, brightness, kind (0 star, 1 arm star, 2 haze), twinkle phase
       'uniform float uT, uR, uDpr, uFlat, uUp, uGain, uHaze, uMid;',
-      'uniform vec2 uRes, uC, uRot; uniform vec3 uPtr, uInk, uCore;',
+      'uniform vec2 uRes, uC, uRot; uniform vec3 uPtr, uInk, uCore, uBlast[3];',
       'varying vec4 vCol; varying float vSoft;',
       'void main() {',
       '  float a = aOrb.x, kap = mix(1.0, 0.78, smoothstep(0.05, 0.24, a));',
@@ -565,6 +677,11 @@
       '  float ps = 1.0 / (1.0 - 0.3 * dep);',
       '  vec2 q = vec2(p.x * uRot.x - y * uRot.y, p.x * uRot.y + y * uRot.x) * uR * ps + uC;']
       .concat(PTR, [
+      '  for (int i = 0; i < 3; i++) {',                             // a shock from a click: a ring that pushes the stars out and lights them as it passes
+      '    vec3 b = uBlast[i]; vec2 bd = q - b.xy; float bl = length(bd) + 0.001, br = bl - b.z * 190.0;',
+      '    float bw = exp(-br * br / 420.0) * exp(-b.z * 1.4) * step(0.0, b.z);',
+      '    q += bd / bl * bw * 20.0; g += bw * 1.5;',
+      '  }',
       '  float arm = 0.5 - 0.5 * sin(2.0 * th); arm *= arm;',          // 1 where the orbits crowd together
       '  float al = aLook.y * (0.8 + 0.2 * sin(uT * (0.6 + aOrb.w) + aLook.w)) * uGain * (1.0 + 1.5 * g);',
       '  if (aLook.z > 0.5) al *= (0.05 + 1.5 * arm) * (0.62 + 0.38 * sin(a * 41.0) * sin(a * 17.0 + 1.0));',   // brighter in the arms, and patchy along them
@@ -573,52 +690,6 @@
       '  float size = aLook.x * uDpr * ps * (1.0 + 0.5 * g) * uR / 230.0;'], TAIL, [
       '  vCol = vec4(mix(uCore, uInk, smoothstep(0.02, 0.3, a)), al);',
       '  vSoft = step(1.5, aLook.z);',
-      '}']), FS_POINT);
-    // Double slit: the wave is worked out for every pixel. Left of the wall it spreads from
-    // the source; right of it the waves from the two slits are added, or, when the slits
-    // are watched (uCoh 0), only their brightness.
-    var wav = program([
-      'attribute vec2 aP;',
-      'uniform vec4 uBox; uniform vec2 uRes, uO; uniform float uL;',
-      'varying vec2 vQ;',
-      'void main() {',
-      '  vec2 q = mix(uBox.xy, uBox.zw, aP);',
-      '  vQ = (q - uO) / uL;',
-      '  gl_Position = vec4(q.x / uRes.x * 2.0 - 1.0, 1.0 - q.y / uRes.y * 2.0, 0.0, 1.0);',
-      '}'], [
-      '#ifdef GL_FRAGMENT_PRECISION_HIGH',
-      'precision highp float;',
-      '#else',
-      'precision mediump float;',
-      '#endif',
-      'varying vec2 vQ; uniform float uPh, uCoh, uKw, uD, uS, uGain, uK; uniform vec3 uInk;',
-      'void main() {',
-      '  vec2 p = vQ; float al;',
-      '  if (p.x < 0.0) {',
-      '    vec2 dv = p + vec2(uS, 0.0); float r = length(dv), t = dv.y / max(dv.x, 0.001);',
-      '    al = pow(max(cos(uKw * r - uPh), 0.0), 2.0) * exp(-t * t / 0.4) * step(0.0, dv.x) * min(1.0, 0.3 / sqrt(r + 0.01)) * smoothstep(0.0, 0.02, -p.x);',
-      '  } else {',
-      '    vec2 d1 = vec2(p.x, p.y - uD), d2 = vec2(p.x, p.y + uD);',
-      '    float r1 = length(d1), r2 = length(d2), t1 = d1.y / (p.x + 0.004), t2 = d2.y / (p.x + 0.004);',
-      '    float a1 = exp(-t1 * t1 / 0.5) / sqrt(r1 + 0.03), a2 = exp(-t2 * t2 / 0.5) / sqrt(r2 + 0.03), amp = a1 + a2 + 0.0001;',
-      '    float re = a1 * cos(uKw * r1 - uPh) + a2 * cos(uKw * r2 - uPh);',
-      '    float coh = pow(max(re, 0.0) / amp, 1.5) * min(1.0, 0.6 * amp);',
-      '    float inc = min(0.5, 0.11 * (a1 * a1 + a2 * a2));',
-      '    al = mix(inc, coh, uCoh) * smoothstep(0.0, 0.03, p.x) * (1.0 - 0.35 * p.x);',
-      '  }',
-      '  al *= uGain;',
-      '  gl_FragColor = vec4(uInk * al, al * uK);',
-      '}']);
-    // The dots on the screen: each flashes as it lands, then stays.
-    var det = program([
-      'attribute vec3 aDot;',                  // height on the screen, place across the strip, time of landing
-      'uniform float uNow, uFade, uX, uSW, uL, uDpr; uniform vec2 uRes, uO; uniform vec3 uInk;',
-      'varying vec4 vCol; varying float vSoft;',
-      'void main() {',
-      '  vec2 q = vec2(uX + aDot.y * uSW, uO.y + aDot.x * uL);',
-      '  float fl = exp(-max(uNow - aDot.z, 0.0) * 4.0);',
-      '  float al = (0.6 + 0.4 * fl) * uFade, size = (1.35 + 2.4 * fl) * uDpr;'].concat(TAIL, [
-      '  vCol = vec4(uInk, al); vSoft = 0.0;',
       '}']), FS_POINT);
     // Protein: a tube built on the CPU each frame, lit softly here. Drawn a second time
     // a little fatter and inside out (uEdge), it leaves a dark outline round every piece.
@@ -644,10 +715,10 @@
       '  c = mix(c * (1.0 - 0.2 * rim), c + rim * 0.06, uDark);',
       '  gl_FragColor = vec4(mix(c, uBg, far), 1.0);',
       '}']);
-    if (!pts || !wav || !det || !mesh) return null;
+    if (!pts || !mesh) return null;
     banner.insertBefore(c, cv);
 
-    var gbuf = null, gcount = 0, qbuf = null, dbuf = gl.createBuffer(), mbuf = gl.createBuffer(), ibuf = gl.createBuffer(), icount = 0;
+    var gbuf = null, gcount = 0, mbuf = gl.createBuffer(), ibuf = gl.createBuffer(), icount = 0;
     function attr(pr, name, size, stride, off) {
       var l = pr.a[name];
       if (l === undefined || l < 0) return;
@@ -690,7 +761,7 @@
         gl.viewport(0, 0, c.width, c.height);
         gl.clearColor(0, 0, 0, 0); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       },
-      galaxy: function (T, R, x0, y0, tilt, flat) {
+      galaxy: function (T, R, x0, y0, tilt, flat, shocks) {
         if (!gbuf) { gbuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, gbuf); gl.bufferData(gl.ARRAY_BUFFER, galaxyData(), gl.STATIC_DRAW); }
         points(pts);
         gl.bindBuffer(gl.ARRAY_BUFFER, gbuf);
@@ -700,25 +771,8 @@
         gl.uniform1f(pts.u.uGain, dark ? 0.5 : 0.6); gl.uniform1f(pts.u.uHaze, dark ? 0.05 : 0.022); gl.uniform1f(pts.u.uMid, dark ? 0.26 : 0.8);
         gl.uniform2f(pts.u.uC, x0, y0); gl.uniform2f(pts.u.uRot, Math.cos(tilt), Math.sin(tilt));
         gl.uniform3f(pts.u.uInk, ink[0], ink[1], ink[2]); gl.uniform3f(pts.u.uCore, core[0], core[1], core[2]);
+        gl.uniform3fv(pts.u['uBlast[0]'], shocks);
         gl.drawArrays(gl.POINTS, 0, Math.floor(gcount * Math.max(0.35, Math.min(1, w * h / 260000))));
-      },
-      slits: function (ph, L, xb, y0, xl, xd, coh, dots, n, clock, fade, SW, dot) {
-        var ink = rgb(tone.cols[0]), dc = rgb(dot);
-        gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-        use(wav);
-        if (!qbuf) { qbuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, qbuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW); }
-        gl.bindBuffer(gl.ARRAY_BUFFER, qbuf); attr(wav, 'aP', 2, 0, 0);
-        gl.uniform4f(wav.u.uBox, xl, 0, xd, h); gl.uniform2f(wav.u.uRes, w, h); gl.uniform2f(wav.u.uO, xb, y0); gl.uniform1f(wav.u.uL, L);
-        gl.uniform1f(wav.u.uPh, ph); gl.uniform1f(wav.u.uCoh, coh); gl.uniform1f(wav.u.uKw, TAU / SLAM); gl.uniform1f(wav.u.uD, SD / 2); gl.uniform1f(wav.u.uS, SSRC);
-        gl.uniform1f(wav.u.uGain, dark ? 0.6 : 0.5); gl.uniform1f(wav.u.uK, dark ? 0.1 : 1); gl.uniform3f(wav.u.uInk, ink[0], ink[1], ink[2]);
-        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-        if (!n) return;
-        points(det);
-        gl.bindBuffer(gl.ARRAY_BUFFER, dbuf); gl.bufferData(gl.ARRAY_BUFFER, dots.subarray(0, n * 3), gl.DYNAMIC_DRAW);
-        attr(det, 'aDot', 3, 0, 0);
-        gl.uniform1f(det.u.uNow, clock); gl.uniform1f(det.u.uFade, fade * (dark ? 0.95 : 0.8)); gl.uniform1f(det.u.uX, xd + 2); gl.uniform1f(det.u.uSW, SW - 3);
-        gl.uniform1f(det.u.uL, L); gl.uniform2f(det.u.uO, xb, y0); gl.uniform3f(det.u.uInk, dc[0], dc[1], dc[2]);
-        gl.drawArrays(gl.POINTS, 0, n);
       },
       protein: function (verts, rings, seg, U) {
         var k, j, n = (rings - 1) * seg * 6;
@@ -880,7 +934,7 @@
     swap.addEventListener('click', function () {
       mode = (mode + 1) % MODES.length;
       try { sessionStorage.setItem('fx', MODES[mode]); } catch (e) {}
-      dust.length = 0; slitsReset(); fState = 1; fT = 0; fold = 0;
+      dust.length = 0; novae.length = 0; rSpot = -1; fState = 1; fT = 0; fold = 0;
       draw(t0 + performance.now() / 1000, 0);
     });
   }
@@ -890,6 +944,14 @@
     cx = e.clientX; cy = e.clientY;
   }, { passive: true });
   document.addEventListener('mouseleave', function () { cx = -1; });
+  banner.addEventListener('click', function (e) {        // each scene's second answer to the pointer
+    if (e.target.closest && e.target.closest('a,button')) return;
+    var r = banner.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+    if (mode === 0) nova(mx, my);
+    else if (mode === 1) { var X0 = (w < 620 ? 0.08 : 0.585) * w, X1 = (w < 620 ? 0.92 : 0.94) * w; drop(Math.max(0.04, Math.min(0.96, (mx - X0) / (X1 - X0))), my); }
+    else refold();
+    run();
+  });
   if (window.IntersectionObserver) {
     new IntersectionObserver(function (en) { visible = en[0].isIntersecting; run(); }).observe(banner);
   }
