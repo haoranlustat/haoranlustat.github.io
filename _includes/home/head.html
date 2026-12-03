@@ -2,8 +2,5 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   {% include seo.html %}
   <link rel="shortcut icon" href="{{ '/images/favicon.ico' | relative_url }}">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ '/assets/css/home.css' | relative_url }}?v={{ site.time | date: '%s' }}">
-  <script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+  <script>(function(){var t=null;try{t=sessionStorage.getItem('theme');localStorage.removeItem('theme')}catch(e){}if(t!=='dark'&&t!=='light'){t='light';try{if(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)t='dark'}catch(e){}}document.documentElement.setAttribute('data-theme',t)})();</script>

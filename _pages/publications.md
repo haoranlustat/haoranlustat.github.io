@@ -2,6 +2,7 @@
 layout: subpage
 title: "Publications"
 permalink: /publication/
+numbered: true   # number the entries, oldest = 1
 redirect_from:
   - /resume
   - /publications/

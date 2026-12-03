@@ -6,7 +6,12 @@ redirect_from:
  # - /resume
 ---
 
-
+<div class="upcoming">
+<h2>Upcoming</h2>
+<ul>
+<li>ICLR (Journal-to-Conference Track), 2027</li>
+</ul>
+</div>
 
 Invited Conference/Workshop Presentations
 -----
