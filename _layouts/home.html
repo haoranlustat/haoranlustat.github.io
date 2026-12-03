@@ -8,18 +8,24 @@
 
 <main id="top" class="wrap">
   <section class="hero">
-    <canvas class="hero__fx" aria-hidden="true"></canvas>
-    <div class="hero__text">
-      <h1>{{ site.author.name }}</h1>
-      <p class="hero__role">{{ page.role }}</p>
-      <div class="hero__bio">{{ content }}</div>
-      <p class="links">
-        {% if site.author.googlescholar %}<a href="{{ site.author.googlescholar }}">Google Scholar</a>{% endif %}
-        <a href="https://github.com/haoranlustat">GitHub</a>
-        {% if site.author.email %}<a href="mailto:{{ site.author.email }}">Email</a>{% endif %}
-      </p>
+    <div class="hero__banner">
+      <canvas class="hero__fx" aria-hidden="true"></canvas>
+      <div class="hero__id">
+        <h1>{{ site.author.name }}</h1>
+        <p class="hero__role">{{ page.role }}</p>
+      </div>
     </div>
-    <img class="hero__photo" width="220" height="240" src="{{ '/images/' | append: site.author.avatar | relative_url }}" alt="{{ site.author.name }}">
+    <div class="hero__main">
+      <div class="hero__text">
+        <div class="hero__bio">{{ content }}</div>
+        <p class="links">
+          {% if site.author.googlescholar %}<a href="{{ site.author.googlescholar }}">Google Scholar</a>{% endif %}
+          <a href="https://github.com/haoranlustat">GitHub</a>
+          {% if site.author.email %}<a href="mailto:{{ site.author.email }}">Email</a>{% endif %}
+        </p>
+      </div>
+      <img class="hero__photo" width="220" height="240" src="{{ '/images/' | append: site.author.avatar | relative_url }}" alt="{{ site.author.name }}">
+    </div>
   </section>
 
   <section id="interests" class="section">
