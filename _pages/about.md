@@ -7,7 +7,7 @@ interests:
   - "Generative AI, Large Language Models, and Agent Systems"
   - "Causal Inference, Nonparametrics, and Network Models"
   - "Bioinformatics, Spatial Transcriptomics, Multi-omics, and Genomics"
-  - "Protein structure prediction"
+  - "Protein Structure Prediction"
   - "AI for Physical Sciences and Signal Processing"
   - "Quantum Computing"
 redirect_from:
