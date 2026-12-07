@@ -13,6 +13,7 @@
 - Yufang Liu, Yanjun Yang, **Haoran Lu**, Jiaheng Cui, Jackelyn Murray, Ralph A. Tripp, Xianyan Chen, Wenxuan Zhong, Ping Ma, and Yiping Zhao (2026). [AI-driven spectral decomposition for Raman and SERS signals in complex backgrounds](https://www.spiedigitallibrary.org/conference-proceedings-of-spie/14086/0000/AI-driven-spectral-decomposition-for-Raman-and-SERS-signals-in/10.1117/12.3100437.short), ***Optical Sensing and Detection IX***, vol. 14086. SPIE.
 - Luyang Fang, Xiaowei Yu, Jiazhang Cai, Yongkai Chen, Shushan Wu, Zhengliang Liu, Zhenyuan Yang, **Haoran Lu**, Xilin Gong, Yufang Liu, Terry Ma, Wei Ruan, Ali Abbasi, Jing Zhang, Tao Wang, Ehsan Latif, Wei Liu, Wei Zhang, Soheil Kolouri, Xiaoming Zhai, Dajiang Zhu, Wenxuan Zhong, Tianming Liu, Ping Ma (2026). [Knowledge Distillation and Dataset Distillation of Large Language Models: Emerging Trends, Challenges, and Future Directions](https://arxiv.org/pdf/2504.14772), ***Artificial Intelligence Review***, 59(1), 17.
 - Yingchuan Zhang, **Haoran Lu**, Wenxuan Zhong, Ping Ma (2026). [K2P: Label-Free Knowledge to Prompt Distillation](https://arxiv.org/abs/2609.38898), arXiv:2609.38898.
+- Jiazhang Cai, Tao Wang, Ruidong Zhang, Siyuan Li, Terry Ma, Luyang Fang, **Haoran Lu**, Huimin Cheng, Yingchuan Zhang, Shushan Wu, Rui Xie, Lin Tang, Chao Huang, Rongjie Liu, Ziyu Liu, Meizhi Yu, Yongkai Chen, Yifan Zhou, Zeliang Sun, Chang Liu, Zhen Xiang, Wei Xiao, Zixin Rao, Xinyi Liu, Yutong Hu, Mengrui Zhang, Jing Zhang, Weidi Luo, Jincheng Yu, Zhengliang Liu, Weihang You, Hanqi Jiang, Yi Pan, Junhao Chen, Xinliang Li, Tianming Liu, Wenxuan Zhong, Ping Ma (2026). [Complex Problem Solving in Large Language Models: A Statistical Control Survey and Diagnostic Framework](https://arxiv.org/abs/2609.20973), arXiv:2609.20973.
 
 2025
 ========
@@ -38,3 +39,8 @@
 ========
 
 - Shengji Jia, Chunming Zhang, **Haoran Lu** (2022). [Covariance function versus covariance matrix estimation in efficient semi-parametric regression for longitudinal data analysis](https://www.sciencedirect.com/science/article/abs/pii/S0047259X21001767). ***Journal of Multivariate Analysis***, 187, 104900.
+
+Dissertation
+========
+
+**Haoran Lu** (2026). *Deep Generative and Structured Learning for Causal Inference, Multi-Agent AI, and Spatial Transcriptomics*. PhD Dissertation, University of Georgia.

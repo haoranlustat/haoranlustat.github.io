@@ -1,7 +1,7 @@
 <div class="upcoming">
 <h2>Upcoming</h2>
 <ul>
-<li>ICLR, 2027</li>
+<li>ICLR, San Francisco, CA, April 26–30, 2027</li>
 </ul>
 </div>
 

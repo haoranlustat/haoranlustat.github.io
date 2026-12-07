@@ -68,6 +68,7 @@ figcaption{margin-top:.75em;text-align:justify}
 .refs li{list-style:none;position:relative;margin:0 0 .5em;padding-left:2.4em;counter-increment:ref -1}
 .refs li::before{content:"[" counter(ref) "]";position:absolute;left:0}
 .refs li p{display:inline;margin:0}
+.refs > p{margin:0 0 .5em;padding-left:2.4em}   /* the dissertation, listed after the numbered references */
 .sub h1,.sub h2{margin:1em 0 .5em;font-size:1em;font-weight:700;counter-increment:sub}
 .sub h1::before,.sub h2::before{content:counter(app,upper-alpha) "." counter(sub);margin-right:1em}
 /* the script writes the numbers into data-n, so they survive being split over pages */
