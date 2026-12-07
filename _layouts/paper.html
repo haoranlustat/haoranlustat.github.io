@@ -53,6 +53,13 @@
   </section>
 
   <section>
+    <h2 class="sec">Education</h2>
+    <dl class="news edu">
+      {% for e in site.data.education %}<dt>{{ e.years }}</dt><dd>{{ e.text }}</dd>{% endfor %}
+    </dl>
+  </section>
+
+  <section>
     <h2 class="sec">News</h2>
     <dl class="news">
       {% for n in site.data.news %}<dt>{{ n.date }}</dt><dd>{{ n.text }}</dd>{% endfor %}

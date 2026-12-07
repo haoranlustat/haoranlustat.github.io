@@ -46,6 +46,8 @@ li{margin:.28em 0}
 .news{margin:.3em 0 .6em}
 .news dt{float:left;clear:left;width:4.6em;font-weight:700}
 .news dd{margin:0 0 .4em 4.6em}
+.edu dt{width:7em}
+.edu dd{margin-left:7em}
 figure{margin:1.5em 0 1.7em;text-align:center}
 figure img{display:block;margin:0 auto;max-width:86%;height:auto}
 figcaption{margin-top:.75em;text-align:justify}
