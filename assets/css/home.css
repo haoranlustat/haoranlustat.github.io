@@ -43,7 +43,6 @@ button{font-family:inherit}
 .news,.awards{list-style:none;margin:0;padding:0}
 .news li,.awards li{display:flex;gap:24px;padding:8px 0}
 .news__date{color:var(--muted);flex:none;width:3.9rem;font-variant-numeric:tabular-nums}
-.edu .news__date{width:4.9rem}   /* year ranges, e.g. 2021–2026 */
 .card{display:flex;gap:28px;align-items:center;padding:22px 0;border-bottom:1px solid var(--border)}
 .card:first-of-type{padding-top:4px}
 .card:last-of-type{border-bottom:none}

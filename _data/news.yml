@@ -1,8 +1,10 @@
-# Homepage news. Newest first. `text` supports inline HTML (links, <b>).
-- date: "2026.12"
-  text: 'Our paper <b>Large-Scale Feature Selection with a Coherent Ising Machine: Methods and Applications to Single-Cell Omics Data</b> is accepted to AAAI 2027.'
+# Homepage news. Newest first, except an item deliberately pinned to the top. `text` supports inline HTML (links, <b>).
 - date: "2026.11"
   text: 'Our project <b>Empowering generative AI models from snapshots to dynamics</b> received a Fall 2026 Kempner Institute Accelerator Award. <a href="https://kempnerinstitute.harvard.edu/news/kempner-institute-announces-newest-accelerator-award-recipients-2/">[news]</a>'
+- date: "2026.12"
+  text: 'Our paper <b>Beyond Reconstruction Loss: Cross-Window Consensus Selection for Neural SERS Analyte-Spectrum Recovery</b> is accepted to Analytical Chemistry.'
+- date: "2026.12"
+  text: 'Our paper <b>Large-Scale Feature Selection with a Coherent Ising Machine: Methods and Applications to Single-Cell Omics Data</b> is accepted to AAAI 2027.'
 - date: "2026.06"
   text: 'Our paper on <b>ReconST</b>, optimal gene panel selection for targeted spatial transcriptomics, is published in <i>Nucleic Acids Research</i>! <a href="https://github.com/haoranlustat/ReconST">[code]</a>'
 - date: "2026.05"
