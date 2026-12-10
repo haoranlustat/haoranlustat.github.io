@@ -3,11 +3,12 @@
 # links: label + url. Replace the placeholder media with your own figure / gif / video.
 - title: "NeuroMAS: Multi-Agent Systems as Neural Networks with Joint Reinforcement Learning"
   authors: '<b>Haoran Lu</b>, Luyang Fang, Wenxuan Zhong, Ping Ma'
-  venue: "The First Conference on Statistics and Trustworthy AI for Cross (X)-Domain Acceleration, 2026"
+  venue: "Proceedings of the First Conference on Statistics and Trustworthy AI for Cross (X)-Domain Acceleration, PMLR 335, 2026"
   award: "Paper Award Honorable Mention"
   media: "neuromas.png"
   summary: "Views a multi-agent LLM system as a neural network and trains it end-to-end with joint RL."
   links:
+    - { label: "Paper", url: "https://proceedings.mlr.press/v335/lu26b.html" }
     - { label: "arXiv", url: "https://arxiv.org/abs/2605.16757" }
     - { label: "Code", url: "https://github.com/haoranlustat/NeuroMAS" }
 

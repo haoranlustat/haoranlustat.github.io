@@ -8,4 +8,4 @@ Teaching Assistant
 - STAT 8200: Design of Experiments for Research Workers, University of Georgia, Fall 2024
 - STAT 1501: Introduction to Data Science, University of Georgia, Fall 2024
 - STAT 4230/6230: Applied Regression Analysis, University of Georgia, Summer 2024
-- STAT 351: Introduction to Nonparametric Statistics, University of Wisconsin-Madison, Madison, Spring 2019
+- STAT 351: Introduction to Nonparametric Statistics, University of Wisconsin-Madison, Spring 2019

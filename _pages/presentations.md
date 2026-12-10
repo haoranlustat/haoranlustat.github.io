@@ -1,6 +1,6 @@
 ---
 layout: subpage
-title: "Presentations"
+title: "Talks"
 permalink: /presentations/
 redirect_from:
  # - /resume
