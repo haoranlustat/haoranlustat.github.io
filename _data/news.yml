@@ -2,8 +2,6 @@
 - date: "2026.11"
   text: 'Our project <b>Empowering generative AI models from snapshots to dynamics</b> received a Fall 2026 Kempner Institute Accelerator Award. <a href="https://kempnerinstitute.harvard.edu/news/kempner-institute-announces-newest-accelerator-award-recipients-2/">[news]</a>'
 - date: "2026.12"
-  text: '<b>NeuroMAS</b> is published in the STAI-X 2026 proceedings, <i>Proceedings of Machine Learning Research</i> Volume 335. <a href="https://proceedings.mlr.press/v335/lu26b.html">[paper]</a>'
-- date: "2026.12"
   text: 'Our paper <b>Beyond Reconstruction Loss: Cross-Window Consensus Selection for Neural SERS Analyte-Spectrum Recovery</b> is accepted to Analytical Chemistry.'
 - date: "2026.12"
   text: 'Our paper <b>Large-Scale Feature Selection with a Coherent Ising Machine: Methods and Applications to Single-Cell Omics Data</b> is accepted to AAAI 2027.'
