@@ -67,7 +67,7 @@
         {% endif %}
       </div>
       <div class="card__body">
-        <h3>{{ p.title }}</h3>
+        <h3>{{ p.title | smartify }}</h3>
         <p class="card__authors">{{ p.authors | markdownify | remove: "<p>" | remove: "</p>" }}{% if p.note %} <span class="card__note">({{ p.note }})</span>{% endif %}</p>
         {% if p.summary %}<p class="card__summary">{{ p.summary }}</p>{% endif %}
         <p class="card__venue">{{ p.venue }}{% if p.award %} <span class="card__award">({{ p.award }})</span>{% endif %}</p>

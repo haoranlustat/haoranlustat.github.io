@@ -72,7 +72,7 @@
     {% assign m = p.media | downcase %}
     <figure>
       {% unless m contains ".mp4" or m contains ".webm" %}<img src="{{ '/images/research/' | append: p.media | relative_url }}" alt="{{ p.title | escape }}">{% endunless %}
-      <figcaption>Figure {{ forloop.index | plus: 1 }}: <b>{{ p.title }}.</b> {{ p.authors | markdownify | remove: "<p>" | remove: "</p>" | strip }}{% if p.note %} ({{ p.note }}){% endif %}. {{ p.summary }} <i>{{ p.venue }}</i>{% if p.award %} ({{ p.award }}){% endif %}.{% for l in p.links %} <a href="{{ l.url }}">[{{ l.label }}]</a>{% endfor %}</figcaption>
+      <figcaption>Figure {{ forloop.index | plus: 1 }}: <b>{{ p.title | smartify }}.</b> {{ p.authors | markdownify | remove: "<p>" | remove: "</p>" | strip }}{% if p.note %} ({{ p.note }}){% endif %}. {{ p.summary }} <i>{{ p.venue }}</i>{% if p.award %} ({{ p.award }}){% endif %}.{% for l in p.links %} <a href="{{ l.url }}">[{{ l.label }}]</a>{% endfor %}</figcaption>
     </figure>
     {% endfor %}
   </section>

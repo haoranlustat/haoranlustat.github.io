@@ -3,22 +3,26 @@
 *{box-sizing:border-box}
 /* Sizes follow the screen: 1rem is 19px on laptops and grows to 22px on large
    monitors, and the column widens from 960px to 1320px. Font sizes are written
-   in rem as (px at laptop size)/19. */
-html{scroll-behavior:smooth;scroll-padding-top:72px;font-size:clamp(19px,.42vw + 12.9px,22px);--wrap:clamp(960px,40vw + 440px,1320px)}
+   in rem as (px at laptop size)/19. The type scale is 48 / 40 / 25 / 21 / 19 / 17px.
+   Times has only regular (400) and bold (700), so only those weights are used. */
+/* anchors (#news, #research, #awards) land with the section's top rule tucked under the nav's own rule: nav = 28px padding + brand line (1.6rem) + 1px border */
+html{scroll-behavior:smooth;scroll-padding-top:calc(1.6rem + 28px);scrollbar-gutter:stable;font-size:clamp(19px,.42vw + 12.9px,22px);--wrap:clamp(960px,40vw + 440px,1320px)}
 body{margin:0;background:var(--bg);color:var(--text);font:1rem/1.6 "Times New Roman",Times,"Liberation Serif","Nimbus Roman",serif}
-a{color:var(--accent);text-decoration:none}
+a{color:var(--accent);text-decoration:none;text-decoration-thickness:1px;text-underline-offset:.18em}
 a:hover{text-decoration:underline}
-h1,h2,h3{font-family:inherit}
+h1,h2,h3{font-family:inherit;text-wrap:balance}
 button{font-family:inherit}
 .nav{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--border)}
-.nav__inner{max-width:var(--wrap);margin:0 auto;padding:14px 24px;display:flex;justify-content:space-between;align-items:center}
-.nav__brand{font-weight:700;font-size:1.0526rem;color:var(--text)}
+.nav__inner{max-width:var(--wrap);margin:0 auto;padding:14px 24px;display:flex;justify-content:space-between;align-items:baseline}
+.nav__brand{font-weight:700;font-size:1rem;color:var(--text)}
 .nav__brand:hover{text-decoration:none}
-.nav__links{display:flex;gap:24px;align-items:center;font-size:.8947rem}
+.nav__links{display:flex;gap:24px;align-items:center;font-size:.9rem}
 .nav__links a{color:var(--muted)}
 .nav__links a:hover{color:var(--accent);text-decoration:none}
-.nav__links a.is-current{color:var(--text);font-weight:600}
-.nav__theme{border:1px solid var(--border);background:var(--bg);color:var(--text);width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:.7368rem}
+/* the current page is marked by colour only: bold would widen the label and shift the right-aligned row from page to page */
+.nav__links a.is-current{color:var(--text)}
+.nav__theme{border:1px solid var(--border);background:none;color:var(--muted);width:30px;height:30px;padding:0;line-height:1;border-radius:50%;cursor:pointer;font-size:.7368rem;transition:color .2s,border-color .2s}
+.nav__theme:hover{color:var(--text);border-color:var(--muted)}
 .wrap{max-width:var(--wrap);margin:0 auto;padding:0 24px}
 .hero{padding:12px 0 44px}
 .hero__banner{position:relative;display:flex;align-items:center;min-height:14.74rem}
@@ -31,68 +35,91 @@ button{font-family:inherit}
 .hero__text{flex:1;min-width:0}
 .hero h1{font-size:2.5263rem;font-weight:700;line-height:1.15;margin:0 0 10px}
 .hero__role{color:var(--muted);margin:0;font-size:1rem}
-.hero__bio p{margin:0 0 14px}
-.hero__photo{width:11.58rem;height:auto;border-radius:8px;flex:none}
-.links{margin:18px 0 0;display:flex;flex-wrap:wrap;align-items:center;gap:8px 28px;font-weight:500}
-.readme{margin-left:.8em;color:inherit;opacity:.6;transition:opacity .2s}
-.readme:hover{opacity:1;text-decoration:none}
+.hero__bio p{margin:0 0 14px;text-wrap:pretty}
+/* the photo's top meets the cap height of the bio's first line (half-leading + Times' ascent gap = .47em) */
+.hero__photo{width:11.58rem;height:auto;margin-top:.47rem;border-radius:8px;flex:none}
+.links{margin:18px 0 0;display:flex;flex-wrap:wrap;align-items:center;gap:8px 28px}
 .section{padding:36px 0;border-top:1px solid var(--border)}
-.section h2{font-size:1.4211rem;font-weight:700;margin:0 0 20px}
-.interests{margin:0;padding-left:22px}
-.interests li{padding:3px 0}
+/* headings sit closer to what they introduce than to the rule above */
+.section h2{font-size:1.3158rem;font-weight:700;line-height:1.25;margin:0 0 14px}
+.interests{margin:0;padding-left:.8em}
+.interests li{padding:5px 0}
 .news,.awards{list-style:none;margin:0;padding:0}
 .news li,.awards li{display:flex;gap:24px;padding:8px 0}
+.awards li{padding:5px 0}
+@media(min-width:561px){.news__text{text-wrap:pretty}}   /* on phones it breaks long bold titles early */
 .news__date{color:var(--muted);flex:none;width:3.9rem;font-variant-numeric:tabular-nums}
-.card{display:flex;gap:28px;align-items:center;padding:22px 0;border-bottom:1px solid var(--border)}
+.card{display:flex;gap:28px;align-items:flex-start;padding:22px 0;border-bottom:1px solid var(--border);border-bottom-color:color-mix(in srgb,var(--border) 55%,var(--bg))}
 .card:first-of-type{padding-top:4px}
 .card:last-of-type{border-bottom:none}
-.card__media{flex:0 0 42%;min-width:0}
+/* figures start at the cap height of the card title */
+.card__media{flex:0 0 42%;min-width:0;margin-top:.4rem}
 .card__media img,.card__media video{width:100%;display:block;border-radius:6px;background:#fff;border:1px solid var(--border)}
+[data-theme=dark] .card__media img,[data-theme=dark] .card__media video{filter:brightness(.86);border-color:transparent}
 .card__media img.zoomable{cursor:zoom-in}
 .card__body{flex:1;min-width:0}
-.card h3{font-size:1.1053rem;font-weight:600;line-height:1.4;margin:0 0 8px}
-.card p{margin:0 0 6px}
-.card__authors{color:var(--muted);font-size:.9211rem;line-height:1.55}
-.card__authors b,.card__authors strong{color:var(--text);font-weight:600}
+.card__body>:last-child{margin-bottom:0}
+.card h3{font-size:1.1053rem;font-weight:700;line-height:1.4;margin:0 0 8px}
+.card p{margin:0 0 6px;text-wrap:pretty}
+.card__authors{color:var(--muted);font-size:.9rem}
+.card__authors b,.card__authors strong{color:var(--text);font-weight:700;white-space:nowrap}
 .card__note{white-space:nowrap}
-.card__venue{font-style:italic;font-size:.9211rem}
-.card__award{font-style:normal;font-weight:600;color:var(--accent)}
-.card__summary{font-size:.9211rem}
-.card__links{display:flex;gap:18px;font-size:.9211rem;font-weight:500;margin-top:8px!important}
-.more{margin:18px 0 0;font-weight:500}
-.foot{padding:28px 0 44px;text-align:center;color:var(--muted);font-size:.8684rem;border-top:1px solid var(--border)}
+.card__venue{font-style:italic;font-size:.9rem}
+.card__award{font-style:normal;font-weight:700;color:var(--text)}
+.card__summary{font-size:.9rem}
+.card__links{display:flex;gap:18px;font-size:.9rem;margin-top:8px!important}
+.more{margin:18px 0 0}
+.foot{position:relative;padding:28px 0 44px;text-align:center;color:var(--muted);font-size:.9rem;border-top:1px solid var(--border)}
+/* "read me" hangs to the right of the centred copyright, so the copyright sits in the same place on every page */
+.readme{position:absolute;margin-left:.8em;color:inherit;opacity:.6;transition:opacity .2s}
+.readme:hover{opacity:1;text-decoration:none}
 .lightbox{position:fixed;inset:0;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;z-index:50;cursor:zoom-out;padding:24px}
 .lightbox[hidden]{display:none}
 .lightbox img{max-width:100%;max-height:100%;background:#fff;border-radius:6px}
 .subpage{padding:48px 0 24px}
 .subpage__title{font-size:2.1053rem;font-weight:700;line-height:1.15;margin:0 0 28px}
-.prose h1,.prose h2{font-size:1.3158rem;font-weight:700;margin:34px 0 12px;padding-top:24px;border-top:1px solid var(--border)}
+.prose h1,.prose h2{font-size:1.3158rem;font-weight:700;line-height:1.25;margin:34px 0 8px;padding-top:28px;border-top:1px solid var(--border)}
 .prose h1:first-child,.prose h2:first-child{border-top:none;padding-top:0;margin-top:0}
 .prose p{margin:0 0 14px}
-.prose ul{margin:0;padding-left:22px}
-.prose li{padding:5px 0}
+.prose ul{margin:0;padding-left:.8em}
+.prose li{padding:5px 0;text-wrap:pretty}
+.prose li>p{margin:0}
+.prose li>strong:not(:has(em)){white-space:nowrap}
 .prose a{word-break:break-word}
 .prose--numbered ul{list-style:none;padding-left:0}
 .prose--numbered li{position:relative;padding-left:2.5em;counter-increment:pub -1}
 .prose--numbered li::before{content:counter(pub) ".";position:absolute;left:0;width:1.9em;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
-.prose .upcoming{margin:0 0 34px;padding:18px 22px 16px;border-left:3px solid var(--accent);border-radius:0 8px 8px 0;background:rgba(26,95,180,.06);background:color-mix(in srgb,var(--accent) 7%,transparent)}
-.prose .upcoming h2{margin:0 0 8px;padding-top:0;border-top:none;color:var(--accent)}
+/* upcoming talks: marked by a thin accent rule hanging in the gutter, text on the column edge */
+.prose .upcoming{margin:0 0 34px -15px;padding:2px 0 2px 13px;border-left:2px solid var(--accent)}
+.prose .upcoming h2{margin:0 0 8px;padding-top:0;border-top:none}
 .prose .upcoming+h1,.prose .upcoming+h2{border-top:none;padding-top:0;margin-top:0}
-a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+a:focus-visible{border-radius:2px}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 @media(max-width:760px){
-  html{scroll-padding-top:104px}
+  /* nav = 22px padding + brand line (1.6rem) + 8px gap + links line (26px) + 1px border */
+  html{scroll-padding-top:calc(1.6rem + 56px)}
   .wrap{padding:0 20px}
   .nav__inner{position:relative;flex-direction:column;align-items:stretch;gap:8px;padding:12px 20px 10px}
-  .nav__links{gap:16px;font-size:16px;overflow-x:auto;white-space:nowrap;scrollbar-width:none}
+  /* all six links fit the width down to about 330px; below that the row scrolls */
+  .nav__links{gap:0 8px;justify-content:space-between;font-size:min(16px,3.85vw);line-height:26px;overflow-x:auto;white-space:nowrap;scrollbar-width:none}
   .nav__links::-webkit-scrollbar{display:none}
-  .nav__theme{position:absolute;top:8px;right:20px}
+  .nav__theme{position:absolute;top:13px;right:20px}
   .hero{padding-top:4px}
   .hero__banner{min-height:230px}
   .hero__main{flex-direction:column-reverse;gap:24px;margin-top:12px}
-  .hero__photo{width:160px}
+  .hero__photo{width:160px;margin-top:0}
   .hero h1{font-size:35px}
   .card{flex-direction:column;align-items:stretch;gap:16px}
-  .card__media{flex-basis:auto}
+  .card__media{flex-basis:auto;margin-top:0}
   .news li,.awards li{gap:14px}
+  .subpage{padding-top:32px}
+  .subpage__title{font-size:29px;margin-bottom:22px}
+}
+@media(max-width:560px){
+  /* phones: news dates go above the text; year-only lists keep a narrow year column */
+  .news li{flex-direction:column;gap:0;padding:7px 0}
+  .news .news__date{width:auto;font-size:.9rem;line-height:1.5}
+  .awards li{gap:12px}
+  .awards .news__date{width:2.4rem}
 }
