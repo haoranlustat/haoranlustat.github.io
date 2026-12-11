@@ -20,9 +20,9 @@
       <div class="hero__text">
         <div class="hero__bio">{{ content }}</div>
         <p class="links">
-          {% if site.author.googlescholar %}<a href="{{ site.author.googlescholar }}">Google Scholar</a>{% endif %}
-          <a href="https://github.com/haoranlustat">GitHub</a>
-          {% if site.author.email %}<a href="mailto:{{ site.author.email }}">Email</a>{% endif %}
+          {% if site.author.googlescholar %}<a href="{{ site.author.googlescholar }}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.42 10.92a1 1 0 0 0-.02-1.84L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.83l8.57 3.91a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg>Google Scholar</a>{% endif %}
+          <a href="https://github.com/haoranlustat"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg>GitHub</a>
+          {% if site.author.email %}<a href="mailto:{{ site.author.email }}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>Email</a>{% endif %}
         </p>
       </div>
       <img class="hero__photo" width="220" height="240" src="{{ '/images/' | append: site.author.avatar | relative_url }}" alt="{{ site.author.name }}">
@@ -67,10 +67,11 @@
         {% endif %}
       </div>
       <div class="card__body">
+        {% if p.badge or p.award %}<p class="card__tags">{% if p.badge %}<span class="tag">{{ p.badge }}</span>{% endif %}{% if p.award %}<span class="tag tag--award">{{ p.award }}</span>{% endif %}</p>{% endif %}
         <h3>{{ p.title | smartify }}</h3>
         <p class="card__authors">{{ p.authors | markdownify | remove: "<p>" | remove: "</p>" }}{% if p.note %} <span class="card__note">({{ p.note }})</span>{% endif %}</p>
         {% if p.summary %}<p class="card__summary">{{ p.summary }}</p>{% endif %}
-        <p class="card__venue">{{ p.venue }}{% if p.award %} <span class="card__award">({{ p.award }})</span>{% endif %}</p>
+        <p class="card__venue">{{ p.venue }}</p>
         <p class="card__links">{% for l in p.links %}<a href="{{ l.url }}">{{ l.label }}</a>{% endfor %}</p>
       </div>
     </article>
