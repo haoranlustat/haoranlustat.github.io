@@ -271,10 +271,9 @@
   }
   function galaxy(T, dt) {
     if (!tex) tex = nebula();
-    var small = w < 620;
-    var R = small ? Math.min(0.5 * w, 0.8 * h) : Math.min(0.27 * w, 0.8 * h);
+    var R = below ? Math.min(0.5 * w, 0.95 * (h - textB)) : Math.min(0.27 * w, 0.8 * h);
     var near = pa > 0.004, S2 = 1 / (2 * 100 * 100);
-    var gx0 = (small ? 0.62 : 0.73) * w, gy0 = 0.5 * h;
+    var gx0 = (below ? 0.5 : 0.73) * w, gy0 = below ? 0.5 * (textB + h) : 0.5 * h;
     var tilt = TILT0 + 0.34 * lean, flat = FLAT0 + 0.14 * tip + 0.03 * Math.sin(T * 0.21);
     var X, Y, dx, dy, al, s, k, b, hs;
 
@@ -367,11 +366,12 @@
     }
     rNext = (rNext + 1) % 3;
   }
+  function bedLeft() { return below ? 0.08 * w : Math.max(0.585 * w, Math.min(textR + 0.045 * w, 0.64 * w)); }   // clear of the text beside it
   function quantum(T, dt) {
     if (!rSpec) ramanInit();
-    var small = w < 620, X0 = (small ? 0.08 : 0.585) * w, X1 = (small ? 0.92 : 0.94) * w, XW = X1 - X0;
-    var yb = 0.8 * h, RL = 0.115 * h, yf = yb - RL * 0.84, bond = Math.max(5.5, 0.034 * h), sig = 0.09 * h;
-    var PYB = 0.45 * h, PH = 0.3 * h, n, k, m, x, y, v, I, sp, raw = [0, 0, 0], tot;
+    var X0 = bedLeft(), X1 = (below ? 0.92 : 0.94) * w, XW = X1 - X0, strip = h - textB;
+    var yb = below ? textB + 0.88 * strip : 0.8 * h, RL = (below ? 0.09 : 0.115) * h, yf = yb - RL * 0.84, bond = Math.max(5.5, 0.034 * h), sig = 0.09 * h;
+    var PYB = below ? textB + 0.5 * strip : 0.45 * h, PH = below ? 0.38 * strip : 0.3 * h, n, k, m, x, y, v, I, sp, raw = [0, 0, 0], tot;
     var laser = 'rgb(' + tone.laser + ')', line = 'rgb(' + tone.line + ')', muted = 'rgb(' + tone.cols[1] + ')';
 
     // Where the laser points: at the pointer, or scanning.
@@ -398,7 +398,7 @@
     ctx.lineJoin = 'round'; ctx.lineCap = 'butt';
     ctx.strokeStyle = ctx.fillStyle = muted; ctx.lineWidth = 1; ctx.globalAlpha = 0.5;
     ctx.beginPath(); ctx.moveTo(X0, PYB + 0.5); ctx.lineTo(X1, PYB + 0.5); ctx.stroke();
-    ctx.font = (small ? 9 : 10) + 'px "Times New Roman",Times,serif'; ctx.textBaseline = 'top'; ctx.globalAlpha = 0.6;
+    ctx.font = (below ? 9 : 10) + 'px "Times New Roman",Times,serif'; ctx.textBaseline = 'top'; ctx.globalAlpha = 0.6;
     ctx.textAlign = 'right'; ctx.fillText('Raman shift', X1, PYB + 5);
     var back = 0.5 + 0.5 * tot;
     for (sp = 0; sp < 3; sp++) {
@@ -494,6 +494,7 @@
      thread and shake, as if heated. */
   var chain = null, fState = 1, fT = 0, fold = 0, HR = 0.9;
   var textR = 0, textB = 0;                    // right and bottom edge of the name and the line under it, within the banner
+  var below = false;                           // no room beside the text (phones): the scene goes in the strip under it
   function measureText(r) {
     textR = textB = 0;
     if (!document.createRange) return;
@@ -575,12 +576,15 @@
   }
   function protein(T, dt) {
     if (!chain) proteinInit();
-    var N = chain.length, small = w < 620, gx0 = (small ? 0.62 : 0.73) * w, gy0 = 0.5 * h;
-    var U = small ? Math.min(0.034 * w, 0.044 * h) : Math.min(0.022 * w, 0.046 * h);
-    var near = pa > 0.004, k;
-    // Where the loose chain lies: beside the name when there is room, otherwise in the strip under it.
-    var side = w - textR > 0.3 * w, cx0 = side ? Math.max(0.06 * w, textR + 0.035 * w) : 0.06 * w, cx1 = (side ? 0.95 : 0.94) * w;
-    var cyc = side ? 0.5 * h : Math.max(0.5 * h, Math.min(0.82 * h, textB + 0.09 * h)), cya = side ? 0.2 * h : Math.max(0.035 * h, Math.min(0.2 * h, 0.88 * h - cyc));
+    var N = chain.length, near = pa > 0.004, k, strip = h - textB;
+    // Seen from the front the barrel reaches about 8.9 U to either side of its middle, 5.8 U above it and 8.8 U below.
+    // Beside the text it keeps clear of the text and of the right edge; under the text it fills the strip there.
+    var U = below ? Math.min(0.034 * w, (strip - 16) / 14.6) : Math.min(0.022 * w, 0.046 * h, (0.92 * w - textR) / 17.8);
+    var gx0 = below ? 0.5 * w : Math.max(0.73 * w, Math.min(textR + 0.055 * w + 8.9 * U, 0.95 * w - 8.9 * U));
+    var gy0 = below ? textB + 12 + 5.8 * U + (strip - 16 - 14.6 * U) / 2 : 0.5 * h;
+    // Where the loose chain lies: in the same place as the barrel.
+    var cx0 = below ? 0.06 * w : Math.max(0.06 * w, textR + 0.055 * w), cx1 = (below ? 0.94 : 0.95) * w;
+    var cyc = below ? textB + 0.5 * strip : 0.5 * h, cya = below ? 0.27 * strip : 0.2 * h;
     var cfq = 26 * Math.max(0.6, Math.min(1, (cx1 - cx0) / (0.9 * w)));
     // unfolded, folding, folded, unfolding
     fT += dt;
@@ -975,6 +979,7 @@
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     w = r.width; h = r.height;
     measureText(r);
+    below = w < 620 || w - textR < 0.28 * w;
     cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
     if (G) G.resize();
     draw(t0 + performance.now() / 1000, 0);
@@ -985,6 +990,7 @@
   size();
   if (window.ResizeObserver) new ResizeObserver(size).observe(banner);
   else window.addEventListener('resize', size);
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', size);   // the text is wider once its font arrives
   if (window.MutationObserver) {
     new MutationObserver(function () { palette(); draw(t0 + performance.now() / 1000, 0); })
       .observe(root, { attributes: true, attributeFilter: ['data-theme'] });
@@ -1010,7 +1016,7 @@
     if (e.target.closest && e.target.closest('a,button')) return;
     var r = banner.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
     if (MODES[mode] === 'galaxy') nova(mx, my);
-    else if (MODES[mode] === 'quantum') { var X0 = (w < 620 ? 0.08 : 0.585) * w, X1 = (w < 620 ? 0.92 : 0.94) * w; drop(Math.max(0.04, Math.min(0.96, (mx - X0) / (X1 - X0))), my); }
+    else if (MODES[mode] === 'quantum') { var X0 = bedLeft(), X1 = (below ? 0.92 : 0.94) * w; drop(Math.max(0.04, Math.min(0.96, (mx - X0) / (X1 - X0))), my); }
     else refold();
     run();
   });
