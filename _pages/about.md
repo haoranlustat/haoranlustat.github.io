@@ -5,11 +5,11 @@ title: ""
 role: "Postdoctoral Fellow, Department of Statistics, Harvard University"
 interests:
   - "Protein Structure Prediction, Protein Diffusion Models"
-  - "Generative AI, Large Language Models, and Agent Systems"
+  - "Generative Models, LLMs, Harness and Multi-Agent Systems"
   - "Causal Inference, Nonparametrics, and Network Models"
   - "Bioinformatics, Spatial Transcriptomics, Multi-omics, and Genomics"
+  - "Quantum Computing for Bioinformatics"
   - "AI for Physical Sciences and Signal Processing"
-  - "Quantum Computing"
 redirect_from:
   - /about/
   - /about.html
