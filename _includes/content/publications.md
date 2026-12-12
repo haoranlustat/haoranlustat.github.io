@@ -2,6 +2,7 @@
 ========
 - Yiran Zhou\*, Wenxin Li\*, **Haoran Lu**\*, Qi Gao, Yin Ma, Hai Wei, Kai Wen, Ping Ma (2027). Large-Scale Feature Selection with a Coherent Ising Machine: Methods and Applications to Single-Cell Omics Data. ***AAAI Conference on Artificial Intelligence (AAAI 2027)***, to appear. (\* joint first authors)
 - Yingchuan Zhang, **Haoran Lu**, Yanjun Yang, Jiaheng Cui, Xinyi Liu, Ping Ma, Wenxuan Zhong, Yiping Zhao (2027). Beyond Reconstruction Loss: Cross-Window Consensus Selection for Neural SERS Analyte-Spectrum Recovery. ***Analytical Chemistry***, to appear. (IF 7.3)
+- Huimin Cheng, Shushan Wu, **Haoran Lu**, Terry Ma, Jun Yu, Ping Ma, Wenxuan Zhong (2027). Graphon-Denoised Operator Shrinkage for Robust Node Classification. ***Data Analytics and Topology***, to appear.
 
 2026
 ========
