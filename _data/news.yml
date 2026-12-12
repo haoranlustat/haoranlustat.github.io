@@ -6,11 +6,11 @@
   text: 'Our paper <b>Beyond Reconstruction Loss: Cross-Window Consensus Selection for Neural SERS Analyte-Spectrum Recovery</b> is accepted to <i>Analytical Chemistry</i>.'
 - date: "2026.12"
   text: 'Our paper <b>Large-Scale Feature Selection with a Coherent Ising Machine: Methods and Applications to Single-Cell Omics Data</b> is accepted to AAAI 2027.'
+- date: "2026.08"
+  text: 'Our paper on <b>NeuroMAS</b>, multi-agent systems as neural networks with joint reinforcement learning, received a Paper Award Honorable Mention at STAI-X 2026. <a href="https://proceedings.mlr.press/v335/lu26b.html">[Paper]</a> <a href="https://arxiv.org/abs/2605.16757">[arXiv]</a> <a href="https://github.com/haoranlustat/NeuroMAS">[Code]</a>'
 - date: "2026.06"
   text: 'Our paper on <b>ReconST</b>, optimal gene panel selection for targeted spatial transcriptomics, is published in <i>Nucleic Acids Research</i>. <a href="https://academic.oup.com/nar/article/54/11/gkag621/8709438">[Paper]</a> <a href="https://github.com/haoranlustat/ReconST">[Code]</a>'
 - date: "2026.05"
   text: 'Our paper <b>Knowledge Cascade</b> is published in the <i>Journal of Machine Learning Research</i>. <a href="http://jmlr.org/papers/v27/23-0359.html">[Paper]</a>'
-- date: "2026.05"
-  text: 'Our paper on <b>NeuroMAS</b>, multi-agent systems as neural networks with joint reinforcement learning, received a Paper Award Honorable Mention at STAI-X 2026. <a href="https://proceedings.mlr.press/v335/lu26b.html">[Paper]</a> <a href="https://arxiv.org/abs/2605.16757">[arXiv]</a> <a href="https://github.com/haoranlustat/NeuroMAS">[Code]</a>'
 - date: "2024.11"
   text: 'Our paper <b>Bisection Grover’s Search</b> is published in the <i>Journal of the American Statistical Association</i>. <a href="https://doi.org/10.1080/01621459.2024.2404259">[Paper]</a> <a href="https://franklin.uga.edu/news/stories/2024/uga-researchers-unveil-development-novel-quantum-computing-algorithm">[News]</a>'
