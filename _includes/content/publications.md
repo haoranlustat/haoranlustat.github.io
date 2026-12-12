@@ -42,4 +42,4 @@
 Dissertation
 ========
 
-**Haoran Lu** (2026). *Deep Generative and Structured Learning for Causal Inference, Multi-Agent AI, and Spatial Transcriptomics*. PhD Dissertation, University of Georgia.
+**Haoran Lu** (2026). *Deep Generative and Structured Learning for Causal Inference, Multi-Agent AI, and Spatial Transcriptomics*. Ph.D. Dissertation, University of Georgia.
