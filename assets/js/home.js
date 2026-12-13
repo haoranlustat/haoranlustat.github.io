@@ -516,8 +516,9 @@
   try { i = FOLDS.map(function (f) { return f.pdb; }).indexOf(sessionStorage.getItem('fold')); if (i >= 0) { pick = i; held = true; } } catch (e) {}
   var fState = 1, fT = 0, fold = 0, HR = 0.9, FOLD_S = 7, HOLD_S = 12;
   var turnY = 0, turnX = 0, velY = 0, grab = null, calm = 1;   // the turn given by a drag, its momentum, the drag itself, and how far the heat is held back
-  var textR = 0, textB = 0;                    // right and bottom edge of the name and the line under it, within the banner
+  var textR = 0, textB = 0;                    // right edge of the name and the line under it, and bottom edge of them and the photo, within the banner
   var below = false;                           // no room beside the text (phones): the scene goes in the strip under it
+  var narrow = window.matchMedia ? window.matchMedia('(max-width:760px)') : { matches: false };
   function measureText(r) {
     textR = textB = 0;
     if (!document.createRange) return;
@@ -526,6 +527,7 @@
       rg = document.createRange(); rg.selectNodeContents(els[k]); b = rg.getBoundingClientRect();
       if (b.width) { textR = Math.max(textR, b.right - r.left); textB = Math.max(textB, b.bottom - r.top); }
     }
+    k = banner.querySelector('.hero__photo'); if (k) textB = Math.max(textB, k.getBoundingClientRect().bottom - r.top);
   }
 
   // Small vector helpers for building a model (not used while drawing).
@@ -676,11 +678,13 @@
     cz1 = rx * 0.36 * g * Math.cos(b + 0.3);
   }
 
-  // Where the protein goes: beside the text, clear of it and of the right edge, or in the strip under it; with room for the buttons at the foot.
+  // Where the protein goes: on the right edge, level with the photo and the name and about as tall as the photo;
+  // or in the strip under them. The buttons sit at its foot.
   function stage() {
-    var x0 = below ? 0.04 * w : textR + 0.05 * w, x1 = below ? 0.96 * w : 0.97 * w, y0 = below ? textB + 8 : 6, y1 = h - (below ? 46 : 40);
-    var half = Math.min((x1 - x0) / 2, below ? 0.42 * w : 0.21 * w);
-    return { x: below ? 0.5 * w : Math.max(0.73 * w, Math.min(x0 + half, x1 - half)), y: (y0 + y1) / 2, rx: half, ry: (y1 - y0) / 2, x0: x0, x1: x1 };
+    var x0, half;
+    if (below) return { x: 0.5 * w, y: (textB + 8 + h - 46) / 2, rx: 0.42 * w, ry: (h - 54 - textB) / 2, x0: 0.04 * w, x1: 0.96 * w };
+    x0 = textR + 0.04 * w; half = Math.min(0.145 * w, (w - x0) / 2);
+    return { x: w - half, y: h / 2, rx: half, ry: h / 2 - 20, x0: x0, x1: w };
   }
   function refold() {                          // a click: unfold if it is folded or folding, fold if it is not
     if (fState === 1 || fState === 2) { fState = 3; fT = (1 - fold) * 3.2; }
@@ -1204,7 +1208,7 @@
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     w = r.width; h = r.height;
     measureText(r);
-    below = w < 620 || w - textR < 0.28 * w;
+    below = narrow.matches || w - textR < 0.2 * w;
     cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
     if (G) G.resize();
     settle();
@@ -1258,7 +1262,7 @@
   var dragged = false;                         // the click that ends a drag is not a click
   banner.addEventListener('pointerdown', function (e) {
     dragged = false;
-    if (MODES[mode] !== 'protein' || e.button || (e.target.closest && e.target.closest('a,button,.hero__id'))) return;
+    if (MODES[mode] !== 'protein' || e.button || (e.target.closest && e.target.closest('a,button,.hero__id,.hero__photo'))) return;
     grab = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), far: 0 }; velY = 0; banner.setAttribute('data-grab', '');
   });
   banner.addEventListener('mousedown', function (e) { if (grab) e.preventDefault(); });   // no text is selected along the way

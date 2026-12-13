@@ -11,9 +11,10 @@
     <div class="hero__banner">
       <canvas class="hero__fx" aria-hidden="true"></canvas>
       <button class="hero__swap" type="button" aria-label="Switch animation" title="Switch animation"></button>
+      <img class="hero__photo" width="220" height="240" src="{{ '/images/' | append: site.author.avatar | relative_url }}" alt="{{ site.author.name }}">
       <div class="hero__id">
         <h1>{{ site.author.name }}</h1>
-        <p class="hero__role">{{ page.role }}</p>
+        <p class="hero__role"><span>{{ page.role | replace: ', ', ',</span> <span>' }}</span></p>
       </div>
     </div>
     <div class="hero__main">
@@ -25,7 +26,6 @@
           {% if site.author.email %}<a href="mailto:{{ site.author.email }}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>Email</a>{% endif %}
         </p>
       </div>
-      <img class="hero__photo" width="220" height="240" src="{{ '/images/' | append: site.author.avatar | relative_url }}" alt="{{ site.author.name }}">
     </div>
   </section>
 
