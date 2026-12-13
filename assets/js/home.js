@@ -20,13 +20,14 @@
 
 /* Hero banner: three animated scenes. A small, nearly hidden button in the
    banner's corner switches between them.
-     protein  a chain that folds into a barrel of eight strands ringed by eight helices
+     protein  real proteins that fold from a loose coil; the buttons under them choose which
      galaxy   a spiral galaxy: a warm core, blue arms, and the glow of new stars along them
               (a night scene: only on the dark page; on the light one the protein stands in)
      quantum  a Raman measurement: a laser on a nanorod substrate, the molecules
               on it, and their spectrum taken apart into its analytes (SERS)
    Each scene answers the pointer in two ways. Moving it: the galaxy tilts and
-   its stars stir, the laser follows, the chain melts where it is touched.
+   its stars stir, the laser follows, the chain melts where it is touched
+   and turns when it is dragged.
    Clicking: a star goes off and its shock runs through the disc, a drop of a
    new analyte lands on the substrate, the protein unfolds or folds again. */
 (function () {
@@ -80,6 +81,7 @@
     tone.blue = dark ? '136,178,255' : '34,84,164';        // young stars in the arms
     tone.pink = dark ? '255,138,172' : '184,66,110';       // gas lit by the stars being born in it
     tone.gCore = sprite(tone.core);
+    tone.gFp = sprite(dark ? '96,255,140' : '70,214,110');   // the light of green fluorescent protein
     tone.line = dark ? '8,9,12' : '34,38,52';              // the protein's outline
     // The Raman scene: the laser, three analytes, silver rods, and shaded balls for the atoms.
     tone.laser = dark ? '255,104,88' : '206,54,46';
@@ -483,16 +485,37 @@
   }
 
   /* ---------- Scene 3: the protein ----------
-     One chain drawn the way structural biologists draw it: helices as coiled
-     ribbons, strands as flat arrows, loops as thread, coloured from one end to
-     the other. The fold is a TIM barrel: eight strands side by side in a
-     closed barrel, each followed by a helix on the outside. It starts as a
-     thread lying clear of the name (beside it, or along the foot of the banner
-     where there is no room beside) and folds from one end to the other,
-     a strand and its helix at a time, until the barrel closes. After a while it
-     unfolds and starts again. Near the pointer the ribbons melt back to
-     thread and shake, as if heated. */
-  var chain = null, fState = 1, fT = 0, fold = 0, HR = 0.9;
+     Real structures, drawn the way structural biologists draw them: helices as
+     coiled ribbons, strands as flat arrows, loops as thread, coloured from one
+     end of the chain to the other. Each starts as a loose coil and folds from
+     its first end to its last: the helices wind up where they lie, then helix
+     by helix and strand by strand the pieces swing into place. After a while
+     it unfolds and the next protein takes its turn; once one is picked with the
+     buttons under the scene, that one stays. Near the pointer the ribbons melt
+     back to thread and shake, as if heated, and a drag turns the molecule.
+     Data: the alpha-carbon positions and secondary structure of PDB entries,
+     2 characters a coordinate; lig: the atoms and bonds of what the protein holds. */
+  var FOLDS = [
+    { name: 'TIM barrel', pdb: '8TIM', pitch: 1.12, ss: 'L4E6L6H13L6E7L1H10L5E4L16H7L3E4L12H13L3E6L3H6L2H15L6E5L13H18L2H6L2E3L8H6L5E4L6H7L4',
+      ca: 'kyVGfwkUVZdcjXXidthXYJczg/aAbgf4blcweodZcAdtfBdYcJgmc0caigeLahj3dwbKlnfKZhnOfiYXmydjWTmCc1UKlzdpS0j9dtSAkQbiUDkiahVEi6b0TehPbjTxhoZSWDhMZrVnfTa7UEekZWVsetXuXIdjZGVvb+Z3VTboXnXgbpWyY3ZvWUatZuXxcTYGYHczXLaJfFXXaMeWZbavdoZ+c0cMb1cwbkdXeYaUfWeaahg+f9YriTgMYSkThWXZjnjcVKkOjJVTi2hRWUg/iPUafviwTRgSg4VFfifsVedjgyTMdPgbTRdreJVZcxduVpaidMWtZFerYVY8dBY9bHdpZxbzfuZRd1gtayfOhzaahDjKb1i2ilcejKk1b7innFcrjFpQdzhtqzcKhZsYaNgOsLY0hvtUYmj3uGY5mHuWZumUsLYOnvrDYZnaowZilXo3Y3jLoXZwhOpOamfPoZYweOpaXVfroRYZfJmVYMc6myWDdGnfVhdxlXWpcCkSYfdOjgaecEj5cIdkjVcyfqkAeLhAiufoiEkLhYjmkJglkliQhxmYhff/n3hsfznUj9iCnUkWiGpYjVgIqgjdfZpnlehipdmVhbnPm/jYmjoEkqktnqkNkIp6h8kfpnh/jQnsjGhhoqhihZqVf0hTovg6fknxhJeVpte7exqWeCeOoRfOcOoRemboqbcXb7pxcsaln7cgcAmFeJb3kYfYdykBgTe5iLh4gXjGi1iGh9k8jAh4lzkkgYnRmXgPm4okflnzppdspSqrfIpwotgMqHnveJrVpkdaspptfVtSnhe2sQmvg1qnlUgBrgjahCrukSjJpglAjHodjNiKpuh6jopHjKlhm6jBk1nDgwkgoGgPmfmhhenrk/gAmsmQeHm6mmefpIkSePpUjxcZoBjwaSpCi4ZPnIjgZ8lCh5YlkDgHaJkKhnbzjdh+c+hfjieohKi8gVftkthne8j/jteUlhlNdakbnIeLmLoOdRlOnubWi9nia3iRp0bFkKq6aLkTp7YEmAoWXvmfmFXpmWkaZMnTjUXYnMhAXppdhIYEpbisZynnhiaporfbabqdgQbrpWg5dnoGe5dcqFdrdWrEezfLpJergipAcYgMrRcRgmq6dkihpUcJjWqoaUi0sVbMkCrBcGlypaabl5puYYkzp7XwimoEWgjHm7YgjboEZhhsnRX/gMlFX4g9kraJg9jrbPfPkndVe4jIegdgjkgUcPiZiMctjFj/bXhmkoZmg3ioYpfkiiWveuhQVCgjh6TqiFhqVXhrfwWkijeFVJkofFVPklfPXhjsdIX5lUcSWgm+c5YAn+bUZandcEbklbdLbTjrb2cFh4dPbag/fUbzgAgydMeoh3blduj+bxcxlVaKcmjlYpbiiOaPZnjiZ1ZYi6XkZFg9WWbZhEV8bvgCX+bDeBXCcweWVjeNetXTdbc5YjdzbeWuf2ciWUhca6WogkZwU1' },
+    { name: 'Green fluorescent protein', pdb: '1EMA', pitch: 0.24, glow: true, ss: 'L10E11L2E12L4E8L8H8L11H6L1H6L3E9L4E11L2E11L19E5L7E11L5E12L11E9L12E8L2',
+      ca: 'hcu0fyfguMeqeqsRfqfZsvh1dat2iVcKsChhc8qpjMcjr/lAa0qmlwZ4oflhZqn9jPYRmOidZYkohLYmjTfcZ3hgepZZgWcrarejb5aidPZ/b+bbZ+cqZkY1eLYGZxeyWSYbctWYXXbfWkZWaQYhZJZdZva7YrbxbsY5c5dvX0etepYhf4ggXwhshvYfi1joZjkvkSbqlqkkcdnVl+eioClVetpRnTfJnRoaf4mImeeEkwm5czjZlZa5iHl4aCgvkKYse7jsY8dthuXacQg0XxavfGV/bLdsWTZccNWPX5d+YIWze5aJX6eubnWidfdiXTekd6XxgwdJZ0hmfNadibgIaZgVexcLfrfKdrhcgxe9gafdfIegdkf1fmeuhRhBg/hNg3fbh/fge0kFgPgxk/g+f8nIhCfFmgjJhNmUkEhrnvl0jYpNlNkXqVm+kWspm2mjsvmWmUrRknkcsMjjlts3hvmIqphMj7p9hEjqpdezhsoSfLgbqDf8harlecggqacqeUqudbcmq/c4dMqXaqeSogbhf6nDa2gVlFZwhUjcbBiQhnZ9jTfxa1kQdwafkPcTcVloadcSlFYsdpnBXkeMnEVfdIk6V4cVjrXPa3jjZjaph7bNauhzc/ZRgceuZ8fugvZJeZiOaSdlkWaTdVldcScNnacYaWoidLYMoPcVXCp5dYXoptfmYKndfkaTmsfQaSlBdob0jWdObWiNbPctgYaydEe0ZHeQc+ZxfPbUYggTZbZghlX4YUi8WEYkiGVbamicTQbUgfSGbkhYRMdfioTCeSiNUVgIgwVwe+fVUYdzfkSxfaezUQhBgjT5ikgwWIjWgHWplhegYRlyfyZ8mphQblmBjYcdmnkWeomwlofYlCm4hJkRmZiBiLoGjIhFnpk+f0o5mIeTolnycvocncaeo8pbZcouogXSmhn2Xil/phZGlen0ajmVmccJnMkUcMmui9d+nng8eqnTfdgcnAdPhFlNcWiJlaajjhjkZFjljgXhlPjGVUkjh1T5l3jsShmOk6UMnQmEUxlVmBWukBlSXXh5mbZKhAlbarfmmzcNehlueKd7mWflcMlFheb9k1jbasjZlObBi+m7ZihkouZoflowYZfarFYTg9sjXVhDt3ZRi6t9arjcsOcKk7r/d4myqrdZnsp1fWpxpXgLqKnIgvo6mfignikyjNlekMkDlNi1l5jVhfl2iEgOnQgGfBm0ekdrn6dHcMmzbGbjnqZCannEW0bWnRVxZpodTtaKngUgaMlWUHYTkBVKZCiHXeYvh0YbaqiraGbrj5aFdWlfb+etlic5gRnDe4hSmdgSi+nLh6j+l6jblpmXlLmllLnVmsmBplmulkp4pAld',
+      lig: { el: 'NCNNCOCCCCCCCCO', bo: 'BCBDCGDEEFEGGHHIIJIKJLKMLNMNNO', at: 'ecgjgkfohVg1gRhDhUf8hugLgxhogGhQh9fpg/hNg3hxhFhIiBgkh2hdgRibi5gch9hwf3jJjLgAiqiofujPi7fQj9' } },
+    { name: 'Myoglobin', pdb: '1MBN', pitch: 0.35, ss: 'L2H16L1H23L8H27L8H9L5H19L6H24L5',
+      ca: 'qwecjSqweXg9slezfltcgseftIfhcfq/eudFqNg0dprChWbgpnf0agn1gNb8n9igbYoFifZCmJhKY7lKiyaSltkhY5kpjSXPiui4YhixlMY0iVlbWkgHk0W2fkkwZIdPkrZAdYi/XZeshrY1dbiHavbghkZkcsftY+ddfBbCbXfhb8aLePadbucfarbgclc9ZLcwc8Y8a9bcacZmchZ2aCewXoake6X5a6hLZQcxg5XqeEftV+ddhNXNe1imXEgyhVU8hohrVNjIf3VhhSedUTfcfJSkgIdsUCfncATVdsa6UmdTY7WtdpYDVofBWlUtgQYXWwgbZcX/hPXpWIikXOWGjlZTXYlgZnXclhb9YkjcbsZ/kjaQabmNb2aqkhdYcbjXcPdXlgcLdPl4eeeQj1e1f4j0dJgll4d+g7lOgKh7jTfTjjkZeAj+l2fukrj+g8l6i9fTnGk2ewnuk5hAo7i8guoQiFiwodj/kEmMkJjzlckal9klmklki8lxkJikjok/iBkEnLgFlTmtfejrlMfwh4mpedjAoOc5jnmlcwhYlzcygXn7bVh6o/ZniengZ7hTldaKfNmcbneXk1ctcVlNe9cEkxeEabjZdPcNiHfTdRiAgCbQhLeLa/fzeXdLe/gqcze0gKbGdVewcMb0ggd0b9iGcda/gnbUZkf+ddY5iLeHYpipcKXegqcWWMhQejVnjledVUkJciUKmVdLTlmuesVVmUdEW/nabDW7oMaAY2pxbhZooFdEZzmbbmalnka7ceoZdFdCmJdqc5lbb4ePnIcVf0mcehf6kQd2gUklcSiElyeDi7j8fei8i4dnjvkadRldkRfamZh/fsmLh6dmnRjNeSpCh9gLpcgCe5pag9dkrIhkfasYfVf+sDeRd8sbdzdUqRe0bkpGd6ZcpY',
+      lig: { el: 'CCCCCCCCCCCCOOCCCCCCCCCCCCCCCCCCCCCCOONNNNF', bo: 'AEAfBHBOCRCVDYDcEFEmFGFJGHGIHmJKKLLMLNOPOnPQPSQRQTRnTUVWVoWXWZXYXaYoabcdcpdedgefeheifphiijjkjlmqnqoqpq', at: 'bQj7iSeIjchddlghhLashAiAcHkDiDcgk2iJdVkrh1dcj0hteAlQhvcFlliVcYmIjGcXlbjqbulFj4dFlJj7ePilhVfAiNhBe3hWg8eAhOhMfxisg6fZgrgwfqgfgGcvgWhXcYflhXbffshnbdgkhxcxexhKa0fMhtbLeUh9aoh2iLZ3iMiZZ/jDiea2jHiTZEhwijZejviwZLjch5YtkQh1X8kOh6ZEk6hycqjYh2dkiAhacNg9hobOiZiEceiLh4' } },
+    { name: 'WDR5 propeller', pdb: '2H14', pitch: 1.16, ss: 'L4E6L6E6L5E6L4E5L5E5L6E6L5E6L3E6L5E6L5E6L5E6L4E5L5E5L6E6L5E6L4E5L5E5L7E6L5E6L3E6L4E6L11E4L5E4L6E5L5E5L6E6L5E6L6E5L3',
+      ca: 'TEk3mHTkkyj2SGj8iSTbi8gqSLiHe4S6g5dDTIiNbIUdg/ZoVTe2ZXXPenYGYMcrXMZ9cJVxbubKW+b1Y2Wmc5YQYlc7Y8azdDbPbLepb2cweZeJc/dFf/cbdviOcpcwkQcFeHl2bFegnscedgpGa5bgn4bEbYnTYzcBlEYwb/jBZ1dyhlZedpfSZ2fSdoZ2fAbWZkf8ZNZffcZYXLhaaqW+gMcjWbfzerXQdufiWodDhxWsayiSXBZmkSXJZVk0ZZXMlwZHWOkXXfXciYXwX4iaVdZrhEU0bYicUBdKhCTfemfSUAg0fuUhiDdyUEkSdKUQklb+WOlHZuV4j/Y5XwiRZjZMiNbpaMh4b6cfhteOcrhlgObghziacThikjbcjCmVbeiMoLcnhxpXangpnhZsiHncX5jOlfYciwjXZOkOh2aMjvfjaNkqdxbbkwbraclSZbawmwZvY9oGavann/c2Zrm5e1aCmRgEYLl6iXYEkSi9Wgjok8VhhWkoVwgpmGUEh8lESaiFi7TXkai+TGlzhyUinVjZVOosiBWio1fyXMpufnZWrDduZlsGdJbkqqb8c8rQZrdApEY6dLm1ZlczmXb1dJkdcBefkGeSe8kqgaeOkUireflLkvd0l2mSfckeoMfhmApYeMl6nicxoPnlcZohlhdinejedgngh+fSnLfte6m+dygNnXbnfinPZVf/pkZlgKpIajiQqEclhspTewhYqSf9fnqSiOfJqdi1c6q2k0bypBlOaXqJmcYur8k9Ydq1i/ZDsricaZsqhgchtci+eJtPhpgEsyfegssBfGi3sKc9j2qEdZkso9bclSpFZIlinPYokMmWZoiRl8b6iajpcSiLjieniHk6ghh+kRiwiLlTk1ibknmWkDjyofjnl2phjMm8nmiYohnhkGntldk5nCjcj+lnh8lClxfrkckkdzlEk9bik4kEZblPlwZTm4kRafoOldcfoQk9eqnqm8f4nbnbiInFpXipl5qikolnqelBjTsmmDjRt0ktkvsqiskgsqiZm0q9hInwqCiwpJoPhmqEnRfgqJlCfcqxkWdlsCiSdPtJi6bdumisZ/s0jaZkqshsZHpKiTZbm7iGbqmRhJbxkKg9eEj4hsgFkwhliVkMh0kblNf5lqlofinkkSgXo9l/iNnjmUh1nTonhAlIohhZjGngfohum2gNfcm2fEdgmOfobenMe6ZWmjduZEohb1aPnycmcSoqdGecn9eVfxpbewiDpfg2ieqehrkerTjuklqOkwmErtkJkxtlkViospiOiGtggPhPsreii1s2cvhxr1cIfrq/agfOpXZkdHpYXscBoiYhbbmcZnZgltb3ZklHdJXslieIXRjdeLY+h4fVa9hodkcbh5eDeth/c7gLjYcZiYi4cCkYj9aGlSjCaVnnjQY3oohwW/okjKW3nilOY5mtmBY0kaloaMijlhZqhOjqaVfCjMZ2dKh8ZabKjCZdY4isXJYtjBWxZ2g/WMb5h+XJeBiCXPewkQXKhAk4XphpnFXgjsoKZxkNoeZblOqiX3jzrhYihzqfWThOqEVtgPoDUZhzm5UBgok6UXelj2URelhgTScrglTccAeXVca4d/VXYjd4XlYJeiZMZEf+ZZbXf0bsbefdb8dyfQa4f1fkbZiDfHackFfsaMl0eJbbnwerZqpTeeXooLeOWpmqfuXJk4eUYBiye3Y5hQdWY5fAd/ZzdJc6ZTa6dSajY9c6aZXhbGYUWfbfXYYobPY4Z1Z4Xxb4aHYad/a1WrfRbtWchlb+VGiQdvUbkbeQTolbgNSsnhgqUHnvii' },
+    { name: 'Calmodulin', pdb: '1CLL', pitch: 0.22, ss: 'L1H15L9H9L7H11L9H28L9H10L6H11L9H9L1',
+      ca: 'okUTfxprV+g7rpVhfwqlWDdvpfXye3rdYyfqsRYmdeqkZ+cqq7bheWtPbhd6svb9bsrcdzcVtHeldzuwefcJtjgAa2t2hmchwAhCdQxBiAbWzMhmcDy1fjdGztgBfPx4fDgUw1hDg5vZilf7v8k2gRuum0f6v0nId3vYk+dGtIlJdutMnNcnt7mVaksUkqarqkmMbArVnpZWrUl5XzpEltYYojn6XxonoqZ/qPqMaqqHqLc/rUrteQtCrEfurhrfhep8qBgnrpodgLsQokicqDoNjOp3mVh1r0lYiurRmBk5pSkzkyqbi0kPscjElYsHh4nWuSiDoPufkUnswikFmmvwlVkzvojtjIuTh6itvNfxiuuMd0h4tLdHj3sNfQkHrdfSh5qmdHiIpVdnkBodfkjFoFehhBm5c2iGljeRjWlMfghbkidlgQi9c8h2iDfFhuh9fIfYgvdJfhfPeJhAe0f+fqebevdtc7dWe1bqfLfkb2gMddbEeMcgZMeJd4Y0gZdYYrf4bHXFePbiVvfwctWAhdbKUtgYZjU5iIYBXHisYdWnk+YqX+k/ajWSlAcJU4jhdLSpkLdIQ5jcedQCiMcsSHhLcVScgrelQPf0etQieZc3SjdedqRmdOfyP3b8e5Rgaod3SdaYf/QbZmg0Pwbmh3NycihEN3euh2MTgahjM8icgmM3jciuOUh0jkP0iJhxPrkeh/QUkSkPSIi9joS0kjiDShmVjiT6lWlHVtlUjnVNnOiWWzo1jAWjqXhPUPqJhZT2pzfHSgn9fmUAmaesV5lUfdX6lyeaZzkaepaslrgXYtlehlYojNhCawixh5aMj8j0YWihkFZmgqjebgg4kyafiDmi',
+      lig: { el: 'MMMM', bo: '', at: 'x2iGemu3iIlSUzjlafVyn5f8' } },
+    { name: 'Top7, designed from scratch', pdb: '1QYS', pitch: 0.2, ss: 'L1E8L4E8L3H18L2E7L2H19L3E7L2E7L1',
+      ca: 'jrXPcpi6ZGd0iqa+cdibdCdihqe0cPhog6dSgtircEgvk1c/fvmkbzf6o0cZfnqha0hFqVZBiTovaNh4mdaEjQk6bLjLipapkWhLcFkge7bglfdYc8lnbEc+l5aEfCmAX7f7mEX9iQkQZHjKmGZwkcnIbBixk6boiak7cukdmydyjjloeehpjye/i8k7gTkemEhPiqkHh1hhjOivjdk7kUjck3k3hKillThaiumdjdkOn3iYjCoJgZg/oVhhfwn6fldcoCfcdQl+eYejkDeveQh7dzfSf9eZe4d5daf3b5eAfwaActfuYOeMf1V7dydsVfeob0WzfDb7WPhUeDXJhRdUZFgLb4ZUh/dkZOjleoa3iUcvcLiJcmcHkee1c2kieieii+cpfRkEdyftmCffgukzeBiNjuc0iklserjEm/fdkglUdclrlYcek2jcaTkckKY4kDiVZtiBhhZGgrfuZtecf1ZddRd1aAbEddaaaYbRa8YJbVc5YDcmdTaUcaclbueHcceAducQfbfjcAhpe6b1jUggbblngkcSnEiL' }
+  ];
+  var pick = 0, next = -1, held = false;       // the protein shown, the one to come once this has unfolded, and whether the visitor chose it
+  try { i = FOLDS.map(function (f) { return f.pdb; }).indexOf(sessionStorage.getItem('fold')); if (i >= 0) { pick = i; held = true; } } catch (e) {}
+  var fState = 1, fT = 0, fold = 0, HR = 0.9, FOLD_S = 7, HOLD_S = 12;
+  var turnY = 0, turnX = 0, velY = 0, grab = null, calm = 1;   // the turn given by a drag, its momentum, the drag itself, and how far the heat is held back
   var textR = 0, textB = 0;                    // right and bottom edge of the name and the line under it, within the banner
   var below = false;                           // no room beside the text (phones): the scene goes in the strip under it
   function measureText(r) {
@@ -504,165 +527,314 @@
       if (b.width) { textR = Math.max(textR, b.right - r.left); textB = Math.max(textB, b.bottom - r.top); }
     }
   }
-  function proteinInit() {
-    var pts = [], res = 0, n, s;
-    function add(p, a, nrm, kind, r) { pts.push({ p: p, a: a, n: nrm, k: kind, r: r }); }
-    function mix(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
-    function helixAt(A, B, turns, t) {         // point on the helix, its axis, and the outward direction there
-      var ux = B[0] - A[0], uy = B[1] - A[1], uz = B[2] - A[2], L = Math.sqrt(ux * ux + uy * uy + uz * uz);
-      ux /= L; uy /= L; uz /= L;
-      var m = Math.sqrt(ux * ux + uy * uy) || 1, e1 = [uy / m, -ux / m, 0];
-      var e2 = [uy * e1[2] - uz * e1[1], uz * e1[0] - ux * e1[2], ux * e1[1] - uy * e1[0]];
-      var ang = t * turns * TAU, c = Math.cos(ang), sn = Math.sin(ang);
-      var rd = [e1[0] * c + e2[0] * sn, e1[1] * c + e2[1] * sn, e1[2] * c + e2[2] * sn], o = mix(A, B, t);
-      return [[o[0] + rd[0] * HR, o[1] + rd[1] * HR, o[2] + rd[2] * HR], [ux, uy, uz], rd];
+
+  // Small vector helpers for building a model (not used while drawing).
+  function vadd(a, b, s) { return [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s]; }
+  function vdot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+  function vcross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+  function vunit(a) { var l = Math.sqrt(vdot(a, a)) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }
+  function vmix(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+  function vcurve(p0, p1, p2, p3, t) {         // a smooth curve through p1 and p2
+    var u = t * t, v = u * t, a = -0.5 * v + u - 0.5 * t, b = 1.5 * v - 2.5 * u + 1, c = -1.5 * v + 2 * u + 0.5 * t, d = 0.5 * v - 0.5 * u;
+    return [a * p0[0] + b * p1[0] + c * p2[0] + d * p3[0], a * p0[1] + b * p1[1] + c * p2[1] + d * p3[1], a * p0[2] + b * p1[2] + c * p2[2] + d * p3[2]];
+  }
+  function unpack(s) {                         // text back to points
+    var A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/', out = [], k, v = [];
+    for (k = 0; k < s.length; k += 2) {
+      v.push((A.indexOf(s[k]) * 64 + A.indexOf(s[k + 1]) - 2048) / 100);
+      if (v.length === 3) { out.push(v); v = []; }
     }
-    function helix(A, B, turns, nres) {        // a ribbon whose width runs along the axis
-      var M = Math.round(turns * 14);
-      for (n = 0; n <= M; n++) {
-        s = n / M;
-        var hq = helixAt(A, B, turns, s), hw = Math.max(0.12, Math.min(1, s / 0.07, (1 - s) / 0.07)) * 0.6;
-        add(hq[0], [hq[1][0] * hw, hq[1][1] * hw, hq[1][2] * hw], hq[2], 1, res + nres * s);
-      }
-      res += nres;
-    }
-    function strand(A, B, wd, nres) {          // a flat arrow; wd is the direction across it
-      var d = [B[0] - A[0], B[1] - A[1], B[2] - A[2]];
-      var nr = [d[1] * wd[2] - d[2] * wd[1], d[2] * wd[0] - d[0] * wd[2], d[0] * wd[1] - d[1] * wd[0]], L = Math.sqrt(nr[0] * nr[0] + nr[1] * nr[1] + nr[2] * nr[2]);
-      nr = [nr[0] / L, nr[1] / L, nr[2] / L];
-      [[0, 0.6], [0.13, 0.6], [0.26, 0.6], [0.39, 0.6], [0.52, 0.6], [0.65, 0.6], [0.65, 1.05], [0.83, 0.55], [1, 0.03]].forEach(function (f) {
-        add(mix(A, B, f[0]), [wd[0] * f[1], wd[1] * f[1], wd[2] * f[1]], nr, 2, res + nres * f[0]);
-      });
-      res += nres;
-    }
-    function loop(to, bulge, nres) {           // a curved thread from the last point to `to`
-      var a = pts[pts.length - 1].p, c = [(a[0] + to[0]) / 2 + bulge[0], (a[1] + to[1]) / 2 + bulge[1], (a[2] + to[2]) / 2 + bulge[2]], M = 7;
-      for (n = 1; n < M; n++) {
-        s = n / M;
-        add([(1 - s) * (1 - s) * a[0] + 2 * s * (1 - s) * c[0] + s * s * to[0], (1 - s) * (1 - s) * a[1] + 2 * s * (1 - s) * c[1] + s * s * to[1],
-             (1 - s) * (1 - s) * a[2] + 2 * s * (1 - s) * c[2] + s * s * to[2]], [0, 0, 0], [0, 0, 1], 0, res + nres * s);
-      }
-      res += nres;
-    }
-    // Strand, loop, helix, loop, eight times round. Each strand leans as it climbs the
-    // barrel; the helix after it comes back down outside, between it and the next strand.
-    var RB = 3.7, RH = 7.6, YS = 2.4, YH = 3.0, i, a0, A, B, md, d, wd, L;
-    function cyl(rad, ang, y) { return [rad * Math.cos(ang), y, -rad * Math.sin(ang)]; }
-    add(cyl(RH - 0.6, -0.95, -YS - 2.6), [0, 0, 0], [0, 0, 1], 0, 0);
-    for (i = 0; i < 8; i++) {
-      a0 = i * TAU / 8;
-      A = cyl(RB, a0 - 0.4, -YS); B = cyl(RB, a0 + 0.4, YS);
-      loop(A, [0, i ? -1.3 : -0.9, 0], 3);
-      md = cyl(1, a0, 0); d = [B[0] - A[0], B[1] - A[1], B[2] - A[2]];
-      wd = [d[1] * md[2] - d[2] * md[1], d[2] * md[0] - d[0] * md[2], d[0] * md[1] - d[1] * md[0]];
-      L = Math.sqrt(wd[0] * wd[0] + wd[1] * wd[1] + wd[2] * wd[2]);
-      strand(A, B, [wd[0] / L, wd[1] / L, wd[2] / L], 6);
-      A = cyl(RH, a0 + 0.72, YH); B = cyl(RH, a0 + 0.3, -YH);
-      loop(helixAt(A, B, 4, 0)[0], [0, 1.4, 0], 4);
-      helix(A, B, 4, 13);
-    }
-    A = cyl(RH + 0.9, 0.12, -YH - 1.5);
-    loop(A, [0, -0.5, 0], 3);
-    add(A, [0, 0, 0], [0, 0, 1], 0, res);
-    pts.forEach(function (o) {                 // o.d: how far out from the middle, 0 to 1; the inside is drawn darker
-      o.d = Math.max(0, Math.min(1, (Math.sqrt(o.p[0] * o.p[0] + o.p[2] * o.p[2]) - 2.2) / (RH - 2.2)));
+    return out;
+  }
+
+  // The model of one protein: rings along the chain (position, direction and half-width across the ribbon),
+  // the pieces that move as one while it folds, and how deeply every bit of surface is buried.
+  function model(f) {
+    if (f.m) return f.m;
+    var ca = unpack(f.ca), n = ca.length, kind = [], segs = [], rings = [], k, j, s, q;
+    f.ss.replace(/([HEL])(\d+)/g, function (_, c, len) {
+      if (c !== 'L') segs.push({ k: c === 'H' ? 1 : 2, a: kind.length, b: kind.length + +len - 1 });
+      for (k = 0; k < +len; k++) kind.push(c === 'H' ? 1 : c === 'E' ? 2 : 0);
     });
-    pts.forEach(function (o) { o.t = o.r / res; });
-    chain = pts;
+    function at(a, i) { return a[i < 0 ? 0 : i >= n ? n - 1 : i]; }
+    function ease3(a, i) { return i <= 0 || i >= n - 1 ? a[i] : [0, 1, 2].map(function (c) { return (a[i - 1][c] + 2 * a[i][c] + a[i + 1][c]) / 4; }); }
+    // The path: helices keep the positions as they are; loops are eased once, strands twice to take out their pleat.
+    var e1 = ca.map(function (_, i) { return ease3(ca, i); }), e2 = e1.map(function (_, i) { return ease3(e1, i); });
+    var path = ca.map(function (p, i) { return kind[i] === 1 ? p : kind[i] === 2 ? e2[i] : e1[i]; });
+    function ring(p, a, kd, r, sa, sb, w) { rings.push({ p: p, a: a, k: kd, r: r, sa: sa, sb: sb, w: w }); }
+    function thread(r0, r1, sa, sb, ends) {    // loop from residue r0 to r1; its ends belong to the pieces beside it
+      var M = Math.max(2, Math.round((r1 - r0) * 4)), i, t, u;
+      for (i = ends & 1 ? 0 : 1; i < M + (ends & 2 ? 1 : 0); i++) {
+        t = r0 + (r1 - r0) * i / M; u = Math.min(n - 2, Math.floor(t));
+        ring(vcurve(at(path, u - 1), path[u], path[u + 1], at(path, u + 2), t - u), [0, 0, 0], 0, t, sa, sb, smooth(i / M));
+      }
+    }
+    function helix(sg, si) {
+      var a = sg.a, b = sg.b, m = b - a + 1, o = [], rd = [], ax = [], i, c, u, v, w, ang, M = (b - a) * 6;
+      for (i = a + 1; i < b; i++) {            // the axis passes one radius inwards of every residue
+        c = vunit(vadd(vadd(ca[i - 1], ca[i + 1], 1), ca[i], -2));
+        o[i - a] = vadd(ca[i], c, HR);
+      }
+      o[0] = vadd(vmix(o[1], o[2], -1), [0, 0, 0], 0); o[m - 1] = vmix(o[m - 2], o[m - 3], -1);
+      for (j = 0; j < 2; j++) o = o.map(function (p, i) { return i && i < m - 1 ? vmix(p, vmix(o[i - 1], o[i + 1], 0.5), 0.5) : p; });
+      for (i = 0; i < m; i++) {
+        ax[i] = vunit(vadd(o[Math.min(m - 1, i + 1)], o[Math.max(0, i - 1)], -1));
+        v = vadd(ca[a + i], o[i], -1); rd[i] = vunit(vadd(v, ax[i], -vdot(v, ax[i])));
+      }
+      for (i = 0; i <= M; i++) {
+        s = i / M * (m - 1); k = Math.min(m - 2, Math.floor(s)); q = s - k;
+        u = vunit(vmix(ax[k], ax[k + 1], q));
+        v = vunit(vadd(rd[k], u, -vdot(rd[k], u))); w = vcross(u, v);
+        ang = Math.atan2(vdot(rd[k + 1], w), vdot(rd[k + 1], v)); if (ang < 0) ang += TAU;
+        c = vcurve(at2(o, k - 1, m), o[k], o[k + 1], at2(o, k + 2, m), q);
+        ang *= q;
+        c = vadd(vadd(c, v, HR * Math.cos(ang)), w, HR * Math.sin(ang));
+        q = Math.min(1, s / 1.1, (m - 1 - s) / 1.1);
+        ring(c, [u[0], u[1], u[2]].map(function (x) { return x * (0.1 + 0.5 * smooth(q)); }), 1, a + s, si, si, 0);
+      }
+      path[a] = rings[rings.length - M - 1].p; path[b] = rings[rings.length - 1].p;
+    }
+    function at2(a, i, m) { return a[i < 0 ? 0 : i >= m ? m - 1 : i]; }
+    function strand(sg, si) {
+      var a = sg.a, b = sg.b, nr = [], i, t, u, last = null, M = (b - a) * 3, tip = Math.min(1.7, (b - a) * 0.5), w, tg;
+      for (i = a; i <= b; i++) {               // across the sheet: the side chains point up and down in turn
+        u = vadd(ca[i], vmix(at(ca, i - 1), at(ca, i + 1), 0.5), -1);
+        if (i === 0 || i === n - 1) u = last || [0, 1, 0];
+        if (last && vdot(u, last) < 0) u = [-u[0], -u[1], -u[2]];
+        last = vunit(u); nr.push(last);
+      }
+      for (j = 0; j < 3; j++) nr = nr.map(function (p, i) { return vunit(vadd(vmix(nr[Math.max(0, i - 1)], nr[Math.min(nr.length - 1, i + 1)], 0.5), p, 1)); });
+      function put(t, hw) {
+        u = Math.min(b - 1, Math.floor(t)); q = t - u;
+        var p = vcurve(at(path, u - 1), path[u], path[u + 1], at(path, u + 2), q);
+        tg = vunit(vadd(vcurve(at(path, u - 1), path[u], path[u + 1], at(path, u + 2), q + 0.05), p, -1));
+        w = vunit(vcross(tg, vmix(nr[u - a], nr[u - a + 1], q)));
+        ring(p, [w[0] * hw, w[1] * hw, w[2] * hw], 2, t, si, si, 0);
+      }
+      for (i = 0; i <= M; i++) { t = a + i / 3; if (t < b - tip - 0.05) put(t, i ? 0.6 : 0.3); }
+      put(b - tip, 0.6); put(b - tip, 1.08);
+      for (i = 1; i <= 5; i++) put(b - tip + tip * i / 5, 1.08 * (1 - i / 5) + 0.04);
+    }
+    segs.forEach(function (sg, si) {
+      if (!si) { if (sg.a > 0) thread(0, sg.a, 0, 0, 1); }
+      else thread(segs[si - 1].b, sg.a, si - 1, si, 0);
+      (sg.k === 1 ? helix : strand)(sg, si);
+    });
+    s = segs[segs.length - 1]; if (s.b < n - 1) thread(s.b, n - 1, segs.length - 1, segs.length - 1, 2);
+
+    segs.forEach(function (sg) {               // the middle of each piece, its direction, and where along the chain it sits
+      var a = path[sg.a], b = path[sg.b], c = [0, 0, 0];
+      for (k = sg.a; k <= sg.b; k++) c = vadd(c, path[k], 1 / (sg.b - sg.a + 1));
+      sg.c = c; sg.d = vunit(vadd(b, a, -1)); sg.len = Math.sqrt(vdot(vadd(b, a, -1), vadd(b, a, -1))); sg.t = (sg.a + sg.b) / 2 / (n - 1);
+    });
+    var N = rings.length, m = { N: N, rings: rings, segs: segs, n: n, cp: Math.cos(f.pitch), sp: Math.sin(f.pitch), rx: 0, ry: 0 };
+    rings.forEach(function (o) {
+      o.t = o.r / (n - 1);
+      q = Math.sqrt(o.p[0] * o.p[0] + o.p[2] * o.p[2]);
+      m.rx = Math.max(m.rx, q + 0.3); m.ry = Math.max(m.ry, Math.abs(o.p[1]) * m.cp + q * m.sp * 0.94 + 0.3);
+    });
+
+    // How buried: for the surface at every ring and every side of it, the neighbours that crowd the view outwards.
+    var ao = m.ao = new Float32Array(N * SEG), p, a, tg, h, l, d2, c, nx, ny, nz, occ, dx, dy, dz;
+    for (k = 0; k < N; k++) {
+      p = rings[k].p; a = rings[k].a;
+      tg = vunit(vadd(rings[Math.min(N - 1, k + 1)].p, rings[Math.max(0, k - 1)].p, -1));
+      l = Math.sqrt(vdot(a, a)); a = l > 0.15 ? vunit(a) : null; h = a && vunit(vcross(tg, a));
+      var near = [];
+      for (j = 0; j < n; j++) {
+        if (Math.abs(j - rings[k].r) < 2.5) continue;
+        dx = path[j][0] - p[0]; dy = path[j][1] - p[1]; dz = path[j][2] - p[2]; d2 = dx * dx + dy * dy + dz * dz;
+        if (d2 < 30) { l = Math.sqrt(d2) + 1e-6; near.push(dx / l, dy / l, dz / l, 1 - d2 / 30); }
+      }
+      for (s = 0; s < SEG; s++) {
+        occ = 0;
+        if (a) { nx = a[0] * tubeC[s] * 0.3 + h[0] * tubeS[s]; ny = a[1] * tubeC[s] * 0.3 + h[1] * tubeS[s]; nz = a[2] * tubeC[s] * 0.3 + h[2] * tubeS[s]; l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1; nx /= l; ny /= l; nz /= l; }
+        for (j = 0; j < near.length; j += 4) {
+          c = a ? nx * near[j] + ny * near[j + 1] + nz * near[j + 2] + 0.15 : 0.4;
+          if (c > 0) occ += c * near[j + 3];
+        }
+        ao[k * SEG + s] = 0.34 + 0.66 / (1 + 0.15 * occ);
+      }
+    }
+    // What the protein holds: atoms as small balls joined by sticks.
+    m.atoms = f.lig ? unpack(f.lig.at) : []; m.el = f.lig ? f.lig.el : ''; m.bonds = [];
+    if (f.lig) for (k = 0; k < f.lig.bo.length; k += 2) m.bonds.push(b64(f.lig.bo[k]), b64(f.lig.bo[k + 1]));
+    function b64(ch) { return 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'.indexOf(ch); }
+    m.mid = [0, 0, 0]; m.atoms.forEach(function (p) { m.mid = vadd(m.mid, p, 1 / m.atoms.length); });
+    ['X', 'Y', 'Z', 'AX', 'AY', 'AZ'].forEach(function (c) { m[c] = new Float32Array(N); });
+    m.mat = new Float32Array(segs.length * 12); m.ef = new Float32Array(segs.length); m.ep = new Float32Array(segs.length);
+    return (f.m = m);
+  }
+
+  // The loose coil every protein starts from, the same curve for all of them, so one can give way to the next:
+  // a thread that loops its way from left to right, slowly adrift.
+  var cx1 = 0, cy1 = 0, cz1 = 0, coilT = 0;
+  function coil(t, rx, ry) {                   // sets cx1, cy1, cz1
+    var q = coilT, b = TAU * (4.4 * t + 0.16 * Math.sin(TAU * 1.3 * t + 0.31 * q)) + 0.4, g = 0.8 + 0.2 * Math.sin(TAU * 1.7 * t + 1 - 0.37 * q);
+    cx1 = rx * (1.66 * t - 0.83 + 0.11 * Math.sin(b * 0.83 + 2 + 0.23 * q));
+    cy1 = ry * (0.72 * g * Math.sin(b) + 0.2 * Math.sin(TAU * 1.9 * t + 0.27 * q));
+    cz1 = rx * 0.36 * g * Math.cos(b + 0.3);
+  }
+
+  // Where the protein goes: beside the text, clear of it and of the right edge, or in the strip under it; with room for the buttons at the foot.
+  function stage() {
+    var x0 = below ? 0.04 * w : textR + 0.05 * w, x1 = below ? 0.96 * w : 0.97 * w, y0 = below ? textB + 8 : 6, y1 = h - (below ? 46 : 40);
+    var half = Math.min((x1 - x0) / 2, below ? 0.42 * w : 0.21 * w);
+    return { x: below ? 0.5 * w : Math.max(0.73 * w, Math.min(x0 + half, x1 - half)), y: (y0 + y1) / 2, rx: half, ry: (y1 - y0) / 2, x0: x0, x1: x1 };
   }
   function refold() {                          // a click: unfold if it is folded or folding, fold if it is not
-    if (fState === 1 || fState === 2) { fState = 3; fT = (1 - fold) * 4; }
-    else { fState = 1; fT = fold * 7.5; }
+    if (fState === 1 || fState === 2) { fState = 3; fT = (1 - fold) * 3.2; }
+    else { next = -1; mark(); fState = 1; fT = fold * FOLD_S; }
   }
+  function choose(k) {                         // a button: this one unfolds, quickly, and the chosen one folds
+    held = true;
+    try { sessionStorage.setItem('fold', FOLDS[k].pdb); } catch (e) {}
+    if (k === pick && next < 0) { if (fState === 0 || fState === 3) refold(); return; }
+    next = k;
+    if (reduce) { pick = k; next = -1; draw(t0 + performance.now() / 1000, 0); }
+    else if (fState !== 0) { fState = 3; fT = (1 - fold) * 3.2; }
+    mark(); run();
+  }
+
   function protein(T, dt) {
-    if (!chain) proteinInit();
-    var N = chain.length, near = pa > 0.004, k, strip = h - textB;
-    // Seen from the front the barrel reaches about 8.9 U to either side of its middle, 5.8 U above it and 8.8 U below.
-    // Beside the text it keeps clear of the text and of the right edge; under the text it fills the strip there.
-    var U = below ? Math.min(0.034 * w, (strip - 16) / 14.6) : Math.min(0.022 * w, 0.046 * h, (0.92 * w - textR) / 17.8);
-    var gx0 = below ? 0.5 * w : Math.max(0.73 * w, Math.min(textR + 0.055 * w + 8.9 * U, 0.95 * w - 8.9 * U));
-    var gy0 = below ? textB + 12 + 5.8 * U + (strip - 16 - 14.6 * U) / 2 : 0.5 * h;
-    // Where the loose chain lies: in the same place as the barrel.
-    var cx0 = below ? 0.06 * w : Math.max(0.06 * w, textR + 0.055 * w), cx1 = (below ? 0.94 : 0.95) * w;
-    var cyc = below ? textB + 0.5 * strip : 0.5 * h, cya = below ? 0.27 * strip : 0.2 * h;
-    var cfq = 26 * Math.max(0.6, Math.min(1, (cx1 - cx0) / (0.9 * w)));
+    var k, o, s, st = stage(), rush = next >= 0 ? 2.4 : 1;
     // unfolded, folding, folded, unfolding
-    fT += dt;
-    if (fState === 0 && fT > 2) { fState = 1; fT = 0; }
-    else if (fState === 1) { fold = Math.min(1, fT / 7.5); if (fold >= 1) { fState = 2; fT = 0; } }
-    else if (fState === 2 && fT > 14) { fState = 3; fT = 0; }
-    else if (fState === 3) { fold = Math.max(0, 1 - fT / 4); if (fold <= 0) { fState = 0; fT = 0; } }
+    fT += dt * (fState === 3 || fState === 0 ? rush : 1);
+    if (fState === 0 && (fT > 1 || next >= 0)) { if (next >= 0) { pick = next; next = -1; mark(); } fState = 1; fT = 0; }
+    else if (fState === 1) { fold = Math.min(1, fT / FOLD_S); if (fold >= 1) { fState = 2; fT = 0; } }
+    else if (fState === 2 && fT > HOLD_S && !grab) { fState = 3; fT = 0; }
+    else if (fState === 3) {
+      fold = Math.max(0, 1 - fT / 3.2);
+      if (fold <= 0) { if (next < 0 && !held) next = (pick + 1) % FOLDS.length; fState = 0; fT = 0; }
+    }
     if (reduce) fold = 1;
+    var f = FOLDS[pick], m = model(f), N = m.N, segs = m.segs, all = smooth(fold * 1.15 - 0.1);
+    var U = Math.min(st.rx / (m.rx * 1.06), st.ry / (m.ry * 1.06), 0.05 * h * 1.02);
     if (dark) ctx.globalCompositeOperation = 'lighter';
     specks(T, false, 0.5);
     ctx.globalCompositeOperation = 'source-over';
 
-    var yaw = T * 0.22 + lean * 0.9, pitch = 0.5 + tip * 0.5, roll = 0.12;   // seen from a little above as it turns about the barrel's axis
-    var cyw = Math.cos(yaw), syw = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), cr = Math.cos(roll), sr = Math.sin(roll);
-    var rx, ry, rz;
-    function turn(v) {                         // into view space: rx to the right, ry up, rz towards the viewer
-      var x1 = v[0] * cyw + v[2] * syw, z1 = -v[0] * syw + v[2] * cyw, y2 = v[1] * cp - z1 * sp;
-      rz = v[1] * sp + z1 * cp; rx = x1 * cr + y2 * sr; ry = -x1 * sr + y2 * cr;
+    // The view: turning slowly about the upright axis, seen from a little above; a drag turns it further and lets it coast.
+    if (!grab) { velY *= Math.exp(-dt * 1.6); turnY += velY * dt; turnX *= Math.exp(-dt * 0.7); }
+    calm += ((grab ? 0 : 1) - calm) * (1 - Math.exp(-dt * 4));
+    var yaw = T * 0.24 + lean * 0.7 + turnY, pitch = 0.16 + (f.pitch - 0.16) * all + tip * 0.3 + turnX;
+    var cyw = Math.cos(yaw), syw = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), rx, ry, rz;
+    function turn(a, b, c) { var z1 = -a * syw + c * cyw; rx = a * cyw + c * syw; ry = b * cp - z1 * sp; rz = b * sp + z1 * cp; }
+
+    // Each piece as a body of its own: from lying along the coil to its place in the fold.
+    var RX = Math.min(st.rx * 1.25, st.x - st.x0, st.x1 - st.x) * 0.92 / U, RY = st.ry * 0.8 / U, t, e, M = m.mat, ang, c1, s1, ax, d, q, b;
+    coilT = T;
+    for (k = 0; k < segs.length; k++) {
+      s = segs[k]; t = fold * 1.0 - 0.6 * s.t;
+      m.ef[k] = s.k === 1 ? smooth(t / 0.15) : smooth((t - 0.1) / 0.22);
+      e = m.ep[k] = smooth((t - 0.08) / 0.32);
+      coil(s.t - 0.012, RX, RY); d = [cx1, cy1, cz1]; coil(s.t + 0.012, RX, RY);
+      d = vunit([cx1 - d[0], cy1 - d[1], cz1 - d[2]]); coil(s.t, RX, RY);
+      ax = vcross(s.d, d); q = Math.sqrt(vdot(ax, ax)); ang = Math.atan2(q, vdot(s.d, d)) * (1 - e);
+      ax = q > 1e-4 ? [ax[0] / q, ax[1] / q, ax[2] / q] : [0, 1, 0]; c1 = Math.cos(ang); s1 = Math.sin(ang); b = 1 - c1; o = k * 12;
+      M[o] = c1 + ax[0] * ax[0] * b; M[o + 1] = ax[0] * ax[1] * b - ax[2] * s1; M[o + 2] = ax[0] * ax[2] * b + ax[1] * s1;
+      M[o + 3] = ax[1] * ax[0] * b + ax[2] * s1; M[o + 4] = c1 + ax[1] * ax[1] * b; M[o + 5] = ax[1] * ax[2] * b - ax[0] * s1;
+      M[o + 6] = ax[2] * ax[0] * b - ax[1] * s1; M[o + 7] = ax[2] * ax[1] * b + ax[0] * s1; M[o + 8] = c1 + ax[2] * ax[2] * b;
+      q = 1 - 0.3 * Math.min(1, s.len / (2 * RY));                   // long pieces wait a little further in, so they stay within the banner
+      cx1 *= q; cy1 *= q;
+      M[o + 9] = cx1 + (s.c[0] - cx1) * e; M[o + 10] = cy1 + (s.c[1] - cy1) * e; M[o + 11] = cz1 + (s.c[2] - cz1) * e;
     }
-    var X = new Float32Array(N), Y = new Float32Array(N), Z = new Float32Array(N), AX = new Float32Array(N), AY = new Float32Array(N), AZ = new Float32Array(N), NZ = new Float32Array(N), SH = new Float32Array(N);
+    var bx, by, bz, ux, uy, uz, wb, near = pa * calm > 0.004, X = m.X, Y = m.Y, Z = m.Z, AX = m.AX, AY = m.AY, AZ = m.AZ, persp = U / (0.42 * h), ps, g, dx, dy, hh, dist;
     for (k = 0; k < N; k++) {
-      var o = chain[k], kind = o.k;
-      // the chain folds from its first end to its last; within each stretch the helix forms a little before the strand and the loops
-      var e = smooth((fold * 1.55 - 0.9 * o.t - (kind === 1 ? 0 : kind === 2 ? 0.07 : 0.12)) / 0.5);
-      turn(o.p);
-      var ps = 1 + 0.035 * rz, FX = gx0 + rx * U * ps, FY = gy0 - ry * U * ps, zf = rz;
-      var CX = cx0 + (cx1 - cx0) * o.t, CY = cyc + cya * (Math.sin(o.t * cfq + 1) * (0.6 + 0.4 * Math.sin(o.t * 9)) + 0.15 * Math.sin(T * 0.8 + o.t * 32));
-      var wob = Math.sin(Math.PI * e) * 12, grow = e * e * U * ps;
-      X[k] = CX + (FX - CX) * e + wob * Math.sin(T * 3 + o.r * 1.3);
-      Y[k] = CY + (FY - CY) * e + wob * Math.cos(T * 2.6 + o.r * 1.7);
-      Z[k] = zf * e; SH[k] = 1 - 0.3 * (1 - o.d) * e;
-      turn(o.a); AX[k] = rx * grow; AY[k] = -ry * grow; AZ[k] = rz * grow;
-      turn(o.n); NZ[k] = rz;
+      o = m.rings[k]; wb = o.w; q = o.sa * 12; c1 = segs[o.sa].c;
+      ux = o.p[0] - c1[0]; uy = o.p[1] - c1[1]; uz = o.p[2] - c1[2];
+      bx = M[q] * ux + M[q + 1] * uy + M[q + 2] * uz + M[q + 9]; by = M[q + 3] * ux + M[q + 4] * uy + M[q + 5] * uz + M[q + 10]; bz = M[q + 6] * ux + M[q + 7] * uy + M[q + 8] * uz + M[q + 11];
+      e = m.ef[o.sa];
+      if (o.sb !== o.sa) {                     // a loop is pulled along by the pieces at both its ends
+        s = o.sb * 12; c1 = segs[o.sb].c; ux = o.p[0] - c1[0]; uy = o.p[1] - c1[1]; uz = o.p[2] - c1[2];
+        bx += (M[s] * ux + M[s + 1] * uy + M[s + 2] * uz + M[s + 9] - bx) * wb; by += (M[s + 3] * ux + M[s + 4] * uy + M[s + 5] * uz + M[s + 10] - by) * wb; bz += (M[s + 6] * ux + M[s + 7] * uy + M[s + 8] * uz + M[s + 11] - bz) * wb;
+        e += (m.ef[o.sb] - e) * wb;
+      }
+      if (e < 1) { coil(o.t, RX, RY); bx = cx1 + (bx - cx1) * e; by = cy1 + (by - cy1) * e; bz = cz1 + (bz - cz1) * e; }
+      turn(bx, by, bz);
+      q = rz * persp; ps = 1 + 0.2 * q / Math.sqrt(1 + q * q);
+      X[k] = st.x + rx * U * ps; Y[k] = st.y - ry * U * ps; Z[k] = rz;
+      if (o.k) {
+        q = o.sa * 12; g = e * e * U * ps; ux = o.a[0]; uy = o.a[1]; uz = o.a[2];
+        turn(M[q] * ux + M[q + 1] * uy + M[q + 2] * uz, M[q + 3] * ux + M[q + 4] * uy + M[q + 5] * uz, M[q + 6] * ux + M[q + 7] * uy + M[q + 8] * uz);
+        AX[k] = rx * g; AY[k] = -ry * g; AZ[k] = rz * g;
+      } else AX[k] = AY[k] = AZ[k] = 0;
       if (near) {                              // heat from the pointer: ribbons thin out, the chain shakes and backs away
-        var dx = X[k] - px, dy = Y[k] - py, d2 = dx * dx + dy * dy, hh = pa * Math.exp(-d2 / 12800), d = Math.sqrt(d2) + 1;
-        X[k] += dx / d * 16 * hh + Math.sin(T * 11 + o.r * 2.3) * 6 * hh;
-        Y[k] += dy / d * 16 * hh + Math.cos(T * 9 + o.r * 1.9) * 6 * hh;
-        AX[k] *= 1 - 0.85 * hh; AY[k] *= 1 - 0.85 * hh; AZ[k] *= 1 - 0.85 * hh;
+        dx = X[k] - px; dy = Y[k] - py; hh = pa * calm * Math.exp(-(dx * dx + dy * dy) / 4200);
+        if (hh > 0.004) {
+          dist = Math.sqrt(dx * dx + dy * dy) + 1;
+          X[k] += dx / dist * 12 * hh + Math.sin(T * 11 + o.r * 2.3) * 4 * hh; Y[k] += dy / dist * 12 * hh + Math.cos(T * 9 + o.r * 1.9) * 4 * hh;
+          q = 1 - 0.85 * hh; AX[k] *= q; AY[k] *= q; AZ[k] *= q;
+        }
       }
     }
-    if (G) { G.protein(tube(N, X, Y, Z, AX, AY, AZ, U, SH), N, SEG, U); return; }
-    // Pieces between neighbouring points, drawn back to front.
+    // What it holds comes in as the last of the chain closes around it.
+    var hold = smooth((fold - 0.84) / 0.16);
+    function place(p) { turn(p[0], p[1], p[2]); q = rz * persp; ps = 1 + 0.2 * q / Math.sqrt(1 + q * q); return [st.x + rx * U * ps, st.y - ry * U * ps, rz * U]; }
+    if (G) G.protein(m, tube(m, U, hold, place), U, all, f, hold > 0.04);
+    else ribbons2d(m);
+    if (f.glow && hold > 0) {                  // the light given off by the part that glows
+      q = place(m.mid); g = (dark ? 9 : 8) * U;
+      ctx.globalAlpha = hold * (dark ? 0.55 : 0.5) * (0.85 + 0.15 * Math.sin(T * 1.6));
+      if (dark) ctx.globalCompositeOperation = 'lighter';
+      ctx.drawImage(tone.gFp, q[0] - g, q[1] - g, 2 * g, 2 * g);
+    }
+  }
+  function ribbons2d(m) {                      // without WebGL: the pieces between neighbouring rings, drawn back to front
+    var N = m.N, X = m.X, Y = m.Y, Z = m.Z, AX = m.AX, AY = m.AY, k, j, c;
     var order = [], cols = tone.chain, nc = cols.length - 1, bg = 'rgb(' + tone.bg + ')';
     for (k = 0; k < N - 1; k++) order.push(k);
     order.sort(function (a, b) { return Z[a] + Z[a + 1] - Z[b] - Z[b + 1]; });
-    for (var m = 0; m < N - 1; m++) {
-      k = order[m];
-      var j = k + 1, depth = Math.max(0, Math.min(1, 0.5 + (Z[k] + Z[j]) / 30));
-      var hw = Math.max(Math.abs(AX[k]) + Math.abs(AY[k]), Math.abs(AX[j]) + Math.abs(AY[j])), kd = chain[k].k || chain[j].k;
-      var cpos = (chain[k].t + chain[j].t) / 2 * nc, ci = Math.min(nc - 1, Math.floor(cpos)), cf = cpos - ci, c0 = cols[ci], c1 = cols[ci + 1];
-      // helix: the inside of the coil is darker; strand: darker when seen edge-on; then far pieces fade
-      var nz = (NZ[k] + NZ[j]) / 2, lum = hw < 1 ? 0.95 : kd === 1 ? 0.56 + 0.44 * (0.5 + 0.5 * nz) : 0.74 + 0.26 * Math.abs(nz);
+    for (c = 0; c < N - 1; c++) {
+      k = order[c]; j = k + 1;
+      var depth = Math.max(0, Math.min(1, 0.5 + (Z[k] + Z[j]) / 30)), hw = Math.max(Math.abs(AX[k]) + Math.abs(AY[k]), Math.abs(AX[j]) + Math.abs(AY[j]));
+      var cpos = (m.rings[k].t + m.rings[j].t) / 2 * nc, ci = Math.min(nc - 1, Math.floor(cpos)), cf = cpos - ci, c0 = cols[ci], c1 = cols[ci + 1];
+      var face = (X[j] - X[k]) * AY[k] - (Y[j] - Y[k]) * AX[k], lum = (hw < 1 ? 0.95 : m.rings[k].k === 1 && face > 0 ? 0.68 : 0.98) * (0.55 + 0.45 * m.ao[k * SEG + 3]);
       var rr = (c0[0] + (c1[0] - c0[0]) * cf) * lum, gg = (c0[1] + (c1[1] - c0[1]) * cf) * lum, bb = (c0[2] + (c1[2] - c0[2]) * cf) * lum;
       if (dark) { var dim = 0.62 + 0.38 * depth; rr *= dim; gg *= dim; bb *= dim; }
       else { var wash = (1 - depth) * 0.3; rr += (255 - rr) * wash; gg += (255 - gg) * wash; bb += (255 - bb) * wash; }
       var col = 'rgb(' + (rr | 0) + ',' + (gg | 0) + ',' + (bb | 0) + ')';
+      ctx.lineCap = 'butt'; ctx.globalAlpha = 0.9; ctx.strokeStyle = bg;
       if (hw < 1) {                            // thread
-        var wd = 2.4 * (0.8 + 0.4 * depth);
-        ctx.lineCap = 'butt';                  // the outline must not cover the end of the piece before
-        ctx.globalAlpha = 0.9; ctx.strokeStyle = bg; ctx.lineWidth = wd + 2.6;
-        ctx.beginPath(); ctx.moveTo(X[k], Y[k]); ctx.lineTo(X[j], Y[j]); ctx.stroke();
-        ctx.lineCap = 'round';
-        ctx.globalAlpha = 1; ctx.strokeStyle = col; ctx.lineWidth = wd;
+        var wd = 2.2 * (0.8 + 0.4 * depth);
+        ctx.lineWidth = wd + 2.4; ctx.beginPath(); ctx.moveTo(X[k], Y[k]); ctx.lineTo(X[j], Y[j]); ctx.stroke();
+        ctx.lineCap = 'round'; ctx.globalAlpha = 1; ctx.strokeStyle = col; ctx.lineWidth = wd;
         ctx.beginPath(); ctx.moveTo(X[k], Y[k]); ctx.lineTo(X[j], Y[j]); ctx.stroke();
       } else {                                 // ribbon: outline along its two edges, then the face
-        ctx.lineCap = 'butt';
-        ctx.globalAlpha = 0.9; ctx.strokeStyle = bg; ctx.lineWidth = 3;
-        ctx.beginPath();
+        ctx.lineWidth = 2.6; ctx.beginPath();
         ctx.moveTo(X[k] - AX[k], Y[k] - AY[k]); ctx.lineTo(X[j] - AX[j], Y[j] - AY[j]);
-        ctx.moveTo(X[k] + AX[k], Y[k] + AY[k]); ctx.lineTo(X[j] + AX[j], Y[j] + AY[j]);
-        ctx.stroke();
-        ctx.globalAlpha = 1; ctx.fillStyle = ctx.strokeStyle = col; ctx.lineWidth = 0.7;
-        ctx.beginPath();
+        ctx.moveTo(X[k] + AX[k], Y[k] + AY[k]); ctx.lineTo(X[j] + AX[j], Y[j] + AY[j]); ctx.stroke();
+        ctx.globalAlpha = 1; ctx.fillStyle = ctx.strokeStyle = col; ctx.lineWidth = 0.7; ctx.beginPath();
         ctx.moveTo(X[k] - AX[k], Y[k] - AY[k]); ctx.lineTo(X[k] + AX[k], Y[k] + AY[k]);
         ctx.lineTo(X[j] + AX[j], Y[j] + AY[j]); ctx.lineTo(X[j] - AX[j], Y[j] - AY[j]);
         ctx.closePath(); ctx.fill(); ctx.stroke();
       }
     }
+  }
+
+  // The buttons under the scene, one a protein, and the name of the one shown.
+  var dots = [], label = null, foldsBox = null;
+  function mark() {
+    if (!foldsBox) return;
+    var cur = next >= 0 ? next : pick;
+    dots.forEach(function (b, k) { b.setAttribute('aria-pressed', k === cur ? 'true' : 'false'); });
+    label.textContent = FOLDS[cur].name;
+  }
+  function buttons() {
+    foldsBox = document.createElement('div'); foldsBox.className = 'hero__folds';
+    foldsBox.setAttribute('role', 'group'); foldsBox.setAttribute('aria-label', 'Protein shown');
+    label = document.createElement('span'); label.className = 'hero__fold';
+    FOLDS.forEach(function (f, k) {
+      var b = document.createElement('button'); b.type = 'button';
+      b.title = f.name + ' (PDB ' + f.pdb + ')'; b.setAttribute('aria-label', b.title);
+      b.addEventListener('click', function () { choose(k); });
+      dots.push(b); foldsBox.appendChild(b);
+    });
+    foldsBox.appendChild(label); banner.appendChild(foldsBox); mark();
+  }
+  function settle() {                          // the buttons stay under the protein, and go when another scene is on
+    banner.setAttribute('data-fx', MODES[mode]);
+    if (foldsBox) { foldsBox.hidden = MODES[mode] !== 'protein'; foldsBox.style.left = Math.round(stage().x) + 'px'; }
   }
 
   /* ---------- The WebGL renderer ----------
@@ -752,34 +924,39 @@
       '  vCol = vec4(col, al);',
       '  vSoft = step(1.5, aLook.z);',
       '}']), FS_POINT);
-    // Protein: a tube built on the CPU each frame, lit softly here. Drawn a second time
-    // a little fatter and inside out (uEdge), it leaves a dark outline round every piece.
+    // Protein: a tube built on the CPU each frame, lit softly here: light from the
+    // upper left, sky above and a warmer ground below, and shade where the fold is
+    // crowded. Drawn a second time a little fatter and inside out (uEdge), it
+    // leaves a fine outline round every piece, in a deep tone of its own colour.
     var mesh = program([
-      'attribute vec3 aPos, aNor, aCol;',      // position in px with depth towards the viewer, normal, colour
+      'attribute vec3 aPos, aNor; attribute vec4 aCol;',      // position in px with depth towards the viewer, normal, colour and openness
       'uniform vec2 uRes; uniform float uZ, uEdge;',
-      'varying vec3 vN, vC; varying float vD;',
+      'varying vec3 vN; varying vec4 vC; varying float vD;',
       'void main() {',
       '  vec3 p = aPos + vec3(aNor.x, -aNor.y, aNor.z) * uEdge;',
       '  vN = aNor; vC = aCol; vD = p.z * uZ;',
-      '  gl_Position = vec4(p.x / uRes.x * 2.0 - 1.0, 1.0 - p.y / uRes.y * 2.0, -vD, 1.0);',
+      '  gl_Position = vec4(p.x / uRes.x * 2.0 - 1.0, 1.0 - p.y / uRes.y * 2.0, clamp(-vD * 0.4, -1.0, 1.0), 1.0);',
       '}'], [
       'precision mediump float;',
-      'varying vec3 vN, vC; varying float vD; uniform float uDark, uOut; uniform vec3 uBg, uLine;',
+      'varying vec3 vN; varying vec4 vC; varying float vD; uniform float uDark, uOut, uAo; uniform vec3 uBg, uLine;',
       'void main() {',
-      '  float far = clamp(0.05 - vD * 0.9, 0.0, 0.34);',                 // far parts fade towards the page
-      '  if (uOut > 0.5) { gl_FragColor = vec4(mix(uLine, uBg, far), 1.0); return; }',
+      '  float far = clamp(0.08 - vD * 0.36, 0.0, 0.4);',                 // far parts fade towards the page
+      '  if (uOut > 0.5) { gl_FragColor = vec4(mix(mix(uLine, vC.rgb * 0.3, 0.6), uBg, far), 1.0); return; }',
       '  vec3 n = normalize(vN); if (n.z < 0.0) n = -n;',
-      '  float dif = max(dot(n, normalize(vec3(-0.4, 0.55, 0.73))), 0.0);',
-      '  float spec = pow(max(dot(n, normalize(vec3(-0.2, 0.3, 1.0))), 0.0), 36.0);',
+      '  float ao = mix(1.0, vC.a, uAo);',
+      '  float dif = clamp(dot(n, normalize(vec3(-0.5, 0.62, 0.6))) * 0.8 + 0.2, 0.0, 1.0);',
+      '  float spec = pow(max(dot(n, normalize(vec3(-0.27, 0.34, 0.9))), 0.0), 48.0);',
       '  float rim = pow(1.0 - n.z, 3.0);',
-      '  vec3 c = vC * (0.64 + 0.42 * dif) + spec * 0.06;',
-      '  c = mix(c * (1.0 - 0.2 * rim), c + rim * 0.06, uDark);',
+      '  vec3 amb = mix(vec3(0.62, 0.57, 0.56), vec3(0.74, 0.78, 0.84), n.y * 0.5 + 0.5);',
+      '  vec3 base = pow(vC.rgb, vec3(1.0 + 0.4 * (1.0 - ao)));',         // shade keeps its colour instead of going grey
+      '  vec3 c = base * (amb * ao + dif * 0.6 * mix(0.6, 1.0, ao)) + spec * 0.2 * ao;',
+      '  c = mix(c * (1.0 - 0.18 * rim), c + rim * 0.1 * ao, uDark);',
       '  gl_FragColor = vec4(mix(c, uBg, far), 1.0);',
       '}']);
     if (!pts || !mesh) return null;
     banner.insertBefore(c, cv);
 
-    var gbuf = null, gcount = 0, mbuf = gl.createBuffer(), ibuf = gl.createBuffer(), icount = 0;
+    var gbuf = null, gcount = 0, mbuf = gl.createBuffer();
     function attr(pr, name, size, stride, off) {
       var l = pr.a[name];
       if (l === undefined || l < 0) return;
@@ -837,42 +1014,75 @@
         gl.uniform3fv(pts.u['uBlast[0]'], shocks);
         gl.drawArrays(gl.POINTS, 0, Math.floor(gcount * Math.max(0.35, Math.min(1, w * h / 260000))));
       },
-      protein: function (verts, rings, seg, U) {
-        var k, j, n = (rings - 1) * seg * 6;
-        if (icount !== n) {
-          var idx = new Uint16Array(n), q = 0, a, b;
-          for (k = 0; k < rings - 1; k++) for (j = 0; j < seg; j++) {
-            a = k * seg + j; b = k * seg + (j + 1) % seg;
-            idx[q++] = a; idx[q++] = b; idx[q++] = a + seg; idx[q++] = b; idx[q++] = b + seg; idx[q++] = a + seg;
-          }
-          gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibuf); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
-          icount = n;
+      protein: function (m, verts, U, shade, f, full) {
+        if (!m.gl || m.gl.dark !== dark) {     // colours and the order of the triangles: once for each protein and theme
+          var s = skin(m, f), old = m.gl;
+          m.gl = { c: old ? old.c : gl.createBuffer(), i: old ? old.i : gl.createBuffer(), n: s.i.length, dark: dark };
+          gl.bindBuffer(gl.ARRAY_BUFFER, m.gl.c); gl.bufferData(gl.ARRAY_BUFFER, s.c, gl.STATIC_DRAW);
+          gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.gl.i); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, s.i, gl.STATIC_DRAW);
         }
         gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.BLEND);
         use(mesh);
+        var n = full ? m.gl.n : (m.N - 1) * SEG * 6;   // without what it holds until there is something to see
         gl.bindBuffer(gl.ARRAY_BUFFER, mbuf); gl.bufferData(gl.ARRAY_BUFFER, verts, gl.DYNAMIC_DRAW);
-        attr(mesh, 'aPos', 3, 36, 0); attr(mesh, 'aNor', 3, 36, 12); attr(mesh, 'aCol', 3, 36, 24);
+        attr(mesh, 'aPos', 3, 24, 0); attr(mesh, 'aNor', 3, 24, 12);
+        gl.bindBuffer(gl.ARRAY_BUFFER, m.gl.c); attr(mesh, 'aCol', 4, 16, 0);
         var bg = rgb(tone.bg), line = rgb(tone.line);
-        gl.uniform2f(mesh.u.uRes, w, h); gl.uniform1f(mesh.u.uZ, 1 / (U * 22)); gl.uniform1f(mesh.u.uDark, dark ? 1 : 0);
+        gl.uniform2f(mesh.u.uRes, w, h); gl.uniform1f(mesh.u.uZ, 1 / (m.rx * U)); gl.uniform1f(mesh.u.uDark, dark ? 1 : 0); gl.uniform1f(mesh.u.uAo, shade);
         gl.uniform3f(mesh.u.uBg, bg[0], bg[1], bg[2]); gl.uniform3f(mesh.u.uLine, line[0], line[1], line[2]);
-        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibuf);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.gl.i);
         gl.uniform1f(mesh.u.uEdge, 0); gl.uniform1f(mesh.u.uOut, 0);
-        gl.drawElements(gl.TRIANGLES, icount, gl.UNSIGNED_SHORT, 0);
+        gl.drawElements(gl.TRIANGLES, n, gl.UNSIGNED_SHORT, 0);
         gl.enable(gl.CULL_FACE); gl.cullFace(gl.FRONT);          // the outline: only the far side of the fattened tube shows
-        gl.uniform1f(mesh.u.uEdge, 1.1); gl.uniform1f(mesh.u.uOut, 1);
-        gl.drawElements(gl.TRIANGLES, icount, gl.UNSIGNED_SHORT, 0);
+        gl.uniform1f(mesh.u.uEdge, 0.9); gl.uniform1f(mesh.u.uOut, 1);
+        gl.drawElements(gl.TRIANGLES, n, gl.UNSIGNED_SHORT, 0);
         gl.disable(gl.CULL_FACE);
       }
     };
   }
 
   // The protein's surface for the renderer: a ring of points around every point
-  // of the chain, flat and wide where it is ribbon, round where it is thread.
-  var SEG = 12, tubeV = null, tubeF = null, tubeC = [], tubeS = [];
-  for (i = 0; i < SEG; i++) { tubeC.push(Math.cos(i * TAU / SEG)); tubeS.push(Math.sin(i * TAU / SEG)); }
-  function tube(N, X, Y, Z, AX, AY, AZ, U, SH) {
-    if (!tubeV || tubeV.length !== N * SEG * 9) { tubeV = new Float32Array(N * SEG * 9); tubeF = new Float32Array(N * 8); }
-    var F = tubeF, V = tubeV, rt = 0.15 * U, k, j, o, p, i0, i1, tx, ty, tz, wx, wy, wz, l, d, run = -1;
+  // of the chain, flat and wide where it is ribbon, round where it is thread, and
+  // after them the balls and sticks of what it holds. Colour and shade do not
+  // change as it moves, so they are made once and kept on the graphics card.
+  var SEG = 12, tubeC = [], tubeS = [], ROUND = [1, 0.8, 0.5], prof = [], BALL = [[-1, 0], [-0.71, 0.71], [0, 1], [0.71, 0.71], [1, 0]];
+  for (i = 0; i < SEG; i++) { tubeC.push(Math.cos((i + 0.5) * TAU / SEG)); tubeS.push(Math.sin((i + 0.5) * TAU / SEG)); }
+  ROUND.forEach(function (e) {                 // outlines across the chain: round for thread, plump for helices, squarer for strands
+    function pw(v, p) { return (v < 0 ? -1 : 1) * Math.pow(Math.abs(v), p); }
+    prof.push([tubeC.map(function (v) { return pw(v, e); }), tubeS.map(function (v) { return pw(v, e); }),
+               tubeC.map(function (v) { return pw(v, 2 - e); }), tubeS.map(function (v) { return pw(v, 2 - e); })]);
+  });
+  var LIG = { C: [150, 62, 54], N: [86, 110, 200], O: [214, 84, 70], F: [236, 140, 60], M: [128, 190, 96] };   // heme carbon, nitrogen, oxygen, iron, calcium
+  function skin(m, f) {                        // colour (3) and openness (1) of every point of the surface
+    var N = m.N, R = N + m.atoms.length * 5 + m.bonds.length, C = new Float32Array(R * SEG * 4), k, j, v = 0, o, cp, ci, cf, c0, c1, cols = tone.chain, nc = cols.length - 1, sh, c, idx, q = 0;
+    for (k = 0; k < N; k++) {
+      o = m.rings[k]; cp = o.t * nc; ci = Math.min(nc - 1, Math.floor(cp)); cf = cp - ci; c0 = cols[ci]; c1 = cols[ci + 1];
+      for (j = 0; j < SEG; j++) {
+        sh = o.k === 1 && tubeS[j] < -0.3 ? 0.74 : 1;                // the inside of a helix is darker
+        for (c = 0; c < 3; c++) C[v++] = (c0[c] + (c1[c] - c0[c]) * cf) / 255 * sh;
+        C[v++] = m.ao[k * SEG + j];
+      }
+    }
+    function plain(col, n) { for (var a = 0; a < n * SEG; a++) { C[v++] = col[0] / 255; C[v++] = col[1] / 255; C[v++] = col[2] / 255; C[v++] = 0.95; } }
+    function paint(el) { return f.glow ? (el === 'C' ? [70, 178, 96] : [120, 214, 130]) : LIG[el]; }
+    for (k = 0; k < m.atoms.length; k++) plain(paint(m.el[k]), 5);
+    for (k = 0; k < m.bonds.length; k += 2) { plain(paint(m.el[m.bonds[k]]), 1); plain(paint(m.el[m.bonds[k + 1]]), 1); }
+    idx = new Uint16Array(((N - 1) + m.atoms.length * 4 + m.bonds.length / 2) * SEG * 6);
+    function strip(a, n) {                     // joins n rings, one after the other from ring a
+      for (var r = a; r < a + n - 1; r++) for (var s = 0; s < SEG; s++) {
+        var x = r * SEG + s, y = r * SEG + (s + 1) % SEG;
+        idx[q++] = x; idx[q++] = y; idx[q++] = x + SEG; idx[q++] = y; idx[q++] = y + SEG; idx[q++] = x + SEG;
+      }
+    }
+    strip(0, N);
+    for (k = 0; k < m.atoms.length; k++) strip(N + k * 5, 5);
+    for (k = 0; k < m.bonds.length / 2; k++) strip(N + m.atoms.length * 5 + k * 2, 2);
+    return { c: C, i: idx };
+  }
+  function tube(m, U, hold, place) {
+    var N = m.N, X = m.X, Y = m.Y, Z = m.Z, AX = m.AX, AY = m.AY, AZ = m.AZ, na = m.atoms.length, nb = m.bonds.length;
+    if (!m.V) { m.V = new Float32Array((N + na * 5 + nb) * SEG * 6); m.F = new Float32Array(N * 8); }
+    var F = m.F, V = m.V, rt = 0.14 * U, k, j, o, p, i0, i1, tx, ty, tz, wx, wy, wz, l, d, run = -1;
     // For every point: the direction of the chain, the direction across the ribbon, its half-width, and whether it is thread.
     // Directions are x right, y up, z towards the viewer.
     for (k = 0; k < N; k++) {
@@ -901,7 +1111,6 @@
           wx = F[p + 3]; wy = F[p + 4]; wz = F[p + 5]; d = wx * tx + wy * ty + wz * tz; wx -= tx * d; wy -= ty * d; wz -= tz * d;
           var ux = F[o + 3], uy = F[o + 4], uz = F[o + 5];
           var del = Math.atan2((wy * uz - wz * uy) * tx + (wz * ux - wx * uz) * ty + (wx * uy - wy * ux) * tz, wx * ux + wy * uy + wz * uz);
-          if (del > Math.PI / 2) del -= Math.PI; else if (del < -Math.PI / 2) del += Math.PI;   // a ribbon looks the same turned half way round
           for (j = run; j <= k; j++) {
             p = j * 8;
             var be = del * (j - run + 1) / (k - run + 2), cb = Math.cos(be), sb = Math.sin(be);
@@ -912,22 +1121,38 @@
         run = -1;
       }
     }
-    var vi = 0, hx, hy, hz, hw, hh, cs, sn, nx, ny, nz, cols = tone.chain, nc = cols.length - 1, cp, ci, cf, c0, c1, sh, cr, cg, cb;
-    for (k = 0; k < N; k++) {
-      o = k * 8; tx = F[o]; ty = F[o + 1]; tz = F[o + 2]; wx = F[o + 3]; wy = F[o + 4]; wz = F[o + 5];
-      hw = F[o + 6]; hh = Math.min(hw, 0.19 * U);
-      hx = ty * wz - tz * wy; hy = tz * wx - tx * wz; hz = tx * wy - ty * wx;
-      l = Math.sqrt(hx * hx + hy * hy + hz * hz) || 1; hx /= l; hy /= l; hz /= l;
-      cp = chain[k].t * nc; ci = Math.min(nc - 1, Math.floor(cp)); cf = cp - ci; c0 = cols[ci]; c1 = cols[ci + 1]; sh = SH[k] / 255;
-      cr = (c0[0] + (c1[0] - c0[0]) * cf) * sh; cg = (c0[1] + (c1[1] - c0[1]) * cf) * sh; cb = (c0[2] + (c1[2] - c0[2]) * cf) * sh;
+    var vi = 0, hx, hy, hz, hw, hh, cs, sn, nx, ny, nz, pr, thick = 0.2 * U;
+    function ring(x, y, z, pf, c0) {           // one ring round (x, y, z); c0 leans its normals along the chain, for balls
+      var cx0 = pf[0], sx0 = pf[1], cn = pf[2], sn0 = pf[3];
       for (j = 0; j < SEG; j++) {
-        cs = tubeC[j]; sn = tubeS[j];
-        V[vi] = X[k] + wx * cs * hw + hx * sn * hh; V[vi + 1] = Y[k] - (wy * cs * hw + hy * sn * hh); V[vi + 2] = Z[k] * U + wz * cs * hw + hz * sn * hh;
-        nx = wx * cs * hh + hx * sn * hw; ny = wy * cs * hh + hy * sn * hw; nz = wz * cs * hh + hz * sn * hw;
+        cs = cx0[j]; sn = sx0[j];
+        V[vi] = x + wx * cs * hw + hx * sn * hh; V[vi + 1] = y - (wy * cs * hw + hy * sn * hh); V[vi + 2] = z + wz * cs * hw + hz * sn * hh;
+        cs = cn[j] * hh; sn = sn0[j] * hw;
+        nx = wx * cs + hx * sn + tx * c0; ny = wy * cs + hy * sn + ty * c0; nz = wz * cs + hz * sn + tz * c0;
         l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
         V[vi + 3] = nx / l; V[vi + 4] = ny / l; V[vi + 5] = nz / l;
-        V[vi + 6] = cr; V[vi + 7] = cg; V[vi + 8] = cb;
-        vi += 9;
+        vi += 6;
+      }
+    }
+    function across() { hx = ty * wz - tz * wy; hy = tz * wx - tx * wz; hz = tx * wy - ty * wx; l = Math.sqrt(hx * hx + hy * hy + hz * hz) || 1; hx /= l; hy /= l; hz /= l; }
+    for (k = 0; k < N; k++) {
+      o = k * 8; tx = F[o]; ty = F[o + 1]; tz = F[o + 2]; wx = F[o + 3]; wy = F[o + 4]; wz = F[o + 5];
+      hw = F[o + 6]; pr = F[o + 7] ? 0 : m.rings[k].k; hh = pr ? Math.min(hw, pr === 2 ? thick * 0.85 : thick) : hw;
+      across(); ring(X[k], Y[k], Z[k] * U, prof[pr], 0);
+    }
+    if (na) {
+      var at = m.atoms.map(place), rs = 0.15 * U * hold, rb, e;
+      for (k = 0; k < na; k++) {
+        e = m.el[k]; rb = e === 'F' ? 0.46 * U * hold : e === 'M' ? 0.5 * U * hold : rs * 1.25;
+        tx = 0; ty = 0; tz = 1; wx = 1; wy = 0; wz = 0; across();
+        for (var b = 0; b < 5; b++) { hw = hh = Math.max(1e-4, BALL[b][1] * rb); ring(at[k][0], at[k][1], at[k][2] + BALL[b][0] * rb, prof[0], BALL[b][0] * Math.max(1e-4, rb) * (BALL[b][1] ? 1 : 1e3)); }
+      }
+      for (k = 0; k < nb; k += 2) {
+        o = at[m.bonds[k]]; p = at[m.bonds[k + 1]];
+        tx = p[0] - o[0]; ty = o[1] - p[1]; tz = p[2] - o[2]; l = Math.sqrt(tx * tx + ty * ty + tz * tz) || 1; tx /= l; ty /= l; tz /= l;
+        if (Math.abs(tz) < 0.9) { wx = -ty; wy = tx; wz = 0; } else { wx = 0; wy = -tz; wz = ty; }
+        l = Math.sqrt(wx * wx + wy * wy + wz * wz) || 1; wx /= l; wy /= l; wz /= l; across();
+        hw = hh = Math.max(1e-4, rs); ring(o[0], o[1], o[2], prof[0], 0); ring(p[0], p[1], p[2], prof[0], 0);
       }
     }
     return V;
@@ -982,17 +1207,19 @@
     below = w < 620 || w - textR < 0.28 * w;
     cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
     if (G) G.resize();
+    settle();
     draw(t0 + performance.now() / 1000, 0);
   }
 
   G = glInit();
   palette();
+  buttons();
   size();
   if (window.ResizeObserver) new ResizeObserver(size).observe(banner);
   else window.addEventListener('resize', size);
   if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', size);   // the text is wider once its font arrives
   if (window.MutationObserver) {
-    new MutationObserver(function () { palette(); draw(t0 + performance.now() / 1000, 0); })
+    new MutationObserver(function () { palette(); settle(); draw(t0 + performance.now() / 1000, 0); })
       .observe(root, { attributes: true, attributeFilter: ['data-theme'] });
   }
   var swap = document.querySelector('.hero__swap');
@@ -1002,18 +1229,42 @@
       if (!dark && MODES[want] === 'galaxy') want = (want + 1) % MODES.length;
       mode = want;
       try { sessionStorage.setItem('fx', MODES[mode]); } catch (e) {}
-      dust.length = 0; novae.length = 0; rSpot = -1; fState = 1; fT = 0; fold = 0;
+      dust.length = 0; novae.length = 0; rSpot = -1; fState = 1; fT = 0; fold = 0; next = -1;
+      settle();
       draw(t0 + performance.now() / 1000, 0);
     });
   }
   if (reduce) return;
   window.addEventListener('pointermove', function (e) {
+    if (grab) drag(e);
     if (e.pointerType === 'touch') return;
     cx = e.clientX; cy = e.clientY;
   }, { passive: true });
   document.addEventListener('mouseleave', function () { cx = -1; });
+  // A drag over the protein turns it; on a touch screen sideways only, so the page still scrolls.
+  function drag(e) {
+    if (e.pointerId !== grab.id) return;
+    var dx = e.clientX - grab.x, dy = e.clientY - grab.y, now = performance.now();
+    grab.far += Math.abs(dx) + Math.abs(dy);
+    turnY += dx * 0.011; if (e.pointerType !== 'touch') turnX = Math.max(-1.1, Math.min(1.1, turnX + dy * 0.008));
+    velY = 0.6 * velY + 0.4 * dx * 0.011 / Math.max(0.004, (now - grab.t) / 1000);
+    grab.x = e.clientX; grab.y = e.clientY; grab.t = now;
+  }
+  function letGo(e) {
+    if (!grab || e.pointerId !== grab.id) return;
+    dragged = grab.far > 6; if (performance.now() - grab.t > 90) velY = 0;
+    velY = Math.max(-7, Math.min(7, velY)); grab = null; banner.removeAttribute('data-grab');
+  }
+  var dragged = false;                         // the click that ends a drag is not a click
+  banner.addEventListener('pointerdown', function (e) {
+    dragged = false;
+    if (MODES[mode] !== 'protein' || e.button || (e.target.closest && e.target.closest('a,button,.hero__id'))) return;
+    grab = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), far: 0 }; velY = 0; banner.setAttribute('data-grab', '');
+  });
+  banner.addEventListener('mousedown', function (e) { if (grab) e.preventDefault(); });   // no text is selected along the way
+  window.addEventListener('pointerup', letGo); window.addEventListener('pointercancel', letGo);
   banner.addEventListener('click', function (e) {        // each scene's second answer to the pointer
-    if (e.target.closest && e.target.closest('a,button')) return;
+    if (dragged || (e.target.closest && e.target.closest('a,button'))) return;
     var r = banner.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
     if (MODES[mode] === 'galaxy') nova(mx, my);
     else if (MODES[mode] === 'quantum') { var X0 = bedLeft(), X1 = (below ? 0.92 : 0.94) * w; drop(Math.max(0.04, Math.min(0.96, (mx - X0) / (X1 - X0))), my); }
