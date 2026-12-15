@@ -40,7 +40,7 @@
 
 - Shengji Jia, Chunming Zhang, **Haoran Lu** (2022). [Covariance function versus covariance matrix estimation in efficient semi-parametric regression for longitudinal data analysis](https://www.sciencedirect.com/science/article/abs/pii/S0047259X21001767). ***Journal of Multivariate Analysis***, 187, 104900.
 
-Patent Application
+Patents
 ========
 
 Ping Ma, Wenxuan Zhong, **Haoran Lu**, Yongkai Chen (2026). [Computer-Implemented Systems for Improved Selection of Subsets of Datasets](https://patents.google.com/patent/US20260340470A1/en). U.S. Patent Application Publication US 2026/0340470 A1, pending.
