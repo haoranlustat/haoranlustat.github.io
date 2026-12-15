@@ -63,7 +63,8 @@
         {% if m contains ".mp4" or m contains ".webm" %}
         <video src="{{ '/images/research/' | append: p.media | relative_url }}" autoplay muted loop playsinline></video>
         {% else %}
-        <img class="zoomable" src="{{ '/images/research/' | append: p.media | relative_url }}" alt="{{ p.title | escape }}" loading="lazy">
+        {% assign shown = p.thumb | default: p.media %}
+        <img class="zoomable" src="{{ '/images/research/' | append: shown | relative_url }}"{% if p.thumb %} data-full="{{ '/images/research/' | append: p.media | relative_url }}"{% endif %} alt="{{ p.title | escape }}" loading="lazy">
         {% endif %}
       </div>
       <div class="card__body">

@@ -9,8 +9,24 @@
   var box = document.getElementById('lightbox');
   if (box) {
     var big = box.querySelector('img');
+    // A card may show a small copy of its figure (data-full names the original).
+    // The original is fetched when the mouse reaches the card, so that a click
+    // can open it at once; if it is not there yet, the small copy stands in until it is.
+    // A finger landing on a card while scrolling fetches nothing.
     document.querySelectorAll('img.zoomable').forEach(function (img) {
-      img.addEventListener('click', function () { big.src = img.src; box.hidden = false; });
+      var full = img.getAttribute('data-full'), pre = null;
+      function preload() { if (full && !pre) { pre = new Image(); pre.src = full; } }
+      img.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') preload(); });
+      img.addEventListener('click', function () {
+        preload();
+        var small = img.currentSrc || img.src;
+        var ready = pre && pre.complete && pre.naturalWidth > 0;
+        big.src = ready ? full : small;
+        box.hidden = false;
+        if (pre && !ready) pre.addEventListener('load', function () {
+          if (!box.hidden && big.src === small) big.src = full;
+        }, { once: true });
+      });
     });
     box.addEventListener('click', function () { box.hidden = true; });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') box.hidden = true; });
