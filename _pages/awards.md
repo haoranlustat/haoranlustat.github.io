@@ -1,24 +1,7 @@
 ---
-layout: subpage
-title: "Awards"
+# The awards now live on the homepage (from _data/awards.yml). This old address
+# forwards there, so existing links and search results keep working.
 permalink: /awards/
-redirect_from:
-  # - /resume
+redirect_to: "/#awards"
+sitemap: false
 ---
-
-{% include base_path %}
-
-Funds and Awards
------
-- Paper Award Honorable Mention, STAI-X Conference, Boston, 2026
-- Excellent Poster  Presentation Award, AI in Medical and Health Care Systems Workshop, Atlanta, GA, 2026
-- Graduate School Travel Grant, University of Georgia, 2025
-- Joint ATD/AMPS Workshop Travel Support, National Science Foundation, 2024
-- Graduate School Travel Grant, University of Georgia, 2024
-- Graduate School Summer Research Grant, University of Georgia, 2024
-- Finalist, ASA Student Paper Award, Nonparametric Statistics Section, American Statistical Association, 2024
-- Honorable Mention, Student Employee of the Year, Big Data Analytics Lab, University of Georgia, 2023
-- ICSA Travel Fund, International Chinese Statistical Association, 2023
-- First Place, Poster Presentation Award, Georgia Statistics Day, Emory University, 2021
-- UGA Graduate School Research Assistant Fellowship, University of Georgia, 2021
-- Academic Excellence Award, University of Wisconsin-Madison, 2019
