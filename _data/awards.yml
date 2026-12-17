@@ -1,4 +1,6 @@
 # Homepage awards. Newest first.
+# more: true folds an item away on the homepage until the reader clicks "Show all"
+#       (it keeps its place in the list). The /preprint/ page always shows every item.
 - year: "2026"
   text: 'Postdoctoral Researcher, <a href="https://kempnerinstitute.harvard.edu/news/kempner-institute-announces-newest-accelerator-award-recipients-2/">Kempner Institute Accelerator Award</a>, Harvard University'
 - year: "2026"
@@ -11,21 +13,30 @@
   text: "Excellent Poster Presentation Award, AI in Medical and Health Care Systems Workshop, Atlanta, GA"
 - year: "2025"
   text: "Graduate School Travel Grant, University of Georgia"
+  more: true
 - year: "2024"
   text: "Joint ATD/AMPS Workshop Travel Support, National Science Foundation"
+  more: true
 - year: "2024"
   text: "Graduate School Travel Grant, University of Georgia"
+  more: true
 - year: "2024"
   text: "Graduate School Summer Research Grant, University of Georgia"
+  more: true
 - year: "2024"
   text: "Finalist, ASA Student Paper Award, Nonparametric Statistics Section, American Statistical Association"
 - year: "2023"
   text: "Honorable Mention, Student Employee of the Year, Big Data Analytics Lab, University of Georgia"
+  more: true
 - year: "2023"
   text: "ICSA Travel Fund, International Chinese Statistical Association"
+  more: true
 - year: "2021"
   text: "First Place, Poster Presentation Award, Georgia Statistics Day, Emory University"
+  more: true
 - year: "2021"
   text: "UGA Graduate School Research Assistant Fellowship, University of Georgia"
+  more: true
 - year: "2019"
   text: "Academic Excellence Award, University of Wisconsin-Madison"
+  more: true

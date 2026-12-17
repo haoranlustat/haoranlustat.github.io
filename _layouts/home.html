@@ -82,11 +82,13 @@
 
   <section id="awards" class="section">
     <h2>Awards</h2>
-    <ul class="awards">
+    {% assign folded = 0 %}{% for a in site.data.awards %}{% if a.more %}{% assign folded = folded | plus: 1 %}{% endif %}{% endfor %}
+    <ul class="awards" id="award-list">
       {% for a in site.data.awards %}
-      <li><span class="news__date">{{ a.year }}</span><span>{{ a.text }}</span></li>
+      <li{% if a.more %} class="is-more"{% endif %}><span class="news__date">{{ a.year }}</span><span>{{ a.text }}</span></li>
       {% endfor %}
     </ul>
+    {% if folded > 0 %}<p class="more"><button type="button" class="awards__toggle" aria-controls="award-list" aria-expanded="false" data-all="Show all ({{ site.data.awards | size }})" data-few="Show fewer" hidden>Show all ({{ site.data.awards | size }})</button></p>{% endif %}
   </section>
 
   <footer class="foot">© {{ site.time | date: "%Y" }} {{ site.author.name }}<a class="readme" href="{{ '/preprint/' | relative_url }}">read me</a></footer>

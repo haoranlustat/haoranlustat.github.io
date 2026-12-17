@@ -66,6 +66,10 @@ button{font-family:inherit}
 .news,.awards{list-style:none;margin:0;padding:0}
 .news li,.awards li{display:flex;align-items:baseline;gap:24px;padding:8px 0}
 .awards li{padding:5px 0}
+/* Awards marked `more` fold away until "Show all"; home.js adds .is-folded, so without it every item shows. */
+.awards.is-folded li.is-more{display:none}
+.awards__toggle{background:none;border:0;padding:0;font:inherit;color:var(--accent);cursor:pointer}
+.awards__toggle:hover{text-decoration:underline;text-underline-offset:.18em}
 @media(min-width:561px){.news__text{text-wrap:pretty}}   /* on phones it breaks long bold titles early */
 .news__date{color:var(--muted);flex:none;width:4.4rem;font-size:.875rem;font-variant-numeric:tabular-nums}
 .card{display:flex;gap:28px;align-items:flex-start;padding:22px 0;border-bottom:1px solid var(--border);border-bottom-color:color-mix(in srgb,var(--border) 55%,var(--bg))}

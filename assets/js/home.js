@@ -31,6 +31,18 @@
     box.addEventListener('click', function () { box.hidden = true; });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') box.hidden = true; });
   }
+  // Awards: fold the items marked `more` behind a "Show all" button.
+  var fold = document.querySelector('.awards__toggle');
+  var list = document.getElementById('award-list');
+  if (fold && list) {
+    list.classList.add('is-folded');
+    fold.hidden = false;
+    fold.addEventListener('click', function () {
+      var open = list.classList.toggle('is-folded') === false;
+      fold.setAttribute('aria-expanded', open ? 'true' : 'false');
+      fold.textContent = open ? fold.getAttribute('data-few') : fold.getAttribute('data-all');
+    });
+  }
 })();
 
 
