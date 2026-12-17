@@ -3,6 +3,8 @@
 - date: "2026.11"
   text: 'Our project <b>Empowering generative AI models from snapshots to dynamics</b> received a Fall 2026 Kempner Institute Accelerator Award. <a href="https://kempnerinstitute.harvard.edu/news/kempner-institute-announces-newest-accelerator-award-recipients-2/">[News]</a>'
 - date: "2026.12"
+  text: 'Our paper <b>Recursive Self-Deterioration: When Coupled Learning Mechanisms Undermine Self-Improvement</b> is accepted to ICLR 2027. <a href="https://openreview.net/forum?id=j8GSV186VS">[Paper]</a>'
+- date: "2026.12"
   text: 'Selected for Google''s <b>Antigravity for Science</b> program. <a href="https://antigravity.google/use-cases/science">[News]</a>'
 - date: "2026.12"
   text: 'Our paper <b>Beyond Reconstruction Loss: Cross-Window Consensus Selection for Neural SERS Analyte-Spectrum Recovery</b> is accepted to <i>Analytical Chemistry</i>.'
