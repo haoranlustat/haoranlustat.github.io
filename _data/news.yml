@@ -1,7 +1,7 @@
 # Homepage news. Newest first, except an item deliberately pinned to the top. `text` supports inline HTML (links, <b>).
 # Style: "Our paper <b>Title</b> is accepted to / is published in <i>Journal</i>." then links in the order [Paper] [arXiv] [Code] [News].
 - date: "2026.11"
-  text: 'Our project <b>Empowering generative AI models from snapshots to dynamics</b> received a Fall 2026 Kempner Institute Accelerator Award. <a href="https://kempnerinstitute.harvard.edu/news/kempner-institute-announces-newest-accelerator-award-recipients-2/">[News]</a>'
+  text: 'Our project <b>Empowering generative AI models from snapshots to dynamics</b> received the Kempner Institute Accelerator Award. <a href="https://kempnerinstitute.harvard.edu/news/kempner-institute-announces-newest-accelerator-award-recipients-2/">[News]</a>'
 - date: "2026.12"
   text: 'Our paper <b>Recursive Self-Deterioration: When Coupled Learning Mechanisms Undermine Self-Improvement</b> is accepted to ICLR 2027. <a href="https://openreview.net/forum?id=j8GSV186VS">[Paper]</a>'
 - date: "2026.12"
