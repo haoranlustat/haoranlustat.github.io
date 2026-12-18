@@ -138,7 +138,7 @@
     mode = !dark && MODES[want] === 'galaxy' ? 0 : want;   // the galaxy keeps to the dark page
   }
 
-  // Faint specks across the whole banner (stars, or just depth); the first few can carry rays.
+  // The galaxy's faint stars across the whole banner; the first few can carry rays. The protein stands on a clean page.
   var rnd = rng(20261202), gauss = gaussOf(rnd), NS = 190, sky = [], i, q;
   for (i = 0; i < NS; i++) {
     sky.push({ x: rnd(), y: rnd(), s: 0.9 + rnd() * rnd() * 1.8, a: 0.35 + 0.6 * rnd(), f: 0.25 + 0.7 * rnd(),
@@ -742,9 +742,6 @@
     if (reduce) fold = 1;
     var f = FOLDS[pick], m = model(f), N = m.N, segs = m.segs, all = smooth(fold * 1.15 - 0.1);
     var U = Math.min(st.rx / (m.rx * 1.06), st.ry / (m.ry * 1.06), 0.05 * h * 1.02);
-    if (dark) ctx.globalCompositeOperation = 'lighter';
-    specks(T, false, 0.5);
-    ctx.globalCompositeOperation = 'source-over';
 
     // The view: turning slowly about the upright axis, seen from a little above; a drag turns it further and lets it coast.
     if (!grab) { velY *= Math.exp(-dt * 1.6); turnY += velY * dt; turnX *= Math.exp(-dt * 0.7); }
