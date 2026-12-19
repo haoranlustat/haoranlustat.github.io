@@ -1,8 +1,16 @@
 (function () {
   var root = document.documentElement;
-  // Light by default. The button switches to dark for the current visit only.
+  // Light by default. The button switches to dark for the current visit only. The light goes down, or comes up, within a
+  // second: home.css moves the colours while data-fading is set, and the scene in the banner goes with them.
+  var gradual = !!(window.CSS && CSS.registerProperty) && !window.matchMedia('(prefers-reduced-motion: reduce)').matches, half = 0, done = 0;
   var tb = document.getElementById("theme"); if (tb) tb.addEventListener('click', function () {
-    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    var was = root.getAttribute('data-theme'), next = was === 'dark' ? 'light' : 'dark';
+    if (gradual) {
+      root.setAttribute('data-fading', '');
+      if (!root.style.colorScheme) root.style.colorScheme = was;       // scroll bars know only light and dark: they change half-way
+      clearTimeout(half); half = setTimeout(function () { root.style.colorScheme = ''; }, 500);
+      clearTimeout(done); done = setTimeout(function () { root.removeAttribute('data-fading'); }, 1200);
+    }
     root.setAttribute('data-theme', next);
     try { sessionStorage.setItem('theme', next); } catch (e) {}
   });
@@ -75,7 +83,8 @@
   var TAU = Math.PI * 2;
   var MODES = ['protein', 'galaxy', 'quantum', 'diffusion', 'attention', 'landscape'], want = 0, mode = 0;   // want: the scene chosen; mode: the one shown
   try { want = mode = Math.max(0, MODES.indexOf(sessionStorage.getItem('fx'))); } catch (e) {}
-  var w = 0, h = 0, dpr = 1, dark = false;
+  var w = 0, h = 0, dpr = 1;
+  var shade = 0, dark = false, fading = false;                     // how dark the page is, 0 to 1; whether it is more dark than light; whether it is on its way from one to the other
   var cx = -1, cy = -1, px = 0, py = 0, lx = 0, ly = 0, pa = 0, aim = 0, placed = false;
   var lean = 0, tip = 0;                       // how far the object is turned and tipped by the pointer, -1 to 1
   var raf = 0, last = 0, was = 0, visible = true, t0 = Math.random() * 600;
@@ -95,16 +104,47 @@
   function ready(k) { return MODES[k] === 'galaxy' ? dark : k < 3 || !!G && !off[k]; }   // the galaxy keeps to the dark page; the last three need the graphics card
   function leave() { off[mode] = true; mode = want = 0; size(); }   // a scene the card cannot draw is left out
 
-  // Colours. cols: 0 blue, 1 pale, 2 gold, 3 rose, 4 teal. chain: the protein from one end to the other,
-  // the muted spectrum structure papers use.
+  // Colours, for the light page and for the dark one. cols: 0 blue, 1 pale, 2 gold, 3 rose, 4 teal. chain: the protein
+  // from one end to the other, the muted spectrum structure papers use.
+  var DAY = {
+    cols: ['34,96,160', '92,112,150', '196,122,40', '204,70,122', '22,140,150'], bg: '255,255,255', sa: 0.8, met: 0.45,
+    chain: [[52, 84, 150], [38, 124, 160], [52, 158, 150], [122, 182, 128], [214, 196, 104], [236, 158, 84], [218, 104, 90], [168, 72, 112]],
+    ink: '26,44,82', core: '200,128,56', blue: '34,84,164', pink: '184,66,110',      // the galaxy's main colour, its old, warm middle, young stars in the arms, and gas lit by the stars being born in it
+    fp: '70,214,110',                                                                // the light of green fluorescent protein
+    line: '34,38,52',                                                                // the protein's outline
+    laser: '206,54,46', trace: '34,38,52', atom: '96,104,120', rod: ['170,178,191', '246,248,251', '124,133,147'], slab: ['222,226,233', '190,196,206'],      // the Raman scene: the laser, the measured line, the middle atoms, the silver rods and their slide
+    pale: [176, 186, 204],                                                           // the threads of the diffusion model while they are still noise
+    high: [0.885, 0.895, 0.92], low: [0.47, 0.52, 0.63]                              // the landscape in the light and in the shade
+  }, NIGHT = {
+    cols: ['130,190,255', '236,240,255', '255,206,140', '255,120,180', '110,226,226'], bg: '18,19,22', sa: 0.95, met: 0.75,
+    chain: [[104, 140, 226], [78, 176, 214], [92, 206, 190], [160, 218, 150], [240, 222, 130], [250, 180, 110], [240, 128, 116], [206, 110, 160]],
+    ink: '208,220,244', core: '255,234,204', blue: '136,178,255', pink: '255,138,172', fp: '96,255,140', line: '8,9,12',
+    laser: '255,104,88', trace: '236,240,255', atom: '150,158,174', rod: ['125,134,148', '223,228,236', '74,80,92'], slab: ['70,75,86', '40,43,50'],
+    pale: [104, 116, 142], high: [0.5, 0.53, 0.62], low: [0.07, 0.078, 0.105]
+  };
   var tone, glow = [], tex = null;
-  function palette() {
-    dark = root.getAttribute('data-theme') === 'dark';
-    tone = dark
-      ? { cols: ['130,190,255', '236,240,255', '255,206,140', '255,120,180', '110,226,226'], bg: '18,19,22', neb: 1, ga: 1, sa: 0.95, dust: 0.9, met: 0.75,
-          chain: [[104, 140, 226], [78, 176, 214], [92, 206, 190], [160, 218, 150], [240, 222, 130], [250, 180, 110], [240, 128, 116], [206, 110, 160]] }
-      : { cols: ['34,96,160', '92,112,150', '196,122,40', '204,70,122', '22,140,150'], bg: '255,255,255', neb: 1, ga: 0.72, sa: 0.8, dust: 0.8, met: 0.45,
-          chain: [[52, 84, 150], [38, 124, 160], [52, 158, 150], [122, 182, 128], [214, 196, 104], [236, 158, 84], [218, 104, 90], [168, 72, 112]] };
+  function tween(day, night) { return day + (night - day) * shade; }
+  function blend(a, b, k) {                    // the same for two numbers, two colours or two lists of them
+    if (typeof a === 'number') return k === 1 ? b : a + (b - a) * k;
+    if (typeof a === 'string') return blend(a.split(',').map(Number), b.split(',').map(Number), k).map(Math.round).join(',');
+    return a.map(function (v, n) { return blend(v, b[n], k); });
+  }
+  function shining(paint) {                    // light lies over the light page and adds itself to the dark one; paint(k): k times as strong
+    if (shade < 1) paint(1 - shade);
+    if (shade > 0) { ctx.globalCompositeOperation = 'lighter'; paint(shade); ctx.globalCompositeOperation = 'source-over'; }
+  }
+  function tint(now) {                         // takes up the light of the page as it is at this moment; now: as it is going to be
+    var css = getComputedStyle(root), end = root.getAttribute('data-theme') === 'dark' ? 1 : 0, v = now ? end : parseFloat(css.getPropertyValue('--shade')), k;
+    shade = v >= 0 ? v : end; fading = shade !== end; dark = shade > 0.5;
+    mode = ready(want) ? want : 0;
+    palette(MODES[mode] === 'galaxy' ? 1 : shade);
+    tone.text = css.getPropertyValue('--ink').trim() || '#1d110a';
+    k = fading && MODES[want] === 'galaxy' ? smooth(Math.abs(2 * shade - 1)) : 1;          // the galaxy fades away as the day breaks, and the protein comes in its place
+    cv.style.opacity = k < 1 ? k : ''; if (G) G.canvas.style.opacity = cv.style.opacity;
+  }
+  function palette(k) {
+    if (palette.k === k) return;
+    palette.k = k; tone = {}; for (var n in DAY) tone[n] = blend(DAY[n], NIGHT[n], k);
     function sprite(c) {                       // a soft round dot of one colour: halos, electrons, the galaxy's core
       var g = document.createElement('canvas'); g.width = g.height = 48;
       var x = g.getContext('2d'), gr = x.createRadialGradient(24, 24, 0, 24, 24, 24);
@@ -114,16 +154,8 @@
       return g;
     }
     glow = tone.cols.map(sprite);
-    tone.ink = dark ? '208,220,244' : '26,44,82';          // the galaxy's main colour: silver-blue on dark, navy ink on white
-    tone.gInk = sprite(tone.ink);
-    tone.core = dark ? '255,234,204' : '200,128,56';        // its old, warm middle
-    tone.blue = dark ? '136,178,255' : '34,84,164';        // young stars in the arms
-    tone.pink = dark ? '255,138,172' : '184,66,110';       // gas lit by the stars being born in it
-    tone.gCore = sprite(tone.core);
-    tone.gFp = sprite(dark ? '96,255,140' : '70,214,110');   // the light of green fluorescent protein
-    tone.line = dark ? '8,9,12' : '34,38,52';              // the protein's outline
-    // The Raman scene: the laser, three analytes, silver rods, and shaded balls for the atoms.
-    tone.laser = dark ? '255,104,88' : '206,54,46';
+    tone.gInk = sprite(tone.ink); tone.gCore = sprite(tone.core); tone.gFp = sprite(tone.fp);
+    // The Raman scene: three analytes, silver rods, and shaded balls for the atoms.
     tone.an = [tone.cols[0], tone.cols[2], tone.cols[4]];
     function ball(c) {
       var g = document.createElement('canvas'); g.width = g.height = 40;
@@ -134,19 +166,17 @@
       x.lineWidth = 2.6; x.strokeStyle = 'rgb(' + tone.line + ')'; x.stroke();
       return g;
     }
-    function rod(c0, c1, c2) {                 // a rod with a round top, lit from the left
+    function rod(c) {                         // a rod with a round top, lit from the left
       var g = document.createElement('canvas'); g.width = 28; g.height = 128;
       var x = g.getContext('2d'), gr = x.createLinearGradient(3, 0, 25, 0);
-      gr.addColorStop(0, c0); gr.addColorStop(0.3, c1); gr.addColorStop(1, c2);
+      gr.addColorStop(0, 'rgb(' + c[0] + ')'); gr.addColorStop(0.3, 'rgb(' + c[1] + ')'); gr.addColorStop(1, 'rgb(' + c[2] + ')');
       x.beginPath(); x.moveTo(3, 128); x.lineTo(3, 14); x.arc(14, 14, 11, Math.PI, 0); x.lineTo(25, 128);
       x.fillStyle = gr; x.fill(); x.lineWidth = 2.2; x.strokeStyle = 'rgb(' + tone.line + ')'; x.stroke();
       return g;
     }
     tone.balls = tone.an.map(ball);
-    tone.ballC = ball(dark ? '150,158,174' : '96,104,120');
-    tone.rod = dark ? rod('#7d8694', '#dfe4ec', '#4a505c') : rod('#aab2bf', '#f6f8fb', '#7c8593');
-    tex = null;
-    mode = ready(want) ? want : 0;
+    tone.ballC = ball(tone.atom);
+    tone.gRod = rod(tone.rod);
   }
 
   // The galaxy's faint stars across the whole banner; the first few can carry rays. The protein stands on a clean page.
@@ -450,14 +480,14 @@
       for (n = 0; n < RN; n++) ctx.lineTo(sx(n), sy(rBack[n] * back + rSpec[sp][n] * rConc[sp]));
       for (n = RN - 1; n >= 0; n--) ctx.lineTo(sx(n), sy(rBack[n] * back));
       ctx.closePath();
-      ctx.globalAlpha = dark ? 0.34 : 0.3; ctx.fill();
+      ctx.globalAlpha = tween(0.3, 0.34); ctx.fill();
       ctx.globalAlpha = 0.9; ctx.lineWidth = 1;
       ctx.beginPath(); for (n = 0; n < RN; n++) { y = sy(rBack[n] * back + rSpec[sp][n] * rConc[sp]); if (n) ctx.lineTo(sx(n), y); else ctx.moveTo(sx(n), y); }
       ctx.stroke();
     }
     k = Math.floor(T * 14);
     if (k !== rTick && !reduce) { rTick = k; for (n = 0; n < RN; n++) rNoise[n] = rGauss(); }      // a fresh reading
-    ctx.strokeStyle = 'rgb(' + (dark ? tone.cols[1] : tone.line) + ')'; ctx.lineWidth = 1.1; ctx.globalAlpha = dark ? 0.85 : 0.8;
+    ctx.strokeStyle = 'rgb(' + tone.trace + ')'; ctx.lineWidth = 1.1; ctx.globalAlpha = tween(0.8, 0.85);
     ctx.beginPath();
     for (n = 0; n < RN; n++) {
       v = rBack[n] * back + rSpec[0][n] * rConc[0] + rSpec[1][n] * rConc[1] + rSpec[2][n] * rConc[2];
@@ -473,36 +503,36 @@
 
     // The scattered light gathered up towards the spectrum.
     var gr = ctx.createLinearGradient(0, yf, 0, PYB + 14);
-    gr.addColorStop(0, 'rgba(' + tone.cols[1] + ',' + (dark ? 0.26 : 0.2) * tot + ')'); gr.addColorStop(1, 'rgba(' + tone.cols[1] + ',0)');
+    gr.addColorStop(0, 'rgba(' + tone.cols[1] + ',' + tween(0.2, 0.26) * tot + ')'); gr.addColorStop(1, 'rgba(' + tone.cols[1] + ',0)');
     ctx.fillStyle = gr; ctx.globalAlpha = 1;
     ctx.beginPath(); ctx.moveTo(rSpot - 2, yf); ctx.lineTo(rSpot - 0.14 * h, PYB + 14); ctx.lineTo(rSpot + 0.14 * h, PYB + 14); ctx.lineTo(rSpot + 2, yf); ctx.closePath(); ctx.fill();
 
     // The bed of rods on its slide.
     var slab = ctx.createLinearGradient(0, yb, 0, yb + 0.045 * h);
-    slab.addColorStop(0, dark ? 'rgb(70,75,86)' : 'rgb(222,226,233)'); slab.addColorStop(1, dark ? 'rgb(40,43,50)' : 'rgb(190,196,206)');
+    slab.addColorStop(0, 'rgb(' + tone.slab[0] + ')'); slab.addColorStop(1, 'rgb(' + tone.slab[1] + ')');
     ctx.globalAlpha = 1; ctx.fillStyle = slab; ctx.strokeStyle = line; ctx.lineWidth = 0.8;
     ctx.beginPath(); ctx.rect(X0 - 8, yb - 1, XW + 20, 0.045 * h); ctx.fill(); ctx.globalAlpha = 0.6; ctx.stroke();
     for (k = 0; k < rods.length; k++) {
       var rd = rods[k], rw = RL * 0.23, rl = RL * rd.len;
       ctx.save();
       ctx.translate(X0 + rd.u * XW, yb); ctx.rotate(rd.tilt);
-      ctx.globalAlpha = 1; ctx.drawImage(tone.rod, -rw / 2, -rl, rw, rl);
+      ctx.globalAlpha = 1; ctx.drawImage(tone.gRod, -rw / 2, -rl, rw, rl);
       ctx.restore();
     }
 
     // The beam, coming down steeply from the left out of nothing, and the hot spot where it meets the rods.
     var ex = rSpot - 0.17 * h, ey = yf - 0.2 * h, bx = rSpot - ex, by = yf - ey, bl = Math.sqrt(bx * bx + by * by), nx = -by / bl, ny = bx / bl;
     var beam = ctx.createLinearGradient(ex, ey, rSpot, yf);
-    beam.addColorStop(0, 'rgba(' + tone.laser + ',0)'); beam.addColorStop(0.5, 'rgba(' + tone.laser + ',' + (dark ? 0.5 : 0.42) + ')'); beam.addColorStop(1, 'rgba(' + tone.laser + ',' + (dark ? 0.95 : 0.85) + ')');
-    if (dark) ctx.globalCompositeOperation = 'lighter';
-    ctx.fillStyle = beam; ctx.globalAlpha = 0.3;
-    ctx.beginPath(); ctx.moveTo(ex + nx * 5, ey + ny * 5); ctx.lineTo(rSpot + nx * 2.5, yf + ny * 2.5); ctx.lineTo(rSpot - nx * 2.5, yf - ny * 2.5); ctx.lineTo(ex - nx * 5, ey - ny * 5); ctx.closePath(); ctx.fill();
-    ctx.globalAlpha = 1;
-    ctx.beginPath(); ctx.moveTo(ex + nx * 2.2, ey + ny * 2.2); ctx.lineTo(rSpot + nx * 0.7, yf + ny * 0.7); ctx.lineTo(rSpot - nx * 0.7, yf - ny * 0.7); ctx.lineTo(ex - nx * 2.2, ey - ny * 2.2); ctx.closePath(); ctx.fill();
+    beam.addColorStop(0, 'rgba(' + tone.laser + ',0)'); beam.addColorStop(0.5, 'rgba(' + tone.laser + ',' + tween(0.42, 0.5) + ')'); beam.addColorStop(1, 'rgba(' + tone.laser + ',' + tween(0.85, 0.95) + ')');
     v = 0.035 * h * (1 + 0.08 * Math.sin(T * 9));
-    ctx.globalAlpha = 0.5 + 0.4 * tot; ctx.drawImage(glow[2], rSpot - v * 3.4, yf - v * 3.4, v * 6.8, v * 6.8);
-    ctx.globalAlpha = 0.95; ctx.drawImage(glow[1], rSpot - v * 1.3, yf - v * 1.3, v * 2.6, v * 2.6);
-    ctx.globalCompositeOperation = 'source-over';
+    shining(function (k) {
+      ctx.fillStyle = beam; ctx.globalAlpha = 0.3 * k;
+      ctx.beginPath(); ctx.moveTo(ex + nx * 5, ey + ny * 5); ctx.lineTo(rSpot + nx * 2.5, yf + ny * 2.5); ctx.lineTo(rSpot - nx * 2.5, yf - ny * 2.5); ctx.lineTo(ex - nx * 5, ey - ny * 5); ctx.closePath(); ctx.fill();
+      ctx.globalAlpha = k;
+      ctx.beginPath(); ctx.moveTo(ex + nx * 2.2, ey + ny * 2.2); ctx.lineTo(rSpot + nx * 0.7, yf + ny * 0.7); ctx.lineTo(rSpot - nx * 0.7, yf - ny * 0.7); ctx.lineTo(ex - nx * 2.2, ey - ny * 2.2); ctx.closePath(); ctx.fill();
+      ctx.globalAlpha = (0.5 + 0.4 * tot) * k; ctx.drawImage(glow[2], rSpot - v * 3.4, yf - v * 3.4, v * 6.8, v * 6.8);
+      ctx.globalAlpha = 0.95 * k; ctx.drawImage(glow[1], rSpot - v * 1.3, yf - v * 1.3, v * 2.6, v * 2.6);
+    });
 
     // The molecules: sticks, then atoms. Under the beam their bonds stretch and they glow.
     for (k = 0; k < mols.length; k++) {
@@ -814,10 +844,8 @@
     if (G) G.protein(m, tube(m, U, hold, place), U, all, f, hold > 0.04);
     else ribbons2d(m);
     if (f.glow && hold > 0) {                  // the light given off by the part that glows
-      q = place(m.mid); g = (dark ? 9 : 8) * U;
-      ctx.globalAlpha = hold * (dark ? 0.55 : 0.5) * (0.85 + 0.15 * Math.sin(T * 1.6));
-      if (dark) ctx.globalCompositeOperation = 'lighter';
-      ctx.drawImage(tone.gFp, q[0] - g, q[1] - g, 2 * g, 2 * g);
+      q = place(m.mid); g = tween(8, 9) * U;
+      shining(function (k) { ctx.globalAlpha = hold * tween(0.5, 0.55) * (0.85 + 0.15 * Math.sin(T * 1.6)) * k; ctx.drawImage(tone.gFp, q[0] - g, q[1] - g, 2 * g, 2 * g); });
     }
   }
   function ribbons2d(m) {                      // without WebGL: the pieces between neighbouring rings, drawn back to front
@@ -831,8 +859,7 @@
       var cpos = (m.rings[k].t + m.rings[j].t) / 2 * nc, ci = Math.min(nc - 1, Math.floor(cpos)), cf = cpos - ci, c0 = cols[ci], c1 = cols[ci + 1];
       var face = (X[j] - X[k]) * AY[k] - (Y[j] - Y[k]) * AX[k], lum = (hw < 1 ? 0.95 : m.rings[k].k === 1 && face > 0 ? 0.68 : 0.98) * (0.55 + 0.45 * m.ao[k * SEG + 3]);
       var rr = (c0[0] + (c1[0] - c0[0]) * cf) * lum, gg = (c0[1] + (c1[1] - c0[1]) * cf) * lum, bb = (c0[2] + (c1[2] - c0[2]) * cf) * lum;
-      if (dark) { var dim = 0.62 + 0.38 * depth; rr *= dim; gg *= dim; bb *= dim; }
-      else { var wash = (1 - depth) * 0.3; rr += (255 - rr) * wash; gg += (255 - gg) * wash; bb += (255 - bb) * wash; }
+      var dim = tween(1, 0.62 + 0.38 * depth), wash = tween((1 - depth) * 0.3, 0); rr *= dim; gg *= dim; bb *= dim; rr += (255 - rr) * wash; gg += (255 - gg) * wash; bb += (255 - bb) * wash;
       var col = 'rgb(' + (rr | 0) + ',' + (gg | 0) + ',' + (bb | 0) + ')';
       ctx.lineCap = 'butt'; ctx.globalAlpha = 0.9; ctx.strokeStyle = bg;
       if (hw < 1) {                            // thread
@@ -970,12 +997,12 @@
     // crowded. Drawn a second time a little fatter and inside out (uEdge), it
     // leaves a fine outline round every piece, in a deep tone of its own colour.
     var mesh = program([
-      'attribute vec3 aPos, aNor; attribute vec4 aCol;',      // position in px with depth towards the viewer, normal, colour and openness
-      'uniform vec2 uRes; uniform float uZ, uEdge;',
+      'attribute vec3 aPos, aNor, aDay; attribute vec4 aNight;',      // position in px with depth towards the viewer, normal, colour on the light and on the dark page, and openness
+      'uniform vec2 uRes; uniform float uZ, uEdge; uniform mediump float uDark;',
       'varying vec3 vN; varying vec4 vC; varying float vD;',
       'void main() {',
       '  vec3 p = aPos + vec3(aNor.x, -aNor.y, aNor.z) * uEdge;',
-      '  vN = aNor; vC = aCol; vD = p.z * uZ;',
+      '  vN = aNor; vC = vec4(mix(aDay, aNight.rgb, uDark), aNight.a); vD = p.z * uZ;',
       '  gl_Position = vec4(p.x / uRes.x * 2.0 - 1.0, 1.0 - p.y / uRes.y * 2.0, clamp(-vD * 0.4, -1.0, 1.0), 1.0);',
       '}'], [
       'precision mediump float;',
@@ -1037,7 +1064,7 @@
       if (!ready(mode)) { mode = want = 0; size(); }
     });
     return {
-      kit: { gl: gl, program: program, attr: attr, use: use, rgb: rgb },
+      canvas: c, kit: { gl: gl, program: program, attr: attr, use: use, rgb: rgb },
       resize: function (v) {                   // v: a part of the page instead of the banner, for the wall of glass
         var W = Math.round(v ? v.w * v.d : w * dpr), H = Math.round(v ? v.h * v.d : h * dpr);
         if (c.width !== W || c.height !== H || !v) { c.width = W; c.height = H; }
@@ -1062,10 +1089,11 @@
         gl.drawArrays(gl.POINTS, 0, Math.floor(gcount * Math.max(0.35, Math.min(1, w * h / 260000))));
       },
       protein: function (m, verts, U, shade, f, full) {
-        if (!m.gl || m.gl.dark !== dark) {     // colours and the order of the triangles: once for each protein and theme
-          var s = skin(m, f), old = m.gl;
-          m.gl = { c: old ? old.c : gl.createBuffer(), i: old ? old.i : gl.createBuffer(), n: s.i.length, dark: dark };
-          gl.bindBuffer(gl.ARRAY_BUFFER, m.gl.c); gl.bufferData(gl.ARRAY_BUFFER, s.c, gl.STATIC_DRAW);
+        if (!m.gl) {                           // colours, for both pages, and the order of the triangles: once for each protein
+          var s = skin(m, f, NIGHT.chain);
+          m.gl = { day: gl.createBuffer(), night: gl.createBuffer(), i: gl.createBuffer(), n: s.i.length };
+          gl.bindBuffer(gl.ARRAY_BUFFER, m.gl.night); gl.bufferData(gl.ARRAY_BUFFER, s.c, gl.STATIC_DRAW);
+          gl.bindBuffer(gl.ARRAY_BUFFER, m.gl.day); gl.bufferData(gl.ARRAY_BUFFER, skin(m, f, DAY.chain).c, gl.STATIC_DRAW);
           gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.gl.i); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, s.i, gl.STATIC_DRAW);
         }
         gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.BLEND);
@@ -1073,9 +1101,9 @@
         var n = full ? m.gl.n : (m.N - 1) * SEG * 6;   // without what it holds until there is something to see
         gl.bindBuffer(gl.ARRAY_BUFFER, mbuf); gl.bufferData(gl.ARRAY_BUFFER, verts, gl.DYNAMIC_DRAW);
         attr(mesh, 'aPos', 3, 24, 0); attr(mesh, 'aNor', 3, 24, 12);
-        gl.bindBuffer(gl.ARRAY_BUFFER, m.gl.c); attr(mesh, 'aCol', 4, 16, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, m.gl.day); attr(mesh, 'aDay', 3, 16, 0); gl.bindBuffer(gl.ARRAY_BUFFER, m.gl.night); attr(mesh, 'aNight', 4, 16, 0);
         var bg = rgb(tone.bg), line = rgb(tone.line);
-        gl.uniform2f(mesh.u.uRes, w, h); gl.uniform1f(mesh.u.uZ, 1 / (m.rx * U)); gl.uniform1f(mesh.u.uDark, dark ? 1 : 0); gl.uniform1f(mesh.u.uAo, shade);
+        gl.uniform2f(mesh.u.uRes, w, h); gl.uniform1f(mesh.u.uZ, 1 / (m.rx * U)); gl.uniform1f(mesh.u.uDark, shade); gl.uniform1f(mesh.u.uAo, shade);
         gl.uniform3f(mesh.u.uBg, bg[0], bg[1], bg[2]); gl.uniform3f(mesh.u.uLine, line[0], line[1], line[2]);
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.gl.i);
         gl.uniform1f(mesh.u.uEdge, 0); gl.uniform1f(mesh.u.uOut, 0);
@@ -1100,8 +1128,8 @@
                tubeC.map(function (v) { return pw(v, 2 - e); }), tubeS.map(function (v) { return pw(v, 2 - e); })]);
   });
   var LIG = { C: [150, 62, 54], N: [86, 110, 200], O: [214, 84, 70], F: [236, 140, 60], M: [128, 190, 96] };   // heme carbon, nitrogen, oxygen, iron, calcium
-  function skin(m, f) {                        // colour (3) and openness (1) of every point of the surface
-    var N = m.N, R = N + m.atoms.length * 5 + m.bonds.length, C = new Float32Array(R * SEG * 4), k, j, v = 0, o, cp, ci, cf, c0, c1, cols = tone.chain, nc = cols.length - 1, sh, c, idx, q = 0;
+  function skin(m, f, cols) {                  // colour (3) and openness (1) of every point of the surface
+    var N = m.N, R = N + m.atoms.length * 5 + m.bonds.length, C = new Float32Array(R * SEG * 4), k, j, v = 0, o, cp, ci, cf, c0, c1, nc = cols.length - 1, sh, c, idx, q = 0;
     for (k = 0; k < N; k++) {
       o = m.rings[k]; cp = o.t * nc; ci = Math.min(nc - 1, Math.floor(cp)); cf = cp - ci; c0 = cols[ci]; c1 = cols[ci + 1];
       for (j = 0; j < SEG; j++) {
@@ -1344,7 +1372,7 @@
     dA = dB; dB = dNext; dNext = (dB + 1) % DSETS.length; dMix = 0; dHold = 0;
   }
   function diffusion(T, dt) {
-    var d = dif || difSetup(), K = G.kit, gl = K.gl, A, B, k, u, pr, c, x0, x1, R, L, yaw, pitch, pale = dark ? [104, 116, 142] : [176, 186, 204], cp;
+    var d = dif || difSetup(), K = G.kit, gl = K.gl, A, B, k, u, pr, c, x0, x1, R, L, yaw, pitch, pale = tone.pale, cp;
     if (!d.line) return leave();
     dHold += dt; dMix = Math.min(1, dMix + dt / 2.6);
     if (!reduce && dHold > 11) diffusionClick();
@@ -1618,7 +1646,7 @@
     if (reduce) grow = 1e4; else root.setAttribute('data-spreading', '');
     visible = true; size(); run();
   }
-  function attentionBusy(now) { return !!aWave || wide && (grow < 1e4 || now - stir < 1500); }      // something moves: every frame is wanted
+  function attentionBusy(now) { return fading || !!aWave || wide && (grow < 1e4 || now - stir < 1500); }      // something moves: every frame is wanted
   function attentionClick(x, y) {
     var b = attentionPlace().b;
     if (aWave) { aWave.then = [x, y]; return; }                         // one light after the other
@@ -1688,7 +1716,7 @@
         gl.bindBuffer(gl.ARRAY_BUFFER, a.q); K.attr(pr, 'aP', 2, 8, 0);
       }
       function place() {
-        gl.uniform1f(u.uB, b); gl.uniform1f(u.uH, V.h); gl.uniform1f(u.uDpr, V.d); gl.uniform1f(u.uDark, dark ? 1 : 0); gl.uniform1f(u.uGrow, wide ? grow : 0);
+        gl.uniform1f(u.uB, b); gl.uniform1f(u.uH, V.h); gl.uniform1f(u.uDpr, V.d); gl.uniform1f(u.uDark, shade); gl.uniform1f(u.uGrow, wide ? grow : 0);
         gl.uniform2f(u.uO, -V.x, -V.y); gl.uniform2f(u.uSize, L.n, L.rows); gl.uniform4fv(u.uPane, pane); gl.uniform4fv(u.uZone, L.zone); gl.uniform4fv(u.uWords, L.words); gl.uniform4fv(u.uMap, L.map); gl.uniform4fv(u['uSheet[0]'], near);
       }
       pass(pr, 0, [a.lit, a.ice]); place(); gl.uniform1i(u.uLit, 0); gl.uniform1i(u.uIce, 1);
@@ -1699,13 +1727,13 @@
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       pass(a.glow, 1, [a.to[0].t]); gl.uniform2f(u.uR, a.to[1].w, a.to[1].h); gl.uniform2f(u.uD, 1 / a.to[1].w, 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
       pass(a.glow, 2, [a.to[1].t]); gl.uniform2f(u.uR, a.to[1].w, a.to[1].h); gl.uniform2f(u.uD, 0, 1 / a.to[1].h); gl.drawArrays(gl.TRIANGLES, 0, 3);
-      pass(a.lens, -1, [a.to[0].t, a.to[2].t, a.lit]); gl.uniform1i(u.uSoft, 1); gl.uniform1i(u.uLit, 2); gl.uniform2f(u.uR, a.w, a.h); gl.uniform3f(u.uG, dark ? 1.7 : 0.8, dark ? 10 : 12, (dark ? 1.3 : 1) * V.d / 2); place(); gl.drawArrays(gl.TRIANGLES, 0, 3);
+      pass(a.lens, -1, [a.to[0].t, a.to[2].t, a.lit]); gl.uniform1i(u.uSoft, 1); gl.uniform1i(u.uLit, 2); gl.uniform2f(u.uR, a.w, a.h); gl.uniform3f(u.uG, tween(0.8, 1.7), tween(12, 10), tween(1, 1.3) * V.d / 2); place(); gl.drawArrays(gl.TRIANGLES, 0, 3);
       return H;
     }
     // The bar at the top stays in the window while the page scrolls, so the glass behind the menu is a picture of its
     // own: the row of the wall above the banner, drawn first and copied. It need not be made anew for every frame.
-    if (wide && bar && (aWave || reduce || grow < 1e4 || bar.dark !== dark || !(T - barT < 0.1))) {
-      i = -document.body.getBoundingClientRect().top; j = banner.getBoundingClientRect().top + i; k = Math.round(24 * V.d) / V.d; barT = T; bar.dark = dark;      // how far the page is scrolled, the height of the bar with the gap under it, and the margin that is cut off
+    if (wide && bar && (aWave || reduce || grow < 1e4 || bar.shade !== shade || !(T - barT < 0.1))) {
+      i = -document.body.getBoundingClientRect().top; j = banner.getBoundingClientRect().top + i; k = Math.round(24 * V.d) / V.d; barT = T; bar.shade = shade;      // how far the page is scrolled, the height of the bar with the gap under it, and the margin that is cut off
       v = paint({ x: V.x, y: -j - k, w: V.w, h: j + 2 * k, d: V.d }, [-1, -j / b, L.n + 1, 0], i / b);
       var bw = Math.round(V.w * V.d), bh = Math.round(j * V.d);
       if (bar.width !== bw || bar.height !== bh) { bar.width = bw; bar.height = bh; bar.style.height = j + 'px'; }
@@ -1715,7 +1743,7 @@
     paint(V, L.pane, 0);
 
     // The words, each at its row of the map.
-    ctx.font = '500 ' + ((L.tall ? 0.29 : 0.225) * b).toFixed(1) + 'px Inter,"Helvetica Neue",Arial,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = dark ? '#f4e8d2' : '#1d110a';
+    ctx.font = '500 ' + ((L.tall ? 0.29 : 0.225) * b).toFixed(1) + 'px Inter,"Helvetica Neue",Arial,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = tone.text;
     for (i = 0; i < 8; i++) {
       if (aOn[i] < 0.02) continue;
       ctx.globalAlpha = aOn[i] * (hi < 0 || i === hi || i === hj ? 0.95 : 0.6);
@@ -1904,12 +1932,12 @@
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height);
 
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.BLEND);
-    function view(pr) { K.use(pr); u = pr.u; gl.uniform2f(u.uRes, w, h); gl.uniform3f(u.uC, L.x, L.y, L.S); gl.uniform4f(u.uTurn, L.cy, L.sy, L.cp, L.sp); gl.uniform1f(u.uDark, dark ? 1 : 0); }
+    function view(pr) { K.use(pr); u = pr.u; gl.uniform2f(u.uRes, w, h); gl.uniform3f(u.uC, L.x, L.y, L.S); gl.uniform4f(u.uTurn, L.cy, L.sy, L.cp, L.sp); gl.uniform1f(u.uDark, shade); }
     view(a.ground); gl.bindBuffer(gl.ARRAY_BUFFER, a.A); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, a.I); K.attr(a.ground, 'aG', 4, 16, 0);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, a.sh); gl.uniform1i(u.uSh, 0);
     gl.uniform3f(u.uDent, lDent[0], lDent[1], lDent[2]); gl.uniform1f(u.uPx, 1 / (L.S * dpr));
     c = []; FATE.forEach(function (v) { c.push(v[0] / 255, v[1] / 255, v[2] / 255); }); gl.uniform3fv(u['uFate[0]'], c);
-    if (dark) { gl.uniform3f(u.uHigh, 0.5, 0.53, 0.62); gl.uniform3f(u.uLow, 0.07, 0.078, 0.105); } else { gl.uniform3f(u.uHigh, 0.885, 0.895, 0.92); gl.uniform3f(u.uLow, 0.47, 0.52, 0.63); }
+    gl.uniform3fv(u.uHigh, tone.high); gl.uniform3fv(u.uLow, tone.low);
     gl.drawElements(gl.TRIANGLES, a.n, gl.UNSIGNED_SHORT, 0);
     gl.enable(gl.BLEND);
     view(a.marble); gl.uniform1f(u.uDpr, dpr); gl.bindBuffer(gl.ARRAY_BUFFER, a.M); K.attr(a.marble, 'aM', 4, 28, 0); K.attr(a.marble, 'aC', 3, 28, 16);
@@ -1957,6 +1985,7 @@
       pa += (aim - pa) * (1 - Math.exp(-dt * (aim ? 7 : 2.2)));
       var et = 1 - Math.exp(-dt * 5);
       lean += (nx - lean) * et; tip += (ny - tip) * et;
+      if (fading) { tint(); settle(); }
       draw(T, dt);
     }
     if (visible && !reduce) raf = requestAnimationFrame(frame);
@@ -1982,15 +2011,19 @@
     document.querySelector('.nav').insertBefore(bar, document.querySelector('.nav').firstChild);
   }
   try { if (G && attentionOn() && sessionStorage.getItem('glass')) { wide = true; grow = 1e4; } } catch (e) {}
-  palette();
+  tint();
   buttons();
   size();
   if (window.ResizeObserver) new ResizeObserver(size).observe(banner);
   else window.addEventListener('resize', size);
   if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', size);   // the text is wider once its font arrives
   if (window.MutationObserver) {
-    new MutationObserver(function () { palette(); settle(); draw(t0 + performance.now() / 1000, 0); })
-      .observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+    new MutationObserver(function () {         // out of sight the scene takes on its new colours at once
+      var T = t0 + performance.now() / 1000, show = visible && !reduce;
+      if (!show || MODES[want] === 'galaxy') { tint(true); draw(T, 0); }                   // where another scene comes in, it is made ready first, so that nothing stops half-way
+      if (show) { tint(); draw(T, 0); run(); }
+      settle(); if (!show) fading = !reduce;
+    }).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
   }
   var swap = document.querySelector('.hero__swap');
   if (swap) {

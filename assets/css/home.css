@@ -1,5 +1,25 @@
-:root{color-scheme:light;--bg:#fff;--text:#1b1d21;--muted:#5b6068;--accent:#1a5fb4;--card:#fff;--border:#e5e7eb;--shadow:0 4px 18px rgba(0,0,0,.07)}
-[data-theme=dark]{color-scheme:dark;--bg:#121316;--text:#e8e9ee;--muted:#a0a5b0;--accent:#8ab4f8;--card:#1a1b20;--border:#2c2e36;--shadow:0 4px 18px rgba(0,0,0,.45)}
+/* --ink: text on the glass wall; --frame: the line round a picture; --gold: the tag of an award */
+:root{color-scheme:light;--shade:0;--bg:#fff;--text:#1b1d21;--muted:#5b6068;--accent:#1a5fb4;--border:#e5e7eb;--frame:#e5e7eb;--ink:#1d110a;--gold:#8a5300;--gold-bg:#fbf0d9}
+[data-theme=dark]{color-scheme:dark;--shade:1;--bg:#121316;--text:#e8e9ee;--muted:#a0a5b0;--accent:#8ab4f8;--border:#2c2e36;--frame:transparent;--ink:#f4e8d2;--gold:#f2c56b;--gold-bg:#312c22}
+/* From light to dark and back the page changes gradually. For that time home.js sets data-fading, and all of it goes
+   together: --shade runs from 0 to 1, the scene in the banner reads it, and the colours move with it. The colours of
+   text wait until the ground behind them is half-way and then change quickly, so that the text can be read for nearly
+   all of the time. Where @property is not known, the page goes from one to the other at once. */
+@property --shade{syntax:"<number>";inherits:true;initial-value:0}
+@property --bg{syntax:"<color>";inherits:true;initial-value:#fff}
+@property --border{syntax:"<color>";inherits:true;initial-value:#e5e7eb}
+@property --frame{syntax:"<color>";inherits:true;initial-value:#e5e7eb}
+@property --gold-bg{syntax:"<color>";inherits:true;initial-value:#fbf0d9}
+@property --text{syntax:"<color>";inherits:true;initial-value:#1b1d21}
+@property --muted{syntax:"<color>";inherits:true;initial-value:#5b6068}
+@property --accent{syntax:"<color>";inherits:true;initial-value:#1a5fb4}
+@property --ink{syntax:"<color>";inherits:true;initial-value:#1d110a}
+@property --gold{syntax:"<color>";inherits:true;initial-value:#8a5300}
+@media(prefers-reduced-motion:no-preference){
+  html[data-fading]{--soft:1s cubic-bezier(.45,0,.55,1);--late:1s cubic-bezier(.9,0,.1,1);transition:--shade var(--soft),--bg var(--soft),--border var(--soft),--frame var(--soft),--gold-bg var(--soft),--text var(--late),--muted var(--late),--accent var(--late),--ink var(--late),--gold var(--late)}
+  html[data-fading] .card__media :is(img,video){transition:filter var(--soft)}
+  html[data-fading] :is(.nav__theme,.card__links a){transition:none}   /* they go with the page */
+}
 *{box-sizing:border-box}
 /* what is shown until the web fonts have arrived, brought to their width, so that the lines do not break anew then */
 @font-face{font-family:"Inter before";src:local("Arial");font-weight:400 500;size-adjust:106.7%;ascent-override:90.8%;descent-override:22.6%;line-gap-override:0%}
@@ -48,8 +68,7 @@ button{font-family:inherit}
 .hero__banner[data-fx=diffusion],.hero__banner[data-fx=landscape]{--fx-top:0%;--fx-end:100%;--fx-right:100%}
 /* the wall of glass: no fading at its edges; on the light page the pane behind the name is lit, on the dark one it is smoked glass */
 .hero__banner[data-fx=attention] .hero__fx{-webkit-mask-image:none;mask-image:none}
-.hero__banner[data-fx=attention] .hero__id,.hero__banner[data-fx=attention] .hero__role{color:#1d110a}
-[data-theme=dark] .hero__banner[data-fx=attention] .hero__id,[data-theme=dark] .hero__banner[data-fx=attention] .hero__role{color:#f4e8d2}
+.hero__banner[data-fx=attention] .hero__id,.hero__banner[data-fx=attention] .hero__role{color:var(--ink)}
 .hero__spread{display:none}
 .hero__banner[data-fx=attention] .hero__spread{display:block;position:absolute;right:28px;bottom:0;z-index:3;width:30px;height:30px;padding:0;border:0;background:none;cursor:pointer;opacity:.16;transition:opacity .25s}
 .hero__spread::before{content:"";display:block;width:8px;height:8px;margin:auto;border-radius:2px;border:1.5px solid #fff6e0;box-shadow:0 0 0 1px rgba(29,17,10,.3),0 0 7px 1px rgba(255,246,224,.5)}
@@ -59,16 +78,17 @@ button{font-family:inherit}
 /* the glass across the page: every section on a frosted pane one brick wider than the text at either side, a row of clear glass between two panes, and the menu on a pane of its own. Nothing is set in another place for it. The colours are those of the panes, so that the text can also be read where the glass is not drawn yet */
 html{--pane:#fbf3e9}
 html[data-theme=dark]{--pane:#1d150e}
-html[data-glass]{--accent:#124a91;--bg:var(--pane);--border:color-mix(in srgb,var(--text) 16%,transparent);--muted:#50483f}
-html[data-glass][data-theme=dark]{--accent:#8ab4f8;--muted:#c3b5a2}
+html[data-glass]{--accent:#124a91;--bg:var(--pane);--border:rgba(27,29,33,.16);--frame:rgba(27,29,33,.16);--muted:#50483f}
+html[data-glass][data-theme=dark]{--accent:#8ab4f8;--border:rgba(232,233,238,.16);--frame:transparent;--muted:#c3b5a2;--gold-bg:#3b2e1b}
 html[data-glass] .nav{--text:#1d110a;--muted:#2c1a0e;--accent:#0d3c7c;--border:rgba(29,17,10,.32);border-color:transparent}
 html[data-glass][data-theme=dark] .nav{--text:#fdf3e2;--muted:#ecdcc2;--accent:#a9c9ff;--border:rgba(244,232,210,.36);border-color:transparent}
+html[data-glass][data-fading] .nav{transition:--border var(--soft),--text var(--late),--muted var(--late),--accent var(--late)}
 html[data-glass] .section::before,html[data-glass] .foot::before{opacity:0}
 .nav__glass{position:absolute;left:0;top:0;width:100%;z-index:-1;pointer-events:none;transition:box-shadow .3s}
 .nav__glass.is-over{box-shadow:0 5px 14px -2px rgba(24,10,0,.42)}
-html[data-spreading] body,html[data-spreading] .nav{transition:background-color .9s,border-color .9s}
-html[data-spreading] :is(.section,.foot)::before{transition:opacity .9s}
-html[data-spreading] :is(a,.nav__theme,.news__date,.card__authors,.card__venue,.foot){transition:color .9s,border-color .9s}
+html[data-spreading]:not([data-fading]) :is(body,.nav){transition:background-color .9s,border-color .9s}
+html[data-spreading]:not([data-fading]) :is(.section,.foot)::before{transition:opacity .9s}
+html[data-spreading]:not([data-fading]) :is(a,.nav__theme,.news__date,.card__authors,.card__venue,.foot){transition:color .9s,border-color .9s}
 .hero__banner[data-grab]{cursor:grabbing}
 .hero__id{cursor:auto}
 .hero__folds{position:absolute;bottom:0;z-index:2;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;width:15rem;pointer-events:none;opacity:.2;transition:opacity .25s}
@@ -123,8 +143,8 @@ html[data-spreading] :is(a,.nav__theme,.news__date,.card__authors,.card__venue,.
 .card:last-of-type{border-bottom:none}
 /* figures start level with the venue tag above the card title */
 .card__media{flex:0 0 42%;min-width:0}
-.card__media img,.card__media video{width:100%;height:auto;display:block;border-radius:6px;background:#fff;border:1px solid var(--border)}
-[data-theme=dark] .card__media img,[data-theme=dark] .card__media video{filter:brightness(.86);border-color:transparent}
+.card__media img,.card__media video{width:100%;height:auto;display:block;border-radius:6px;background:#fff;border:1px solid var(--frame)}
+[data-theme=dark] .card__media :is(img,video){filter:brightness(.86)}
 .card__media img.zoomable{cursor:zoom-in}
 .card__body{flex:1;min-width:0}
 .card__body>:last-child{margin-bottom:0}
@@ -138,8 +158,7 @@ html[data-spreading] :is(a,.nav__theme,.news__date,.card__authors,.card__venue,.
 /* short venue tag (and award) above the title */
 .card__tags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px!important}
 .tag{display:inline-block;padding:1px 8px;border-radius:4px;font-size:.75rem;font-weight:600;line-height:1.6;letter-spacing:.01em;color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--bg))}
-.tag--award{color:#8a5300;background:#fbf0d9}
-[data-theme=dark] .tag--award{color:#f2c56b;background:color-mix(in srgb,#f2c56b 14%,var(--bg))}
+.tag--award{color:var(--gold);background:var(--gold-bg)}
 .card__links{display:flex;flex-wrap:wrap;gap:8px;font-size:.8125rem;font-weight:500;margin-top:12px!important}
 .card__links a{padding:2px 10px;border:1px solid var(--border);border-radius:6px;color:var(--text);transition:border-color .15s,color .15s}
 .card__links a:hover{text-decoration:none;color:var(--accent);border-color:var(--accent)}
