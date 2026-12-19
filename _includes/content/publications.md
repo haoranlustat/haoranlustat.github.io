@@ -44,7 +44,7 @@
 Patents
 ========
 
-Ping Ma, Wenxuan Zhong, **Haoran Lu**, Yongkai Chen. "[Computer-Implemented Systems for Improved Selection of Subsets of Datasets](https://patents.google.com/patent/US20260340470A1/en)." U.S. Patent Application No. 19/465,711 (pending).
+Ping Ma, Wenxuan Zhong, **Haoran Lu**, Yongkai Chen. "[Computer-Implemented Systems for Improved Selection of Subsets of Datasets](https://patents.google.com/patent/US20260340470A1/en)." U.S. Patent Application No. 19/465,711.
 
 Dissertation
 ========
