@@ -35,6 +35,7 @@ button{font-family:inherit}
 .hero__swap::before{content:"";display:block;width:7px;height:7px;margin:auto;border-radius:50%;background:var(--muted)}
 .hero__swap:hover,.hero__swap:focus-visible{opacity:.85}
 .hero__banner[data-fx=protein]{--fx-top:4%;--fx-end:96%;--fx-right:100%;cursor:grab;touch-action:pan-y}
+.hero__banner[data-fx=diffusion],.hero__banner[data-fx=attention],.hero__banner[data-fx=landscape]{--fx-top:0%;--fx-end:100%;--fx-right:100%}
 .hero__banner[data-grab]{cursor:grabbing}
 .hero__id{cursor:auto}
 .hero__folds{position:absolute;bottom:-16px;z-index:2;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;width:15rem;pointer-events:none;opacity:.2;transition:opacity .25s}

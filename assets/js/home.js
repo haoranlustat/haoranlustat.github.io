@@ -46,18 +46,24 @@
 })();
 
 
-/* Hero banner: three animated scenes. A small, nearly hidden button in the
-   banner's corner switches between them.
-     protein  real proteins that fold from a loose coil; the buttons under them choose which
-     galaxy   a spiral galaxy: a warm core, blue arms, and the glow of new stars along them
-              (a night scene: only on the dark page; on the light one the protein stands in)
-     quantum  a Raman measurement: a laser on a nanorod substrate, the molecules
-              on it, and their spectrum taken apart into its analytes (SERS)
-   Each scene answers the pointer in two ways. Moving it: the galaxy tilts and
-   its stars stir, the laser follows, the chain melts where it is touched
-   and turns when it is dragged.
-   Clicking: a star goes off and its shock runs through the disc, a drop of a
-   new analyte lands on the substrate, the protein unfolds or folds again. */
+/* Hero banner: six animated scenes, one at a time. A small, nearly hidden
+   button in the banner's corner goes from one to the next.
+     protein    real proteins that fold from a loose coil; the buttons under them choose which
+     galaxy     a spiral galaxy: a warm core, blue arms, and the glow of new stars along them
+                (a night scene: only on the dark page; on the light one the protein stands in)
+     quantum    a Raman measurement: a laser on a nanorod substrate, the molecules
+                on it, and their spectrum taken apart into its analytes (SERS)
+     diffusion  a generative model: threads that lead from noise to data
+     attention  a language model writing a sentence; its attention map is a wall of glass bricks
+     landscape  cells rolling down Waddington's landscape into their fates
+   Each scene answers the pointer in two ways. Moving it: the chain melts where
+   it is touched and turns when it is dragged, the galaxy tilts and its stars
+   stir, the laser follows, the threads part, a lamp moves behind the glass, the
+   ground gives way.
+   Clicking: the protein unfolds or folds again, a star goes off and its shock
+   runs through the disc, a drop of a new analyte lands on the substrate, the
+   model gets its next data set, the next attention head lights up, a handful of
+   cells is dropped. */
 (function () {
   var banner = document.querySelector('.hero__banner');
   var cv = document.querySelector('.hero__fx');
@@ -66,7 +72,7 @@
   var root = document.documentElement;
   var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   var TAU = Math.PI * 2;
-  var MODES = ['protein', 'galaxy', 'quantum'], want = 0, mode = 0;   // want: the scene chosen; mode: the one shown
+  var MODES = ['protein', 'galaxy', 'quantum', 'diffusion', 'attention', 'landscape'], want = 0, mode = 0;   // want: the scene chosen; mode: the one shown
   try { want = mode = Math.max(0, MODES.indexOf(sessionStorage.getItem('fx'))); } catch (e) {}
   var w = 0, h = 0, dpr = 1, dark = false;
   var cx = -1, cy = -1, px = 0, py = 0, lx = 0, ly = 0, pa = 0, aim = 0, placed = false;
@@ -83,6 +89,10 @@
   }
   function gaussOf(r) { return function () { return (r() + r() + r() + r() - 2) * 1.732; }; }
   function smooth(t) { return t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t); }
+
+  var off = {};
+  function ready(k) { return MODES[k] === 'galaxy' ? dark : k < 3 || !!G && !off[k]; }   // the galaxy keeps to the dark page; the last three need the graphics card
+  function leave(T, dt) { off[mode] = true; mode = want = 0; settle(); scenes[0](T, dt); }   // a scene the card cannot draw is left out
 
   // Colours. cols: 0 blue, 1 pale, 2 gold, 3 rose, 4 teal. chain: the protein from one end to the other,
   // the muted spectrum structure papers use.
@@ -135,7 +145,7 @@
     tone.ballC = ball(dark ? '150,158,174' : '96,104,120');
     tone.rod = dark ? rod('#7d8694', '#dfe4ec', '#4a505c') : rod('#aab2bf', '#f6f8fb', '#7c8593');
     tex = null;
-    mode = !dark && MODES[want] === 'galaxy' ? 0 : want;   // the galaxy keeps to the dark page
+    mode = ready(want) ? want : 0;
   }
 
   // The galaxy's faint stars across the whole banner; the first few can carry rays. The protein stands on a clean page.
@@ -867,11 +877,12 @@
   }
 
   /* ---------- The WebGL renderer ----------
-     Where WebGL is available the three scenes are drawn on the graphics card:
+     Where WebGL is available the scenes are drawn on the graphics card:
      the galaxy and the atom as point clouds moved in the vertex shader, the
      protein as a lit mesh with real depth. The 2D canvas stays on top for thin
      line work (field stars, the fringe, the probe pulses), and the 2D scenes
-     above remain the fallback when WebGL is missing or lost. */
+     above remain the fallback when WebGL is missing or lost. The last three
+     scenes have no such fallback and are left out then. */
   var G = null;
   function glInit() {
     var c = document.createElement('canvas'), gl = null;
@@ -1022,8 +1033,10 @@
     }
     c.addEventListener('webglcontextlost', function (e) {   // back to the 2D scenes
       e.preventDefault(); G = null; c.style.display = 'none';
+      if (!ready(mode)) { mode = want = 0; settle(); }
     });
     return {
+      kit: { gl: gl, program: program, attr: attr, use: use, rgb: rgb },
       resize: function () { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); },
       clear: function () {
         gl.viewport(0, 0, c.width, c.height);
@@ -1187,8 +1200,536 @@
     return V;
   }
 
+  /* ---------- Scene 4: a diffusion model ----------
+     How a generative model makes data out of noise. On the left, samples of
+     pure noise; on the right, the data; between them each thread is the path of
+     one sample, followed through the probability flow of the diffusion (the
+     exact one for this data, integrated step by step). A thread is pale while
+     its sample could still become anything and takes on its colour as that is
+     decided. Beads of light run along the threads: samples being made.
+     The pointer parts the threads; a click gives the model the next data set,
+     one of the small ones generative models are tried on. */
+  var DN = 620, DM = 52, dif = null, dA = 0, dB = 0, dMix = 1, dHold = 0, dNext = 1, dJob = null;
+  var DSETS = [
+    ['two moons', function (k, K) {
+      var a = Math.PI * ((k >> 1) + 0.5) / (K / 2), m = k & 1;      // height, depth, colour
+      return m ? [0.24 - 0.64 * Math.sin(a), 0.31 - 0.64 * Math.cos(a), 0.06 + 0.24 * a / Math.PI] : [-0.24 + 0.64 * Math.sin(a), -0.31 + 0.64 * Math.cos(a), 0.7 + 0.22 * a / Math.PI];
+    }],
+    ['eight Gaussians', function (k) { var m = k % 8, a = m * TAU / 8 + 0.39, r = 0.09 * Math.sqrt((k >> 3) / 7), b = (k >> 3) * 2.4; return [0.82 * Math.cos(a) + r * Math.cos(b), 0.82 * Math.sin(a) + r * Math.sin(b), m / 7]; }],
+    ['spiral', function (k, K) { var u = (k + 0.5) / K, s = Math.sqrt(0.04 + 0.96 * u), a = 2.05 * TAU * s + 0.5; return [0.98 * s * Math.cos(a), 0.98 * s * Math.sin(a), u]; }],
+    ['two rings', function (k, K) { var n = Math.round(K * 0.67), m = k < n, a = TAU * (m ? (k + 0.5) / n : (k - n + 0.5) / (K - n)) + 1.9, r = m ? 0.92 : 0.45, c = 0.5 - 0.5 * Math.cos(a - 0.6); return [r * Math.cos(a), r * Math.sin(a), m ? 0.5 + 0.5 * c : 0.36 * c]; }]];
+  // The threads of one data set. With cos and sin as the weights of noise and data, the density at every
+  // moment is a mixture of Gaussians, so the velocity of the flow is known in closed form.
+  function flowStart(k) {
+    var K = 64, pts = [], j, o = { k: k, i: 0, pts: pts, K: K, P: new Float32Array(DN * (DM + 1) * 2), C: new Float32Array(DN) };
+    for (j = 0; j < K; j++) pts.push(DSETS[k][1](j, K));
+    return o;
+  }
+  var dvx = 0, dvy = 0;
+  function flowAt(o, x, y, t) {                // sets dvx, dvy: the velocity at (x, y) and time t
+    var a = Math.sin(t * Math.PI / 2), b = Math.cos(t * Math.PI / 2), S = 0.43, e = 0.035, c2 = b * b * S * S + a * a * e * e, ap = b * Math.PI / 2, g = (-a * b * S * S + a * b * e * e) * Math.PI / 2 / c2;
+    var k, p, dx, dy, d, m = 1e9, W = 0, sx = 0, sy = 0, D = flowAt.d || (flowAt.d = new Float32Array(64));
+    for (k = 0; k < o.K; k++) { p = o.pts[k]; dx = x - a * p[0]; dy = y - a * p[1]; D[k] = d = (dx * dx + dy * dy) / (2 * c2); if (d < m) m = d; }
+    for (k = 0; k < o.K; k++) { d = D[k] - m; if (d > 14) continue; d = Math.exp(-d); p = o.pts[k]; W += d; sx += d * p[0]; sy += d * p[1]; }
+    sx /= W; sy /= W;                          // what the sample is expected to become
+    dvx = ap * sx + g * (x - a * sx); dvy = ap * sy + g * (y - a * sy);
+  }
+  function flowRun(o, count) {                 // follow the next few samples; true when all are done
+    var i, j, s, n, x, y, t, r, a, dt, p, m, d, q, end = Math.min(DN, o.i + count);
+    for (i = o.i; i < end; i++) {
+      r = 0.43 * Math.sqrt(-2 * Math.log(1 - 0.975 * (i + 0.5) / DN)); a = i * 2.399963;                // noise, spread evenly
+      x = r * Math.cos(a); y = r * Math.sin(a); q = i * (DM + 1) * 2;
+      o.P[q] = x; o.P[q + 1] = y;
+      for (j = 0; j < DM; j++) {
+        n = j > DM * 0.8 ? 3 : 1; dt = 1 / DM / n;
+        for (s = 0; s < n; s++) { t = j / DM + s * dt; flowAt(o, x, y, t); flowAt(o, x + dvx * dt / 2, y + dvy * dt / 2, t + dt / 2); x += dvx * dt; y += dvy * dt; }
+        o.P[q + j * 2 + 2] = x; o.P[q + j * 2 + 3] = y;
+      }
+      for (j = 0, m = 1e9; j < o.K; j++) { p = o.pts[j]; d = (p[0] - x) * (p[0] - x) + (p[1] - y) * (p[1] - y); if (d < m) { m = d; o.C[i] = p[2]; } }
+    }
+    o.i = end;
+    return end === DN;
+  }
+  // The same turn for threads and beads: the data end comes forward on the right, the noise lies back on the left.
+  var DVIEW = [
+    'uniform vec2 uRes, uC; uniform vec3 uPtr, uPal[8], uPale; uniform vec4 uTurn; uniform float uT, uM, uL, uR;',
+    'vec3 turn(vec3 p) { float x = p.x * uTurn.x + p.z * uTurn.y, z = p.z * uTurn.x - p.x * uTurn.y; z = -z; return vec3(x, p.y * uTurn.z - z * uTurn.w, p.y * uTurn.w + z * uTurn.z); }',
+    'float late(float t) { return smoothstep(0.0, 1.0, uM * 1.7 - 0.7 * (1.0 - t)); }',      // a new data set is taken up from the data end backwards
+    'vec2 sway(vec2 q, float t, float s, float k) { float u = 1.0 - t, b = 3.1416 * k, r = 0.5 * sin(b) * t + 0.3 * sin(uT * 0.11); q = vec2(q.x * cos(r) - q.y * sin(r), q.x * sin(r) + q.y * cos(r)) * (1.0 - 0.12 * sin(b) * t);',
+    '  return q + u * u * 0.06 * vec2(sin(uT * 0.5 + s * 41.0 + t * 5.0), cos(uT * 0.43 + s * 57.0 + t * 4.0)); }',
+    'vec3 hue(float c) { float p = clamp(c, 0.0, 1.0) * 7.0; int i = int(min(6.0, floor(p))); return mix(uPal[i], uPal[i + 1], p - float(i)); }',
+    'vec3 place(vec3 v) { float ps = 1.0 / (1.0 - v.z / (4.6 * uL)); return vec3(uC + vec2(v.x, -v.y) * ps, v.z); }',
+    'vec2 part(vec2 q) { vec2 d = q - uPtr.xy; return q + d / (length(d) + 6.0) * uPtr.z * exp(-dot(d, d) / 1500.0) * 15.0; }'];
+  function difSetup() {
+    var K = G.kit, gl = K.gl, n, j, s, o = 0, V = (DM + 1) * 2 + 2, S = new Float32Array(DN * V * 3), r = rng(5);
+    var line = K.program([
+      'attribute vec3 aS; attribute vec4 aA, aB; attribute float aKa, aKb;'].concat(DVIEW, [     // aS: time, side, seed; aA, aB: place and slope in the old and the new flow; aKa, aKb: their colours
+      'uniform float uDpr; varying vec4 vC; varying float vS, vW;',
+      'void main() {',
+      '  float t = aS.x, k = late(t); vec4 f = mix(aA, aB, k); vec2 yz = sway(f.xy, t, aS.z, k);',
+      '  vec3 v = turn(vec3((t - 0.5) * uL, yz * uR)), g = turn(normalize(vec3(uL, f.zw * uR)));',
+      '  vec3 a = place(v), b = place(v + g * 2.0); a.xy = part(a.xy); b.xy = part(b.xy);',
+      '  vec2 d = normalize(b.xy - a.xy + 1e-4); float ps = 1.0 / (1.0 - v.z / (4.6 * uL));',
+      '  float ph = fract(uT * 0.09 + aS.z * 7.13) * 1.5 - 0.2, bead = exp(-(t - ph) * (t - ph) / 0.0032) * step(0.55, fract(aS.z * 91.7)) * smoothstep(0.3, 0.7, t);',
+      '  float wd = (0.52 + 0.3 * t) * ps * (1.0 + 0.7 * bead);',
+      '  vW = (wd + 0.75) * uDpr; vS = aS.y * vW;',
+      '  a.xy += vec2(-d.y, d.x) * aS.y * (wd + 0.75);',
+      '  vec3 L = normalize(vec3(-0.45, 0.75, 0.5)), H = normalize(L + vec3(0.0, 0.0, 1.0)); float tl = dot(g, L), th = dot(g, H);',   // light on a thread: a sheen across it, as on silk
+      '  float sheen = pow(sqrt(max(0.0, 1.0 - th * th)), 36.0), dif = sqrt(max(0.0, 1.0 - tl * tl));',
+      '  vec3 c = mix(uPale, mix(hue(aKa), hue(aKb), k), smoothstep(0.3, 0.86, t));',
+      '  c *= (0.8 + 0.22 * dif) * (0.9 + 0.2 * fract(aS.z * 13.7)); c += sheen * 0.16 * (0.4 + t);',
+      '  c = mix(c, mix(hue(aKa), hue(aKb), k) * 0.9 + 0.22, bead * 0.6);',
+      '  vC = vec4(c, smoothstep(0.02, 0.3, t) * mix(0.75, 1.0, t));',
+      '  gl_Position = vec4(a.x / uRes.x * 2.0 - 1.0, 1.0 - a.y / uRes.y * 2.0, -a.z / uL * 0.9, 1.0);',
+      '}']), [
+      'precision mediump float; varying vec4 vC; varying float vS, vW; uniform vec3 uBg;',
+      'void main() {',
+      '  float d = abs(vS), core = 1.0 - smoothstep(vW - 1.9, vW - 0.7, d);',                    // round each thread a hair of the page's colour keeps it apart from those behind
+      '  if (vC.a < 0.02) discard;',
+      '  float a = vC.a * (1.0 - smoothstep(vW - 0.8, vW, d));',
+      '  gl_FragColor = vec4(mix(uBg, vC.rgb, core) * a, a);',
+      '}']);
+    var bead = K.program([
+      'attribute vec4 aE, aF;'].concat(DVIEW, [                                                  // place, colour and seed in the old and the new data
+      'uniform float uDpr; varying vec3 vC;',
+      'void main() {',
+      '  float k = late(1.0); vec2 yz = sway(mix(aE.xy, aF.xy, k), 1.0, aE.w, k); vec3 v = turn(vec3(0.5 * uL, yz * uR)), a = place(v); a.xy = part(a.xy);',
+      '  float ph = fract(uT * 0.09 + aE.w * 7.13) * 1.5 - 0.2 - 1.0, pop = step(0.45, fract(aE.w * 91.7)) * exp(-ph * ph / 0.004);',
+      '  vC = mix(hue(aE.z), hue(aF.z), k) * (0.94 + 0.12 * fract(aE.w * 13.7)) + 0.1 * pop;',
+      '  gl_PointSize = (2.9 + 1.8 * pop) * uDpr / (1.0 - v.z / (4.6 * uL));',
+      '  gl_Position = vec4(a.x / uRes.x * 2.0 - 1.0, 1.0 - a.y / uRes.y * 2.0, -(a.z + 3.0 + aE.w) / uL * 0.9, 1.0);',
+      '}']), [
+      'precision mediump float; varying vec3 vC; uniform vec3 uBg; uniform float uDpr;',
+      'void main() {',
+      '  vec2 p = gl_PointCoord * 2.0 - 1.0; float r = dot(p, p); if (r > 1.0) discard;',
+      '  vec3 n = vec3(p.x, -p.y, sqrt(1.0 - r)); float l = clamp(dot(n, normalize(vec3(-0.5, 0.62, 0.6))), 0.0, 1.0);',
+      '  vec3 c = vC * (0.62 + 0.5 * l) + pow(l, 18.0) * 0.4;',
+      '  gl_FragColor = vec4(mix(c, uBg, smoothstep(0.72, 0.98, r) * 0.85), 1.0);',
+      '}']);
+    dif = { line: line, bead: bead, S: gl.createBuffer(), V: V, sets: [] };
+    if (!line || !bead) return (dif = { line: null });
+    for (n = 0; n < DN; n++) for (s = r(), j = 0; j < V; j++) {                                 // the first and last point of a strip are doubled, so that all threads can be one strip
+      q = Math.max(0, Math.min(V - 3, j - 1));
+      S[o++] = (q >> 1) / DM; S[o++] = q & 1 ? 1 : -1; S[o++] = s;
+    }
+    gl.bindBuffer(gl.ARRAY_BUFFER, dif.S); gl.bufferData(gl.ARRAY_BUFFER, S, gl.STATIC_DRAW);
+    dif.seed = S;
+    return dif;
+  }
+  function difSet(k) {                         // the threads of data set k, on the graphics card
+    if (dif.sets[k]) return dif.sets[k];
+    var gl = G.kit.gl, o = dJob && dJob.k === k ? dJob : flowStart(k), V = dif.V, A = new Float32Array(DN * V * 5), E = new Float32Array(DN * 4), n, j, a, b, c, u = 0, v = 0, P = o.P, B;
+    while (!flowRun(o, 100));
+    dJob = null;
+    for (n = 0; n < DN; n++) {
+      for (j = 0; j < V; j++) {
+        q = Math.max(0, Math.min(V - 3, j - 1)) >> 1; a = (n * (DM + 1) + q) * 2; b = (n * (DM + 1) + Math.min(DM, q + 1)) * 2; c = (n * (DM + 1) + Math.max(0, q - 1)) * 2;
+        B = (Math.min(DM, q + 1) - Math.max(0, q - 1)) / DM;
+        A[u++] = P[a]; A[u++] = P[a + 1]; A[u++] = (P[b] - P[c]) / B; A[u++] = (P[b + 1] - P[c + 1]) / B; A[u++] = o.C[n];
+      }
+      E[v++] = P[a]; E[v++] = P[a + 1]; E[v++] = o.C[n]; E[v++] = dif.seed[n * V * 3 + 2];
+    }
+    var s = { A: gl.createBuffer(), E: gl.createBuffer() };
+    gl.bindBuffer(gl.ARRAY_BUFFER, s.A); gl.bufferData(gl.ARRAY_BUFFER, A, gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, s.E); gl.bufferData(gl.ARRAY_BUFFER, E, gl.STATIC_DRAW);
+    return (dif.sets[k] = s);
+  }
+  function diffusionClick() {
+    if (dMix < 0.75) return;
+    dA = dB; dB = dNext; dNext = (dB + 1) % DSETS.length; dMix = 0; dHold = 0;
+  }
+  function diffusion(T, dt) {
+    var d = dif || difSetup(), K = G.kit, gl = K.gl, A, B, k, u, pr, c, x0, x1, R, L, yaw, pitch, pale = dark ? [104, 116, 142] : [176, 186, 204], cp;
+    if (!d.line) return leave(T, dt);
+    dHold += dt; dMix = Math.min(1, dMix + dt / 2.6);
+    if (!reduce && dHold > 11) diffusionClick();
+    if (dMix >= 1) dA = dB;
+    A = difSet(dA); B = difSet(dB);
+    if (!d.sets[dNext] && dMix >= 1) { if (!dJob) dJob = flowStart(dNext); if (flowRun(dJob, 24)) difSet(dNext); }   // the next one is worked out ahead, a little every frame
+
+    x0 = below ? Math.max(0.02 * w, w / 2 - 250) : textR + 0.045 * w; x1 = below ? Math.min(0.98 * w, w / 2 + 250) : w;
+    R = Math.min(below ? 0.36 * (h - textB) : 0.31 * h, 0.22 * (x1 - x0));
+    yaw = 0.88 + 0.08 * Math.sin(T * 0.17) + 0.22 * lean; pitch = 0.1 + 0.04 * Math.sin(T * 0.13 + 1) + 0.14 * tip;
+    L = (x1 - x0 - 12 - 1.4 * R) / 0.617;                           // the data end just inside the right edge, the noise fading out beside the text
+    cp = [x1 - 5 - 0.347 * L - 0.84 * R, below ? (textB + h) / 2 : h / 2];
+    gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.CULL_FACE); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    for (k = 0; k < 2; k++) {                  // the threads, then the beads at their ends
+      pr = k ? d.bead : d.line; u = pr.u; K.use(pr);
+      gl.uniform2f(u.uRes, w, h); gl.uniform2f(u.uC, cp[0], cp[1]); gl.uniform3f(u.uPtr, px, py, pa); gl.uniform1f(u.uDpr, dpr);
+      gl.uniform4f(u.uTurn, Math.cos(yaw), Math.sin(yaw), Math.cos(pitch), Math.sin(pitch));
+      gl.uniform1f(u.uT, T % 4000); gl.uniform1f(u.uM, dMix); gl.uniform1f(u.uL, L); gl.uniform1f(u.uR, R);
+      c = []; tone.chain.forEach(function (v) { c.push(v[0] / 255, v[1] / 255, v[2] / 255); }); gl.uniform3fv(u['uPal[0]'], c);
+      gl.uniform3f(u.uPale, pale[0] / 255, pale[1] / 255, pale[2] / 255); c = K.rgb(tone.bg); gl.uniform3f(u.uBg, c[0], c[1], c[2]);
+      if (k) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, A.E); K.attr(pr, 'aE', 4, 16, 0); gl.bindBuffer(gl.ARRAY_BUFFER, B.E); K.attr(pr, 'aF', 4, 16, 0);
+        gl.drawArrays(gl.POINTS, 0, DN);
+      } else {
+        gl.bindBuffer(gl.ARRAY_BUFFER, d.S); K.attr(pr, 'aS', 3, 12, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, A.A); K.attr(pr, 'aA', 4, 20, 0); K.attr(pr, 'aKa', 1, 20, 16);
+        gl.bindBuffer(gl.ARRAY_BUFFER, B.A); K.attr(pr, 'aB', 4, 20, 0); K.attr(pr, 'aKb', 1, 20, 16);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, DN * d.V);
+      }
+    }
+  }
+
+  /* ---------- Scene 5: attention, as a wall of glass ----------
+     A language model writes a sentence, one word after the other. The wall is
+     its attention map: a row for every word it writes, a brick in that row for
+     every word up to it, and the light behind a brick shows how much the new
+     word draws on that one. When the sentence is done the next attention head
+     takes over, each with its own habit and its own colour of glass. The bricks
+     are the pressed ones of the thirties: leaves of ice round the middle, each
+     of them bending the light behind the wall its own way.
+     The pointer carries a lamp along the back of the wall and names the words
+     that belong to the brick it is on; a click sends light through the wall and
+     brings on the next head. */
+  var WORDS = ['All', 'models', 'are', 'wrong,', 'but', 'some', 'are', 'useful.'];      // George Box
+  var HEADS = [                                // how much each word looks at the words before it and at itself
+    [[9], [4, 6], [1, 7, 2], [0, 6, 3, 1], [0, 1, 1, 7, 1], [4, 5, 0, 1, 1, 1], [0, 2, 3, 0, 0, 6, 1], [0, 3, 0, 5, 1, 2, 1, 1]],       // meaning
+    [[9], [8, 1], [1, 8, 1], [0, 1, 8, 1], [0, 0, 1, 8, 1], [0, 0, 0, 1, 8, 1], [0, 0, 0, 0, 1, 8, 1], [0, 0, 0, 0, 0, 1, 8, 1]],       // the word just before
+    [[9], [6, 4], [5, 1, 4], [5, 1, 1, 3], [5, 1, 1, 1, 3], [5, 1, 0, 1, 1, 3], [2, 0, 8, 0, 0, 0, 2], [2, 0, 1, 8, 0, 0, 0, 1]]];       // what stood here last time: the second "are" finds the first
+  var GLASS = [                                // the glass of each head, from no light to full light
+    [[44, 20, 10], [112, 56, 22], [186, 112, 42], [232, 178, 92], [252, 226, 164], [255, 250, 236]],       // amber
+    [[8, 28, 34], [18, 72, 80], [48, 130, 130], [120, 186, 172], [198, 228, 208], [246, 254, 248]],        // sea
+    [[40, 14, 26], [106, 36, 58], [176, 78, 86], [228, 144, 126], [248, 208, 180], [255, 248, 240]]];      // rose
+  var att = null, aV = new Float32Array(64), aF = new Float32Array(64), aC = new Float32Array(64), aGoal = new Float32Array(64), aTex = new Uint8Array(256);
+  var aHead = 0, aOld = 0, aRow = -1, aT = 0, aWave = null;
+  var AFS = [
+    'precision highp float;',
+    'uniform vec2 uRes, uO, uLamp, uView, uHead; uniform float uDpr, uS, uT, uDark, uPtr; uniform sampler2D uLit, uIce, uPal;',
+    'float hash(vec2 p) { p = fract(p * vec2(0.1031, 0.11369)); p += dot(p, p.yx + 19.19); return fract((p.x + p.y) * p.x * 7.13 + p.y * 3.7); }',
+    'vec3 glass(float b, float k) { b = clamp(b, 0.0, 1.0) * 0.984 + 0.008; return mix(texture2D(uPal, vec2(b, uHead.x)).rgb, texture2D(uPal, vec2(b, uHead.y)).rgb, k); }',
+    'float room(vec2 v) {',                                        // what stands behind the wall: two lamps in a dim room, and the sky over it
+    '  vec2 a = v - vec2(-0.16, -0.2), b = v - vec2(0.62, 0.34), c = v - vec2(-0.7, 0.55);',
+    '  return 0.3 - 0.16 * v.y + 0.75 * exp(-dot(a, a) * 7.0) + 0.42 * exp(-dot(b, b) * 9.0) + 0.3 * exp(-dot(c, c) * 8.0);',
+    '}',
+    'void main() {',
+    '  vec2 p = vec2(gl_FragCoord.x, uRes.y * uDpr - gl_FragCoord.y) / uDpr, g = (p - uO) / uS, hf = vec2(4.0 * uS), q0 = abs(p - uO - hf) - hf + 7.0;',
+    '  float sd = length(max(q0, 0.0)) + min(max(q0.x, q0.y), 0.0) - 7.0, al = 1.0 - smoothstep(-0.5 / uDpr, 0.5 / uDpr, sd);',
+    '  if (al <= 0.0) {',                                          // light that falls through the wall onto the floor in front of it
+    '    float z = g.y - 8.0; if (z < 0.0 || z > 1.6) { gl_FragColor = vec4(0.0); return; }',
+    '    float sx = (g.x - 4.0) / (1.0 + 0.05 * z) + 4.0, sum = 0.0, hue = 0.0; for (int i = 0; i < 4; i++) { vec4 t = texture2D(uLit, vec2(sx / 8.0, (7.5 - z * 1.5 - float(i)) / 8.0)); sum += t.r * 0.25; hue += t.b * 0.25; }',
+    '    float a = (0.12 + 0.75 * sum) * exp(-z * 2.6) * smoothstep(0.0, 0.5, sx) * smoothstep(8.0, 7.5, sx) * mix(0.5, 0.62, uDark);',
+    '    gl_FragColor = vec4(glass(0.62, hue) * a, a); return;',
+    '  }',
+    '  vec2 id = clamp(floor(g), 0.0, 7.0), f = g - id - 0.5; float px = 0.75 / (uS * uDpr);',
+    '  vec2 q = abs(f) - 0.5 + 0.034 + 0.07; float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.07;',       // distance to the edge of the brick
+    '  float tn = floor(hash(id + 4.0) * 4.0); vec2 t = f; if (tn > 2.5) t = vec2(f.y, -f.x); else if (tn > 1.5) t = -f; else if (tn > 0.5) t = vec2(-f.y, f.x);',   // all from one mould, laid any way round
+    '  vec4 ice = texture2D(uIce, t + 0.5, -0.6); vec2 n = (ice.xy * 2.0 - 1.0) * 1.5;',
+    '  if (tn > 2.5) n = vec2(-n.y, n.x); else if (tn > 1.5) n = -n; else if (tn > 0.5) n = vec2(n.y, -n.x);',
+    '  vec4 own = texture2D(uLit, (id + 0.5) / 8.0), lit = mix(own, texture2D(uLit, (g + n * 0.5) / 8.0), 0.3);',
+    '  vec2 ld = g - uLamp; float lamp = exp(-dot(ld, ld) / 5.0) * uPtr, e = hash(id + 9.0) - 0.5;',
+    '  vec2 v = n * 0.8 - ld * 0.11 + uView + 0.22 * vec2(hash(id + 21.0) - 0.5, hash(id + 33.0) - 0.5);',
+    '  float r = room(v), b = r * (0.46 + 0.1 * e + 0.05 * (4.0 - g.y) / 4.0 + 0.3 * lamp) + lit.r * (0.3 + 0.42 * r) + 0.08 * lamp;',
+    '  b = mix(b, 0.3 + 0.1 * e + 0.5 * lit.r + 0.2 * lamp, smoothstep(-0.11, -0.07, d) * 0.7);',                     // the clear frame round the pressed middle
+    '  vec3 c = glass(b * (1.0 - 0.35 * ice.b) + lit.g * 0.35, own.b);',
+    '  vec2 s = v - vec2(-0.16, -0.2); float sp = exp(-dot(s, s) * 160.0) * smoothstep(0.25, 0.6, length(n)); c += sp * (0.16 + 0.6 * lamp + 0.4 * lit.r);',          // a leaf that shows the lamp itself
+    '  vec2 fn = f / (abs(f.x) + abs(f.y) + 1e-4); float rim = smoothstep(-0.07, -0.045, d) * (1.0 - smoothstep(-0.03, -0.005, d));',
+    '  c += glass(0.75, own.b) * rim * max(0.0, dot(fn, vec2(-0.5, -0.8))) * (0.22 + 0.4 * lit.r + 0.3 * lamp); c *= 1.0 - 0.3 * rim * max(0.0, dot(fn, vec2(0.5, 0.8)));',
+    '  vec3 joint = glass(0.0, own.b) * mix(1.0, 0.45, uDark) + glass(0.5, own.b) * 0.1 * lit.r;',
+    '  c = mix(c, joint, smoothstep(-px, px, d));',
+    '  gl_FragColor = vec4(c * al, al);',
+    '}'];
+  function iceRelief(N) {                      // the mould: how far the glass is tilted at every point of a brick, and how near the edge of a leaf it is
+    var r = rng(23), L = [], out = new Uint8Array(N * N * 4), i, j, k, n, a, R, x, y, dx, dy, u, v, d, m, m2, b, tx, ty, e, sx, sy, sb, f, c;
+    [[4, 0.075], [7, 0.21], [10, 0.36], [12, 0.53], [6, 0.7]].forEach(function (g, ring) {
+      for (n = 0; n < g[0]; n++) {
+        a = (n + 0.5 * (ring & 1) + 0.5 * (r() - 0.5)) / g[0] * TAU; R = g[1] + 0.05 * (r() - 0.5); b = r() * TAU; c = 0.25 + 0.3 * r();
+        L.push([R * Math.cos(a), R * Math.sin(a), Math.cos(a), Math.sin(a), c * Math.cos(b), c * Math.sin(b), 0.45 + 0.4 * r()]);
+      }
+    });
+    for (i = 0; i < N; i++) for (j = 0; j < N; j++) {
+      sx = sy = sb = 0;
+      for (f = 0; f < 4; f++) {
+        x = (j + 0.25 + 0.5 * (f & 1)) / N - 0.5; y = (i + 0.25 + 0.5 * (f >> 1)) / N - 0.5; m = m2 = 9;
+        for (k = 0; k < L.length; k++) {
+          n = L[k]; dx = x - n[0]; dy = y - n[1]; u = dx * n[2] + dy * n[3]; v = dy * n[2] - dx * n[3]; d = Math.sqrt(u * u * 0.2 + v * v);
+          if (d < m) { m2 = m; m = d; b = n; tx = u; ty = v; } else if (d < m2) m2 = d;
+        }
+        v = Math.max(-1, Math.min(1, ty / 0.036)) * b[6] + ty * 2.6; u = tx * 2.4;                 // two faces along a spine, both a little hollow
+        e = 1 - Math.min(1, (m2 - m) / 0.014);
+        sx += b[4] + u * b[2] - v * b[3]; sy += b[5] + u * b[3] + v * b[2]; sb += e;
+      }
+      d = Math.max(Math.abs((j + 0.5) / N - 0.5), Math.abs((i + 0.5) / N - 0.5)); m = 1 - smooth((d - 0.37) / 0.05); k = (i * N + j) * 4;
+      out[k] = Math.round(127.5 + 127.5 * Math.max(-1, Math.min(1, sx / 4 * m / 1.5))); out[k + 1] = Math.round(127.5 + 127.5 * Math.max(-1, Math.min(1, sy / 4 * m / 1.5)));
+      out[k + 2] = Math.round(255 * sb / 4 * m); out[k + 3] = 255;
+    }
+    return out;
+  }
+  function attentionSetup() {
+    var K = G.kit, gl = K.gl, pr = K.program(['attribute vec2 aP;', 'void main() { gl_Position = vec4(aP, 0.0, 1.0); }'], AFS), q = gl.createBuffer(), N = 128, P = new Uint8Array(64 * GLASS.length * 4), i, j, k, a, b, o = 0;
+    if (!pr) return (att = { pr: null });
+    function tex(w, h, data, mip) {
+      var t = gl.createTexture(), f = mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR;
+      gl.bindTexture(gl.TEXTURE_2D, t); if (data) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, data); if (mip) gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, f); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      return t;
+    }
+    for (k = 0; k < GLASS.length; k++) for (i = 0; i < 64; i++) {
+      a = i / 63 * 5; j = Math.min(4, Math.floor(a)); a -= j;
+      for (b = 0; b < 3; b++) P[o++] = Math.round(GLASS[k][j][b] + (GLASS[k][j + 1][b] - GLASS[k][j][b]) * a);
+      P[o++] = 255;
+    }
+    gl.bindBuffer(gl.ARRAY_BUFFER, q); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    return (att = { pr: pr, q: q, ice: tex(N, N, iceRelief(N), true), pal: tex(64, GLASS.length, P), lit: tex(8, 8, null) });
+  }
+  function attentionPlace() {                  // the wall: as tall as the photo, flush with the right edge; the words stand to its left
+    var s = below ? Math.min(0.8 * (h - textB), 0.62 * w) / 8 : 0.776 * h / 8;
+    return { s: s, x: below ? Math.min(w - 8 * s - 4, (w - 8 * s) / 2 + 30) : w - 8 * s, y: (below ? (textB + h) / 2 - 2 : h / 2) - 4 * s };
+  }
+  function weigh(hd, i, j) { return j > i ? 0 : HEADS[hd][i][j] / 9; }
+  function attentionClick(x, y) {
+    var L = attentionPlace(), k;
+    if (aWave) return;
+    for (k = 0; k < 64; k++) aC[k] = 0;
+    aOld = aHead; aHead = (aHead + 1) % HEADS.length; aRow = 7; aT = 0;
+    aWave = { x: Math.max(-1, Math.min(9, (x - L.x) / L.s)), y: Math.max(-1, Math.min(9, (y - L.y) / L.s)), r: 0 };
+  }
+  function attention(T, dt) {
+    var a = att || attentionSetup(), K = G.kit, gl = K.gl, pr = a.pr, u, L = attentionPlace(), i, j, k, d, e = dt ? 1 - Math.exp(-dt * 6) : 1, hi = -1, hj = -1, on, x, y;
+    if (!pr) return leave(T, dt);
+    aT += dt;
+    if (reduce) aRow = 7;
+    else if (aRow < 7 && aT > 0.7) { aRow++; aT = 0; }                  // the next word
+    else if (aRow === 7 && aT > 9) { aRow = -2; aT = 0; }               // the lights go down
+    else if (aRow === -2 && aT > 0.9) { aRow = -1; aT = 0; aOld = aHead; aHead = (aHead + 1) % HEADS.length; for (k = 0; k < 64; k++) aC[k] = 0; }
+    if (aWave) { aWave.r += dt * 8; if (aWave.r > 14) aWave = null; }
+    if (aim && px > L.x && px < L.x + 8 * L.s && py > L.y && py < L.y + 8 * L.s) { hj = Math.floor((px - L.x) / L.s); hi = Math.floor((py - L.y) / L.s); }
+    for (i = 0, k = 0; i < 8; i++) for (j = 0; j < 8; j++, k++) {
+      on = true;
+      if (aWave) {
+        d = Math.sqrt((j + 0.5 - aWave.x) * (j + 0.5 - aWave.x) + (i + 0.5 - aWave.y) * (i + 0.5 - aWave.y)) - aWave.r;
+        on = d < 0; if (on) aGoal[k] = weigh(aHead, i, j);
+        aF[k] = Math.max(aF[k], Math.exp(-d * d / 0.5) * 0.7);
+      } else {
+        x = i < aRow || i === aRow && (reduce || aT > j * 0.05) ? weigh(aHead, i, j) : 0;
+        if (x > aGoal[k] + 0.05) aF[k] = Math.max(aF[k], 0.5 * x);
+        aGoal[k] = x;
+      }
+      if (i === hi && j === hj) aF[k] = Math.max(aF[k], 0.22);
+      aV[k] += (aGoal[k] - aV[k]) * e; aF[k] *= Math.exp(-dt * 2.6); if (on) aC[k] += (1 - aC[k]) * (dt ? 1 - Math.exp(-dt * 4) : 1);
+      aTex[k * 4] = Math.round(255 * aV[k]); aTex[k * 4 + 1] = Math.round(255 * Math.min(1, aF[k])); aTex[k * 4 + 2] = Math.round(255 * aC[k]); aTex[k * 4 + 3] = 255;
+    }
+    x = 4 + 3.4 * Math.sin(T * 0.23); y = 1.8 + 1.3 * Math.sin(T * 0.31 + 1);          // a light that wanders behind the wall until the pointer takes it
+    x += ((px - L.x) / L.s - x) * smooth(pa); y += ((py - L.y) / L.s - y) * smooth(pa);
+
+    gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND);
+    K.use(pr); u = pr.u;
+    gl.bindBuffer(gl.ARRAY_BUFFER, a.q); K.attr(pr, 'aP', 2, 8, 0);
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, a.pal); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, a.ice); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, a.lit);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 8, 8, 0, gl.RGBA, gl.UNSIGNED_BYTE, aTex);
+    gl.uniform1i(u.uLit, 0); gl.uniform1i(u.uIce, 1); gl.uniform1i(u.uPal, 2); gl.uniform2f(u.uHead, (aOld + 0.5) / GLASS.length, (aHead + 0.5) / GLASS.length);
+    gl.uniform2f(u.uRes, w, h); gl.uniform1f(u.uDpr, dpr); gl.uniform2f(u.uO, L.x, L.y); gl.uniform1f(u.uS, L.s);
+    gl.uniform1f(u.uT, T % 4000); gl.uniform1f(u.uDark, dark ? 1 : 0); gl.uniform2f(u.uLamp, x, y); gl.uniform1f(u.uPtr, 0.45 + 0.55 * pa);
+    gl.uniform2f(u.uView, 0.3 * lean + 0.1 * Math.sin(T * 0.2), 0.25 * tip + 0.08 * Math.sin(T * 0.16 + 2));
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    // The words, each beside its own row.
+    ctx.font = (L.s < 21 ? 11 : 12.5) + 'px Inter,"Helvetica Neue",Arial,sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    for (i = 0; i < 8; i++) {
+      on = aRow === -2 ? 1 - smooth(aT / 0.6) : i < aRow ? 1 : i === aRow ? reduce || aWave || i === 7 && aT > 0.5 ? 1 : smooth(aT / 0.4) : 0;
+      if (on <= 0) continue;
+      k = hi >= 0 ? i === hi || i === hj && hj <= hi : i === aRow && i < 7;
+      ctx.fillStyle = k ? (dark ? '#eceef3' : '#1e1e24') : dark ? '#a0a4ae' : '#5f6470'; ctx.globalAlpha = on * (k ? 1 : hi >= 0 ? 0.4 : 0.85);
+      ctx.fillText(WORDS[i], L.x - 12, L.y + (i + 0.5) * L.s + 1);
+    }
+    ctx.globalAlpha = 1; ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
+  }
+
+  /* ---------- Scene 6: the landscape of cell fates ----------
+     Waddington's picture of development, drawn from a density: the height of
+     the ground is minus the logarithm of how likely a cell is to be in that
+     state. At the back all cells are alike; on the way to the front the one
+     valley divides, and divides again, into four fates. Each marble is a cell
+     on its way down. It is pearl while it could still become anything and takes
+     on the colour of a fate as its chances settle on it.
+     The ground gives under the pointer, which is enough to change a fate; a
+     click drops a handful of cells. */
+  var LZ = 1.5, LFALL = 0.5, LDEEP = 0.25, LR = 0.05, LBASE = -0.14;
+  var FATE = [[62, 100, 170], [46, 150, 146], [224, 160, 72], [196, 84, 98]];
+  var lan = null, cells = null, lE = [0, 0, 0, 0], lDent = [0, 0, 0], lNext = 0, lRand = rng(77), lGauss = gaussOf(lRand);
+  function relief(x, z) {                      // the height at (x, z); leaves in lE how much each fate claims the place
+    var v = z / LZ, a = 0.5 * smooth((v - 0.05) / 0.72), b = 0.23 * smooth((v - 0.38) / 0.56), s = 0.3 - 0.19 * smooth(v * 1.08), s2 = 2 * s * s, t = 1 - v - 0.12, sum, F, d;
+    d = x + a + b; lE[0] = Math.exp(-d * d / s2); d = x + a - b; lE[1] = Math.exp(-d * d / s2); d = x - a + b; lE[2] = Math.exp(-d * d / s2); d = x - a - b; lE[3] = Math.exp(-d * d / s2);
+    sum = lE[0] + lE[1] + lE[2] + lE[3];
+    F = s * s / (0.046 - 0.032 * smooth(v / 0.9)) * Math.log((1 + Math.exp(-4 * b * b / s2) + Math.exp(-4 * a * a / s2) + Math.exp(-4 * (a + b) * (a + b) / s2)) / sum);
+    d = LFALL * 0.5 * (t + Math.sqrt(t * t + 0.004)) + LDEEP * (1 - Math.exp(-F)) + 0.09 * smooth((v - 0.93) / 0.07);
+    x -= lDent[0]; z -= lDent[1];
+    return d - lDent[2] * Math.exp(-(x * x + z * z) / 0.045);
+  }
+  var LGROUND = [
+    'uniform vec3 uDent; vec4 fates;',
+    'float relief(vec2 q) {',
+    '  float v = q.y / ' + LZ + ', a = 0.5 * smoothstep(0.05, 0.77, v), b = 0.23 * smoothstep(0.38, 0.94, v), s = 0.3 - 0.19 * smoothstep(0.0, 1.0, v * 1.08), s2 = 2.0 * s * s, t = 0.88 - v;',
+    '  vec4 d = q.x - vec4(-a - b, b - a, a - b, a + b), e = exp(-d * d / s2); float sum = e.x + e.y + e.z + e.w; fates = e / sum;',
+    '  vec3 k = vec3(b, a, a + b); k = exp(-4.0 * k * k / s2); float F = 0.5 * s2 / (0.046 - 0.032 * smoothstep(0.0, 0.9, v)) * log((1.0 + k.x + k.y + k.z) / sum);',
+    '  vec2 o = q - uDent.xy;',
+    '  return ' + LFALL + ' * 0.5 * (t + sqrt(t * t + 0.004)) + ' + LDEEP + ' * (1.0 - exp(-F)) + 0.09 * smoothstep(0.93, 1.0, v) - uDent.z * exp(-dot(o, o) / 0.045);',
+    '}'];
+  var LVIEW = [
+    'uniform vec2 uRes; uniform vec3 uC; uniform vec4 uTurn;',   // uC: centre and scale; uTurn: cos, sin of yaw and pitch
+    'vec4 look(vec3 p) { p.z -= ' + LZ / 2 + '; float x = p.x * uTurn.x + p.z * uTurn.y, d = p.z * uTurn.x - p.x * uTurn.y;',
+    '  vec2 s = uC.xy + uC.z * vec2(x, d * uTurn.w - p.y * uTurn.z); return vec4(s.x / uRes.x * 2.0 - 1.0, 1.0 - s.y / uRes.y * 2.0, -(d * uTurn.z + p.y * uTurn.w) * 0.4, 1.0); }'];
+  function landSetup() {
+    var K = G.kit, gl = K.gl, NX = 150, NZ = 110, A = [], I = [], i, j, k, n, m;
+    var ground = K.program(['precision highp float;', 'attribute vec4 aG; varying vec3 vP; varying vec2 vW;'].concat(LGROUND, LVIEW, [   // aG: place, and for a wall the way it faces (1 right, 2 left, 3 front), negative at its foot
+      'void main() {',
+      '  float y = aG.w < -0.5 ? ' + LBASE + ' : relief(aG.xy), f = abs(aG.w); vP = vec3(aG.x, y, aG.y); vW = f < 0.5 ? vec2(0.0) : f < 1.5 ? vec2(1.0, 0.0) : f < 2.5 ? vec2(-1.0, 0.0) : vec2(0.0, 1.0);',
+      '  gl_Position = look(vP);',
+      '}']), [
+      'precision highp float; varying vec3 vP; varying vec2 vW;'].concat(LGROUND, [
+      'uniform vec3 uFate[4], uHigh, uLow; uniform float uDark, uPx; uniform sampler2D uSh; uniform vec4 uTurn;',
+      'float ring(float y, float w) { return 1.0 - smoothstep(w * 0.5, w * 1.5, abs(fract(y - 0.5) - 0.5)); }',
+      'void main() {',
+      '  vec2 q = vP.xz; float h = relief(q); vec4 f = fates; float sure = clamp((dot(f, f) - 0.25) / 0.75, 0.0, 1.0);',
+      '  vec3 hue = uFate[0] * f.x + uFate[1] * f.y + uFate[2] * f.z + uFate[3] * f.w, L = normalize(vec3(-0.62, 0.72, 0.3)), V = vec3(-uTurn.y * uTurn.z, uTurn.w, uTurn.x * uTurn.z), c;',
+      '  if (vW.x != 0.0 || vW.y != 0.0) {',                        // the cut sides of the block, with the same height lines
+      '    float lit = 0.5 + 0.5 * max(0.0, dot(vec3(vW.x, 0.0, vW.y), normalize(vec3(-0.5, 0.4, 0.8)))), down = (h - vP.y);',
+      '    c = mix(uLow, uHigh, 0.18 + 0.62 * lit); c = mix(c, c * (0.35 + 0.95 * hue), 0.5 * sure * exp(-down * 5.0)); c *= 1.0 - 0.22 * smoothstep(0.0, 0.5, down);',
+      '    c = mix(c, uLow * 0.8, ring(vP.y / 0.045, uPx / 0.045) * 0.2); c += (1.0 - smoothstep(uPx * 0.6, uPx * 1.8, down)) * 0.1;',
+      '    gl_FragColor = vec4(c, 1.0); return;',
+      '  }',
+      '  float e = 0.004, hx = (relief(q + vec2(e, 0.0)) - relief(q - vec2(e, 0.0))) / (2.0 * e), hz = (relief(q + vec2(0.0, e)) - relief(q - vec2(0.0, e))) / (2.0 * e);',
+      '  vec3 N = normalize(vec3(-hx, 1.0, -hz)); float g = length(vec2(hx, hz));',
+      '  float r = 0.12, av = 0.25 * (relief(q + vec2(r, 0.0)) + relief(q - vec2(r, 0.0)) + relief(q + vec2(0.0, r)) + relief(q - vec2(0.0, r))), ao = clamp(1.0 - 2.1 * (av - h), 0.35, 1.12);',
+      '  float sh = 1.0; for (int i = 1; i < 7; i++) { float t = 0.055 * float(i); sh = min(sh, 0.5 + (h + 0.006 + L.y * t - relief(q + L.xz * t)) / (t * 0.5)); } sh = smoothstep(0.0, 1.0, sh);',
+      '  float dif = max(0.0, dot(N, L)), sky = 0.5 + 0.5 * N.y, li = ao * (0.3 * sky + 0.78 * dif * mix(0.35, 1.0, sh));',
+      '  float low = exp(-max(0.0, h - ' + LFALL + ' * 0.5 * (0.88 - q.y / ' + LZ + ' + abs(0.88 - q.y / ' + LZ + '))) / 0.1);',       // 1 on the floor of a valley, 0 on the ridges
+      '  vec3 skin = mix(vec3(1.0), hue * mix(1.1, 1.5, uDark), sure * (0.1 + 0.8 * low)); c = mix(uLow, uHigh, min(li, mix(1.0, 1.12, uDark))) * skin; c += hue * sure * low * mix(0.02, 0.14, uDark);',
+      '  float n = h / 0.045, big = ring(n / 4.0, uPx * g / 0.18), thin = ring(n, uPx * g * 0.8 / 0.045) * smoothstep(0.05, 0.3, g);',
+      '  c = mix(c, mix(uLow * 0.7, hue * 0.6, 0.6 * sure), max(thin * 0.16, big * 0.26) * smoothstep(0.02, 0.15, g) * (1.0 - 0.3 * uDark));',
+      '  vec3 H = normalize(L + V); c += pow(max(0.0, dot(N, H)), 60.0) * sh * mix(0.12, 0.14, uDark) + pow(1.0 - max(0.0, dot(N, V)), 3.0) * mix(-0.3, 0.1, uDark);',
+      '  vec4 s = texture2D(uSh, vec2(q.x * 0.5 + 0.5, q.y / ' + LZ + ')); c = c * (1.0 - 0.55 * s.a) + s.rgb * 0.1;',
+      '  float edge = min(min(1.0 - abs(q.x), q.y), ' + LZ + ' - q.y); c += (1.0 - smoothstep(uPx, uPx * 2.5, edge)) * mix(0.06, 0.1, uDark);',
+      '  gl_FragColor = vec4(c, 1.0);',
+      '}']));
+    var marble = K.program(['precision highp float;', 'attribute vec4 aM; attribute vec3 aC; varying vec3 vC; uniform float uDpr;'].concat(LVIEW, [
+      'void main() { vC = aC; gl_Position = look(aM.xyz); gl_PointSize = 2.0 * aM.w * uC.z * uDpr + 1.5; }']), [
+      'precision mediump float; varying vec3 vC; uniform vec4 uTurn; uniform float uDark, uPt;',
+      'void main() {',
+      '  vec2 p = (gl_PointCoord * 2.0 - 1.0) * vec2(1.0, -1.0); float r = dot(p, p); if (r > 1.0) discard;',
+      '  vec3 n = vec3(p, sqrt(1.0 - r)), L = normalize(vec3(-0.5, 0.68, 0.54)); float l = dot(n, L), up = n.y * 0.5 + 0.5;',
+      '  vec3 c = vC * (0.34 + 0.2 * up + 0.62 * max(0.0, l)); c += vC * pow(max(0.0, dot(n, normalize(vec3(0.5, -0.5, 0.35)))), 2.0) * 0.4;',       // light through the marble gathers on the far side
+      '  c += pow(max(0.0, l), 42.0) * 0.85 + smoothstep(0.25, 0.9, n.y) * pow(1.0 - n.z, 2.0) * 0.5;',
+      '  float a = 1.0 - smoothstep(1.0 - 0.11, 1.0, r); gl_FragColor = vec4(c * a, a);',
+      '}']);
+    var shade = K.program(['attribute vec4 aM; attribute vec3 aC; varying vec4 vC; uniform vec4 uOff;',
+      'void main() { vC = vec4(aC, uOff.w); vec2 q = aM.xz + uOff.xy * aM.w; gl_Position = vec4(q.x, q.y / ' + LZ + ' * 2.0 - 1.0, 0.0, 1.0); gl_PointSize = aM.w * uOff.z * 256.0; }'], [
+      'precision mediump float; varying vec4 vC;',
+      'void main() { vec2 p = gl_PointCoord * 2.0 - 1.0; float a = exp(-dot(p, p) * 4.5) * vC.a * (1.0 - smoothstep(0.7, 1.0, dot(p, p))); gl_FragColor = vec4(vC.rgb * a, a); }']);
+    if (!ground || !marble || !shade) return (lan = { ground: null });
+    function wall(n, f, at) { var o = A.length / 4, i, p; for (i = 0; i <= n; i++) { p = at(i / n); A.push(p[0], p[1], 0, f, p[0], p[1], 0, -f); if (i < n) I.push(o + 2 * i, o + 2 * i + 1, o + 2 * i + 2, o + 2 * i + 2, o + 2 * i + 1, o + 2 * i + 3); } }
+    for (i = 0; i <= NZ; i++) for (j = 0; j <= NX; j++) {
+      A.push(j / NX * 2 - 1, i / NZ * LZ, 0, 0);
+      if (i < NZ && j < NX) { k = i * (NX + 1) + j; I.push(k, k + 1, k + NX + 1, k + 1, k + NX + 2, k + NX + 1); }
+    }
+    wall(NZ, 1, function (t) { return [1, t * LZ]; }); wall(NZ, 2, function (t) { return [-1, t * LZ]; }); wall(NX, 3, function (t) { return [t * 2 - 1, LZ]; });
+    lan = { ground: ground, marble: marble, shade: shade, A: gl.createBuffer(), I: gl.createBuffer(), n: I.length, M: gl.createBuffer(), fb: gl.createFramebuffer(), sh: gl.createTexture(), sw: 256, shh: Math.round(128 * LZ) };
+    gl.bindBuffer(gl.ARRAY_BUFFER, lan.A); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(A), gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, lan.I); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(I), gl.STATIC_DRAW);
+    gl.bindTexture(gl.TEXTURE_2D, lan.sh); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, lan.sw, lan.shh, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, lan.fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, lan.sh, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    cells = []; for (i = 0; i < 40; i++) cells.push({ on: 0, x: 0, z: 0, y: 0, vx: 0, vz: 0, vy: 0, s: 0, rest: 0, out: 0, c: [0, 0, 0] });
+    for (i = 0; i < 900; i++) roll(1 / 45);    // it opens with cells already on their way
+    return lan;
+  }
+  function cellAt(x, z, y) {                   // a new cell: an idle one, or else the one that has rested longest
+    var k, o = null;
+    for (k = 0; k < cells.length; k++) if (!cells[k].on) { o = cells[k]; break; }
+    if (!o && y) { o = cells[0]; for (k = 1; k < cells.length; k++) if (cells[k].rest > o.rest) o = cells[k]; }
+    if (!o) return;
+    o.on = 1; o.x = x; o.z = z; o.y = y; o.vx = 0.1 * lGauss(); o.vz = 0.05; o.vy = 0; o.s = 0; o.rest = 0; o.out = 0;
+  }
+  function roll(dt) {                          // a step of the dynamics: downhill, with drag and a little chance
+    var n, i, j, k, o, p, e = 0.01, gx, gz, f, d, dx, dz, u, sum, sure, r;
+    lNext -= dt; if (lNext <= 0) { for (k = 0, i = 0; k < cells.length; k++) i += cells[k].on; if (i < 30) cellAt(0.09 * lGauss(), 0.13 + 0.03 * lGauss(), 0); lNext = 0.34 + 0.3 * lRand(); }
+    for (k = 0; k < cells.length; k++) {
+      o = cells[k]; if (!o.on) continue;
+      if (o.y > 0 || o.vy > 0) { o.vy -= 5 * dt; o.y += o.vy * dt; if (o.y <= 0) { o.y = 0; o.vy = o.vy < -0.5 ? -0.32 * o.vy : 0; } }
+      else {
+        gx = (relief(o.x + e, o.z) - relief(o.x - e, o.z)) / (2 * e); gz = (relief(o.x, o.z + e) - relief(o.x, o.z - e)) / (2 * e); gz -= o.z < 0.86 * LZ ? 0.3 : 0; f = 1.8 / (1 + gx * gx + gz * gz);
+        d = 0.5 * Math.sqrt(dt) * (1 - 0.8 * o.z / LZ);
+        o.vx += (-f * gx - 2.6 * o.vx) * dt + d * lGauss(); o.vz += (-f * gz - 2.6 * o.vz) * dt + 0.3 * d * lGauss();
+      }
+      o.x = Math.max(-0.96, Math.min(0.96, o.x + o.vx * dt)); o.z = Math.max(0.04, Math.min(LZ - 0.05, o.z + o.vz * dt));
+      if (o.z > 0.8 * LZ && o.vx * o.vx + o.vz * o.vz < 0.003) o.rest += dt;
+      if (o.rest > 5 + 5 * (k % 7) / 7) o.out += dt / 0.8;
+      o.s += (1 - o.s) * (1 - Math.exp(-dt * 6)); if (o.out >= 1) { o.on = 0; o.s = 0; }
+    }
+    for (n = 0; n < 2; n++) for (i = 0; i < cells.length; i++) for (j = i + 1; j < cells.length; j++) {       // cells do not pass through each other
+      o = cells[i]; p = cells[j]; if (!o.on || !p.on || o.y > 0.05 || p.y > 0.05) continue;
+      dx = p.x - o.x; dz = p.z - o.z; d = dx * dx + dz * dz; r = LR * (o.s * (1 - o.out) + p.s * (1 - p.out));
+      if (d >= r * r || d < 1e-9) continue;
+      d = Math.sqrt(d); dx /= d; dz /= d; u = (r - d) * 0.5; o.x -= dx * u; o.z -= dz * u; p.x += dx * u; p.z += dz * u;
+      u = (p.vx - o.vx) * dx + (p.vz - o.vz) * dz; if (u < 0) { u *= 0.55; o.vx += dx * u; o.vz += dz * u; p.vx -= dx * u; p.vz -= dz * u; }
+    }
+  }
+  var lBox = null;
+  function landPlace() {                       // how the block stands: fitted to the space, its right corner on the text column's right edge
+    var Y0 = 0.4, P0 = 0.72, yaw = Y0 + 0.15 * lean, pitch = P0 + 0.1 * tip, S, i, X, V, x, z, a, b;
+    if (!lBox) {
+      lBox = [9, -9, 9, -9];
+      for (i = 0; i < 4 * 41; i++) {           // the outline: round the edge, at the height of the ground and at the foot
+        a = (i % 41) / 20 - 1; b = i / 41 | 0; x = b === 0 ? a : b === 1 ? 1 : b === 2 ? -1 : a; z = b === 0 ? 0 : b === 3 ? LZ : (a + 1) / 2 * LZ;
+        X = x * Math.cos(Y0) + (z - LZ / 2) * Math.sin(Y0); V = ((z - LZ / 2) * Math.cos(Y0) - x * Math.sin(Y0)) * Math.sin(P0);
+        lBox[0] = Math.min(lBox[0], X); lBox[1] = Math.max(lBox[1], X); lBox[2] = Math.min(lBox[2], V - relief(x, z) * Math.cos(P0)); lBox[3] = Math.max(lBox[3], V - LBASE * Math.cos(P0));
+      }
+    }
+    S = Math.min((below ? 0.94 * w : 0.9 * (w - textR)) / (lBox[1] - lBox[0]), (below ? 0.88 * (h - textB) : 0.93 * h) / (lBox[3] - lBox[2]));
+    return { S: S, x: below ? w / 2 - S * (lBox[0] + lBox[1]) / 2 : w - 2 - S * lBox[1], y: (below ? (textB + h) / 2 : h / 2) - S * (lBox[2] + lBox[3]) / 2,
+      cy: Math.cos(yaw), sy: Math.sin(yaw), cp: Math.cos(pitch), sp: Math.sin(pitch) };
+  }
+  function landPick(L, x, y) {                 // the place on the ground under a point of the page
+    var X = (x - L.x) / L.S, Y = (y - L.y) / L.S, t = 0.3, k, D, o = [0, 0];
+    for (k = 0; k < 12; k++) { D = (Y + t * L.cp) / L.sp; o[0] = X * L.cy - D * L.sy; o[1] = X * L.sy + D * L.cy + LZ / 2; t += 0.5 * (relief(Math.max(-1, Math.min(1, o[0])), Math.max(0, Math.min(LZ, o[1]))) - t); }
+    return o;
+  }
+  function landscapeClick(x, y) {
+    var o = landPick(landPlace(), x, y), n, on = Math.abs(o[0]) < 1 && o[1] > 0 && o[1] < LZ;
+    if (!cells) return;
+    for (n = 0; n < 7; n++) cellAt((on ? Math.max(-0.9, Math.min(0.9, o[0])) : 0) + 0.085 * lGauss(), (on ? Math.max(0.08, Math.min(LZ - 0.1, o[1])) : 0.15) + 0.06 * lGauss(), 0.35 + 0.09 * n);
+  }
+  function landscape(T, dt) {
+    var a = lan || landSetup(), K = G.kit, gl = K.gl, L = landPlace(), k, o, u, n, c, s, sum, sure, y, t, M = [], list, D;
+    if (!a.ground) return leave(T, dt);
+    if (pa > 0.01) { o = landPick(L, px, py); lDent[0] = o[0]; lDent[1] = o[1]; }
+    lDent[2] = 0.15 * smooth(pa);
+    for (t = Math.min(dt, 0.06); t > 0; t -= 0.02) roll(Math.min(t, 0.02));
+    list = cells.filter(function (o) { return o.on; });
+    list.forEach(function (o) {
+      y = relief(o.x, o.z); sum = lE[0] + lE[1] + lE[2] + lE[3]; c = [0, 0, 0]; sure = 0;
+      for (k = 0; k < 4; k++) { s = lE[k] / sum; sure += s * s; for (n = 0; n < 3; n++) c[n] += s * FATE[k][n]; }
+      sure = smooth((sure - 0.25) / 0.6); s = LR * o.s * (1 - smooth(o.out)); o.d = o.z * L.cy - o.x * L.sy;
+      o.g = [o.x, y + o.y + s * 0.92, o.z, s].concat(c.map(function (v, n) { return ([238, 236, 232][n] * (1 - sure) + v * sure) / 255; }));
+    });
+    list.sort(function (p, q) { return p.d - q.d; }).forEach(function (o) { for (n = 0; n < 7; n++) M.push(o.g[n]); });
+    gl.bindBuffer(gl.ARRAY_BUFFER, a.M); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(M), gl.DYNAMIC_DRAW);
+
+    // First the shadows, seen from straight above, into a small picture that is then laid over the ground.
+    gl.bindFramebuffer(gl.FRAMEBUFFER, a.fb); gl.viewport(0, 0, a.sw, a.shh); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    K.use(a.shade); K.attr(a.shade, 'aM', 4, 28, 0); K.attr(a.shade, 'aC', 3, 28, 16);
+    gl.uniform4f(a.shade.u.uOff, 0.75, -0.35, 2.6, 0.6); gl.drawArrays(gl.POINTS, 0, list.length);
+    gl.uniform4f(a.shade.u.uOff, 0, 0, 1.7, 0.85); gl.drawArrays(gl.POINTS, 0, list.length);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height);
+
+    gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.BLEND);
+    function view(pr) { K.use(pr); u = pr.u; gl.uniform2f(u.uRes, w, h); gl.uniform3f(u.uC, L.x, L.y, L.S); gl.uniform4f(u.uTurn, L.cy, L.sy, L.cp, L.sp); gl.uniform1f(u.uDark, dark ? 1 : 0); }
+    view(a.ground); gl.bindBuffer(gl.ARRAY_BUFFER, a.A); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, a.I); K.attr(a.ground, 'aG', 4, 16, 0);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, a.sh); gl.uniform1i(u.uSh, 0);
+    gl.uniform3f(u.uDent, lDent[0], lDent[1], lDent[2]); gl.uniform1f(u.uPx, 1 / (L.S * dpr));
+    c = []; FATE.forEach(function (v) { c.push(v[0] / 255, v[1] / 255, v[2] / 255); }); gl.uniform3fv(u['uFate[0]'], c);
+    if (dark) { gl.uniform3f(u.uHigh, 0.5, 0.53, 0.62); gl.uniform3f(u.uLow, 0.07, 0.078, 0.105); } else { gl.uniform3f(u.uHigh, 0.885, 0.895, 0.92); gl.uniform3f(u.uLow, 0.47, 0.52, 0.63); }
+    gl.drawElements(gl.TRIANGLES, a.n, gl.UNSIGNED_SHORT, 0);
+    gl.enable(gl.BLEND);
+    view(a.marble); gl.uniform1f(u.uDpr, dpr); gl.bindBuffer(gl.ARRAY_BUFFER, a.M); K.attr(a.marble, 'aM', 4, 28, 0); K.attr(a.marble, 'aC', 3, 28, 16);
+    gl.drawArrays(gl.POINTS, 0, list.length);
+  }
+
   /* ---------- Shared: drawing, pointer, loop ---------- */
-  var scenes = [protein, galaxy, quantum];
+  var scenes = [protein, galaxy, quantum, diffusion, attention, landscape];
   function draw(T, dt) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
@@ -1254,8 +1795,7 @@
   var swap = document.querySelector('.hero__swap');
   if (swap) {
     swap.addEventListener('click', function () {
-      want = (mode + 1) % MODES.length;
-      if (!dark && MODES[want] === 'galaxy') want = (want + 1) % MODES.length;
+      do want = (want + 1) % MODES.length; while (!ready(want));
       mode = want;
       try { sessionStorage.setItem('fx', MODES[mode]); } catch (e) {}
       dust.length = 0; novae.length = 0; rSpot = -1; fState = 1; fT = 0; fold = 0; next = -1;
@@ -1297,6 +1837,9 @@
     var r = banner.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
     if (MODES[mode] === 'galaxy') nova(mx, my);
     else if (MODES[mode] === 'quantum') { var X0 = bedLeft(), X1 = (below ? 0.92 : 0.94) * w; drop(Math.max(0.04, Math.min(0.96, (mx - X0) / (X1 - X0))), my); }
+    else if (MODES[mode] === 'diffusion') diffusionClick(mx, my);
+    else if (MODES[mode] === 'attention') attentionClick(mx, my);
+    else if (MODES[mode] === 'landscape') landscapeClick(mx, my);
     else refold();
     run();
   });
