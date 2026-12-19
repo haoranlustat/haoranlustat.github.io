@@ -1,7 +1,7 @@
 2027
 ========
-- Yiran Zhou\*, Wenxin Li\*, **Haoran Lu**\*, Qi Gao, Yin Ma, Hai Wei, Kai Wen, Ping Ma (2027). Large-Scale Feature Selection with a Coherent Ising Machine: Methods and Applications to Single-Cell Omics Data. ***AAAI Conference on Artificial Intelligence (AAAI 2027)***, to appear. (\* joint first authors)
-- Xinyi Liu, Yutong Hu, Yingchuan Zhang, Huimin Cheng, **Haoran Lu**, Tao Wang, Wenxuan Zhong, Ping Ma (2027). [Recursive Self-Deterioration: When Coupled Learning Mechanisms Undermine Self-Improvement](https://openreview.net/forum?id=j8GSV186VS). ***International Conference on Learning Representations (ICLR 2027)***, to appear.
+- Yiran Zhou\*, Wenxin Li\*, **Haoran Lu**\*, Qi Gao, Yin Ma, Hai Wei, Kai Wen, Ping Ma (2027). Large-Scale Feature Selection with a Coherent Ising Machine: Methods and Applications to Single-Cell Omics Data. ***AAAI Conference on Artificial Intelligence (AAAI 2027)***, accepted. (\* joint first authors)
+- Xinyi Liu, Yutong Hu, Yingchuan Zhang, Huimin Cheng, **Haoran Lu**, Tao Wang, Wenxuan Zhong, Ping Ma (2027). [Recursive Self-Deterioration: When Coupled Learning Mechanisms Undermine Self-Improvement](https://openreview.net/forum?id=j8GSV186VS). ***International Conference on Learning Representations (ICLR 2027)***, accepted.
 - Yingchuan Zhang, **Haoran Lu**, Yanjun Yang, Jiaheng Cui, Xinyi Liu, Ping Ma, Wenxuan Zhong, Yiping Zhao (2027). Beyond Reconstruction Loss: Cross-Window Consensus Selection for Neural SERS Analyte-Spectrum Recovery. ***Analytical Chemistry***, to appear. (IF 7.3)
 - Huimin Cheng, Shushan Wu, **Haoran Lu**, Terry Ma, Jun Yu, Ping Ma, Wenxuan Zhong (2027). Graphon-Denoised Operator Shrinkage for Robust Node Classification. ***Data Analytics and Topology***, to appear.
 
