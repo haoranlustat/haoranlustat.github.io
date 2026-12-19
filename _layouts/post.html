@@ -1,0 +1,40 @@
+---
+layout: blog
+---
+<article class="post">
+  <p class="post__back"><a href="{{ '/blog/' | relative_url }}">← Blog</a></p>
+  <h1 class="post__title">{{ page.title | replace: '<', '&lt;' | smartify }}</h1>
+  <p class="post__date">{% if page.authors %}{{ page.authors | join: ', ' }} · {% endif %}<time datetime="{{ page.date | date: '%Y-%m-%d' }}">{{ page.date | date: '%B %-d, %Y' }}</time></p>
+  <div class="post__body">
+{{ content }}
+  </div>
+  {% include cite.html %}
+</article>
+{% if page.math %}
+<script>
+MathJax = {
+  tex: { tags: 'ams' },                              // \begin{equation} and \begin{align} get numbers, \eqref refers to them
+  chtml: { matchFontHeight: false, scale: 1.1 },     // formulas in the size of the text
+  options: { menuOptions: { settings: { inTabOrder: false } } },   // the Tab key goes from link to link, not to every formula
+  startup: { pageReady: function () {
+    return MathJax.startup.defaultPageReady().then(function () {
+      var all = [].map.call(document.querySelectorAll('.post mjx-container'), function (f) {
+        // a bracket before a formula and a comma after it stay in its line
+        var box = document.createElement('span'), a = f.previousSibling, z = f.nextSibling, m;
+        f.parentNode.insertBefore(box, f); box.className = 'formula';
+        if (a && a.nodeType === 3 && (m = /[(\[“‘（《「]+$/.exec(a.data))) box.appendChild(a.splitText(m.index));
+        box.appendChild(f);
+        if (z && z.nodeType === 3 && (m = /^[-.,;:!?)\]”’…–—，。；：！？、）》」]+/.exec(z.data))) { z.splitText(m[0].length); box.appendChild(z); }
+        return { box: box, f: f, own: f.hasAttribute('display'), column: box.parentNode.closest('p,li,dd,figcaption,h2,h3,h4') };
+      });
+      // one that is wider than the column gets a line of its own and is scrolled there
+      function fit() {
+        all.forEach(function (x) { x.box.classList.toggle('formula--wide', x.own || !!x.column && x.f.offsetWidth + 12 > x.column.clientWidth); });
+      }
+      fit(); window.addEventListener('resize', fit);
+    });
+  } }
+};
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js"></script>
+{% endif %}

@@ -1,0 +1,36 @@
+{% comment %}
+  "Cite this post": a ready BibTeX entry. The title keeps its capitals (two pairs of braces), and every character that
+  means something to TeX is written so that it prints as itself. A backslash is typed twice here, because `replace`
+  reads one as a command; \, { and } wait behind a stand-in, so that they are not replaced a second time.
+{% endcomment %}
+{% assign tex = page.title
+  | replace: '\', '[[bs]]' | replace: '{', '[[lb]]' | replace: '}', '[[rb]]'
+  | replace: '&', '\\&' | replace: '%', '\\%' | replace: '$', '\\$' | replace: '#', '\\#' | replace: '_', '\\_'
+  | replace: '~', '\\textasciitilde{}' | replace: '^', '\\textasciicircum{}'
+  | replace: '<', '\\textless{}' | replace: '>', '\\textgreater{}' | replace: '|', '\\textbar{}'
+  | replace: '[[bs]]', '\\textbackslash{}' | replace: '[[lb]]', '\\textbraceleft{}' | replace: '[[rb]]', '\\textbraceright{}' %}
+{% assign who = page.authors | join: ' and ' | default: site.author.name %}
+{% assign o = '{' %}{% assign c = '}' %}
+<section class="cite" aria-labelledby="cite-this-post">
+  <div class="cite__head"><h2 id="cite-this-post">Cite this post</h2><button type="button" class="cite__copy" hidden>Copy</button></div>
+  <pre><code>@misc{{ o }}lu{{ page.date | date: '%Y' }}-{{ page.slug | slugify }},
+<span>  author = {{ o }}{{ who | escape }}{{ c }},
+</span><span>  title  = {{ o }}{{ o }}{{ tex | escape }}{{ c }}{{ c }},
+</span><span>  year   = {{ o }}{{ page.date | date: '%Y' }}{{ c }},
+</span><span>  month  = {{ page.date | date: '%b' | downcase }},
+</span><span>  url    = {{ o }}{{ page.url | absolute_url }}{{ c }}
+</span>}</code></pre>
+</section>
+<script>
+(function () {
+  var button = document.querySelector('.cite__copy'), entry = document.querySelector('.cite code'), back;
+  if (!navigator.clipboard) return;   // without it the button stays hidden, and the entry can still be marked by hand
+  button.hidden = false;
+  button.addEventListener('click', function () {
+    navigator.clipboard.writeText(entry.textContent + '\n').then(function () {
+      button.textContent = 'Copied'; clearTimeout(back);
+      back = setTimeout(function () { button.textContent = 'Copy'; }, 1800);
+    });
+  });
+})();
+</script>

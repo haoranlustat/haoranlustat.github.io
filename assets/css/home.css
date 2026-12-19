@@ -196,8 +196,8 @@ a:focus-visible{border-radius:2px}
   html{scroll-padding-top:calc(1.7rem + 56px)}
   .wrap{padding:0 20px}
   .nav__inner{position:relative;height:auto;flex-direction:column;align-items:stretch;gap:8px;padding:12px 20px 10px}
-  /* all six links fit the width down to about 330px; below that the row scrolls */
-  .nav__links{gap:0 6px;justify-content:space-between;font-size:min(15px,3.45vw);line-height:26px;overflow-x:auto;white-space:nowrap;scrollbar-width:none}
+  /* all seven links fit the width down to 320px; below that the row scrolls */
+  .nav__links{gap:0 4px;justify-content:space-between;font-size:min(15px,3.1vw);line-height:26px;overflow-x:auto;white-space:nowrap;scrollbar-width:none}
   .nav__links::-webkit-scrollbar{display:none}
   .nav__theme{position:absolute;top:11px;right:20px}
   .hero{padding-top:4px}

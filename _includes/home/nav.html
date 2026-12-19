@@ -8,6 +8,7 @@
       <a href="{{ '/publication/' | relative_url }}"{% if page.url == '/publication/' %} class="is-current" aria-current="page"{% endif %}>Publications</a>
       <a href="{{ '/presentations/' | relative_url }}"{% if page.url == '/presentations/' %} class="is-current" aria-current="page"{% endif %}>Talks</a>
       <a href="{{ '/teaching/' | relative_url }}"{% if page.url == '/teaching/' %} class="is-current" aria-current="page"{% endif %}>Teaching</a>
+      <a href="{{ '/blog/' | relative_url }}"{% if page.url contains '/blog/' %} class="is-current"{% endif %}{% if page.url == '/blog/' %} aria-current="page"{% endif %}>Blog</a>
       <button id="theme" class="nav__theme" aria-label="Toggle dark mode">◐</button>
     </nav>
   </div>
