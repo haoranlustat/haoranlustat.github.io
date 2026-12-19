@@ -54,7 +54,7 @@
      quantum    a Raman measurement: a laser on a nanorod substrate, the molecules
                 on it, and their spectrum taken apart into its analytes (SERS)
      diffusion  a generative model: threads that lead from noise to data
-     attention  a language model writing a sentence; its attention map is a part of a wall of glass bricks;
+     attention  a sentence as GPT-2 reads it; its real attention map is a part of a wall of glass bricks;
                 a second button lets the wall grow into the background of the whole page
      landscape  cells rolling down Waddington's landscape into their fates
    Each scene answers the pointer in two ways. Moving it: the chain melts where
@@ -63,8 +63,8 @@
    ground gives way.
    Clicking: the protein unfolds or folds again, a star goes off and its shock
    runs through the disc, a drop of a new analyte lands on the substrate, the
-   model gets its next data set, the next attention head lights up, a handful of
-   cells is dropped. */
+   model gets its next data set, the attention map goes four layers deeper, a
+   handful of cells is dropped. */
 (function () {
   var banner = document.querySelector('.hero__banner');
   var cv = document.querySelector('.hero__fx');
@@ -1380,10 +1380,14 @@
   /* ---------- Scene 5: attention, as a wall of glass ----------
      A wall of glass bricks, none of them cut. The photo and the name stand at the
      left, with glass on every side; at the right bricks of half the size show the
-     attention map of a small language model. It writes a sentence, a word to a
-     row, and the bricks beside each word are its attention: one for every word of
-     the sentence, and the light behind a brick shows how much the word of the row
-     draws on that one.
+     attention map of GPT-2 for one sentence, a word to a row. The bricks beside a
+     word are its attention: one for every word of the sentence, and the light
+     behind a brick shows how much the word of the row draws on that one. A word
+     can only look back, so the map is a triangle. The weights of a row add up to
+     one: when its word comes they are the same for all the words so far, and then
+     they gather where the model looks. The map goes through the layers of the
+     model, from the first ones, where a word looks at itself and its neighbours,
+     to the last, where most of them look at "models" and "wrong".
      The glass itself has no colour. What is seen in it is the room behind the
      wall: a light floor, a back wall with curtains in two places, and a dark
      ceiling full of lamps. For every point the line of sight is followed through
@@ -1393,22 +1397,35 @@
      page the room is dim and little more than its lamps is left.
      The pointer carries a lamp along the back of the wall and names the two words
      that belong to a brick of the map; a click sends light through the wall, which
-     changes the colour of the room and brings on the next head.
+     changes the colour of the room and takes the map four layers further.
      A second small button lets the wall grow until it is the background of the
      whole page. It stays one wall, and nothing on the page moves for it: the page
      is laid out on its bricks in any case, and every section, and the menu, gets a
      large frosted pane behind it, so that the text can be read. */
   var SAID = ['All', 'models', 'are', 'wrong,', 'but', 'some', 'are', 'useful.'];      // George Box
-  var HEADS = [                                // how much each word looks at the words before it and at itself, in ninths
-    [[9], [4, 5], [1, 7, 1], [1, 6, 1, 1], [0, 1, 0, 6, 2], [5, 1, 0, 0, 1, 2], [0, 1, 2, 0, 0, 5, 1], [0, 3, 0, 4, 0, 1, 0, 1]],             // what the word is about
-    [[9], [8, 1], [0, 8, 1], [0, 0, 8, 1], [0, 0, 0, 8, 1], [0, 0, 0, 0, 8, 1], [0, 0, 0, 0, 0, 8, 1], [0, 0, 0, 0, 0, 0, 8, 1]],            // the word just before
-    [[9], [0, 9], [0, 0, 9], [0, 0, 0, 9], [0, 0, 0, 0, 9], [7, 0, 0, 0, 0, 2], [0, 0, 7, 0, 0, 0, 2], [0, 0, 0, 7, 0, 0, 0, 2]]];           // the word most like it
-  var ROOM = [                                 // the room in the light of each head: ceiling, wall, curtain, frieze, floor
+  // The weights are real: GPT-2 small on this sentence, a line for each of its twelve layers, the mean of the layer's
+  // heads. For every word they say in per cent how much it draws on the words before it and, last, on itself. Parts of
+  // words are put together, and the share of the mark that starts every text is left out.
+  var LAYERS = [
+    '100|21 79|22 17 61|16 10 16 58|11 8 11 25 45|8 7 10 17 13 45|7 7 21 13 9 10 33|7 6 6 12 7 7 9 46',
+    '100|45 55|27 26 47|18 16 24 42|14 10 14 34 28|10 8 11 28 20 23|7 7 15 24 15 14 18|7 7 9 20 11 10 12 24',
+    '100|69 31|38 40 22|19 15 29 37|10 6 14 54 16|4 5 8 30 36 17|2 3 3 17 22 39 14|3 3 3 13 13 17 20 28',
+    '100|76 24|51 28 21|15 12 31 42|13 5 19 50 13|8 3 6 21 37 25|2 2 2 7 10 56 21|3 3 3 9 9 20 27 26',
+    '100|62 38|24 58 18|13 20 22 45|8 13 11 51 17|4 9 4 18 41 24|3 19 2 11 13 38 14|3 11 3 10 7 8 21 37',
+    '100|67 33|26 52 22|11 17 19 53|10 10 9 52 19|7 16 14 27 23 13|4 14 9 39 11 17 6|6 8 5 18 14 15 11 23',
+    '100|62 38|27 53 20|13 31 27 29|22 17 15 35 11|6 23 11 28 21 11|4 13 4 36 11 25 7|6 12 5 15 10 13 17 22',
+    '100|62 38|20 63 17|12 29 26 33|11 24 14 38 13|4 22 8 26 30 10|3 10 2 41 19 20 5|5 10 5 10 12 13 25 20',
+    '100|43 57|13 62 25|15 28 22 35|15 20 14 39 12|4 23 15 30 20 8|2 3 2 51 19 15 8|6 14 6 17 12 11 12 22',
+    '100|35 65|11 71 18|17 37 19 27|12 28 10 37 13|3 35 8 31 16 7|4 14 5 43 9 12 13|8 22 6 14 7 10 9 24',
+    '100|32 68|10 55 35|12 38 15 35|9 35 8 31 17|3 54 6 19 11 7|4 11 6 54 9 7 9|8 26 7 17 9 6 6 21',
+    '100|39 61|18 42 40|17 34 21 28|14 13 13 37 23|11 22 12 27 15 13|8 14 13 33 10 13 9|10 16 9 23 11 6 4 21'
+  ].map(function (l) { return l.split('|').map(function (r) { return r.split(' ').map(Number); }); });
+  var ROOM = [                                 // the colours of the room, the next ones with every click: ceiling, wall, curtain, frieze, floor
     [[126, 68, 34], [180, 98, 46], [232, 158, 62], [190, 142, 106], [230, 150, 88]],         // amber
     [[22, 70, 84], [40, 118, 130], [188, 212, 186], [122, 164, 166], [152, 200, 196]],       // sea
     [[106, 52, 64], [172, 88, 94], [240, 186, 128], [188, 144, 148], [232, 174, 156]]];      // rose
-  var att = null, aV = new Float32Array(64), aF = new Float32Array(64), aOwn = new Uint8Array(64), aOn = new Float32Array(8), aTex = new Uint8Array(288);
-  var aPos = -1, aT = 0, aHead = 0, aHue = 0, aOld = 0, aWave = null;             // the last word written, the time since, the head that is shown, the colour of the room now and before
+  var att = null, aF = new Float32Array(64), aZ = new Float32Array(64), aU = new Float32Array(64), aOwn = new Uint8Array(64), aOn = new Float32Array(8), aTex = new Uint8Array(288);
+  var aPos = -1, aT = 0, aHead = 2, aHue = 0, aOld = 0, aWave = null;             // the last word that has come, the time since, the layer that is shown (the third one first), the colour of the room now and before
   var wide = false, going = false, grow = 0, view = null, sharp = 1, slow = 0, stir = 0, bar = null, barT = -9;      // the glass across the page: on, on its way back, how many bricks beyond the banner it reaches, the part of it that is drawn; the picture behind the menu, and when it was made
   var ABOUT = 'uniform vec4 uZone, uWords, uMap; bool within(vec2 g, vec4 r) { return g.x > r.x && g.x < r.z && g.y > r.y && g.y < r.w; } float beyond(vec2 g) { return length(max(abs(g - 0.5 * uSize) - 0.5 * uSize, 0.0)); }' +      // how far a point is from the part of the wall in the banner
     'vec4 brick(vec2 g, out vec2 lo, out vec2 hi, out float q, out float word, out float map) {' +                  // the brick at g: its corners, its size, whether it belongs to the words or the map, and its light
@@ -1435,6 +1452,10 @@
     '  c = mix(c, mix(over, frieze * (0.9 + 0.1 * wash), step(1.4, y)), step(y, 3.0));',
     '  return mix(c, over * 0.4, 0.6 * min(line, 1.0));',           // thin dark lines where two surfaces meet
     '}',
+    'vec3 heat(float v) {',                                        // the light behind a brick of the map, from no lamp at all to the strongest, in the colours of the room
+    '  vec3 a = over * mix(0.78, 1.12, uDark), b = over * mix(1.2, 1.75, uDark), c = wall * mix(1.12, 1.62, uDark), d = mix(gold, ground, 0.4) * mix(1.02, 1.8, uDark), e = mix(d, mix(vec3(1.0), gold / max(gold.r, gold.g), 0.22) * mix(1.04, 0.98, uDark), 0.72);',
+    '  return v < 0.28 ? mix(a, b, v / 0.28) : v < 0.52 ? mix(b, c, (v - 0.28) / 0.24) : v < 0.78 ? mix(c, d, (v - 0.52) / 0.26) : mix(d, e, min(1.0, (v - 0.78) / 0.22));',
+    '}',
     'void main() {',
     '  vec2 g = (vec2(gl_FragCoord.x, uH * uDpr - gl_FragCoord.y) / uDpr - uO) / uB, lo, hi; float q, word, map, pane = 0.0, far = beyond(floor(g) + 0.5); if (far > uGrow) { gl_FragColor = vec4(0.0); return; }',
     '  vec4 lit = brick(g, lo, hi, q, word, map); vec2 z0 = fract(g / q) - 0.5; float row = mod(0.5 * (lo.y + hi.y) * 8.0 / uSize.y, 16.0), n = floor(hash(lo + 4.0) * 4.0), m = mod(n + 1.0, 4.0); row = min(row, 16.0 - row);',      // the room is as high as the part of the wall in the banner; further down the page it is seen upside down and upright in turn
@@ -1448,7 +1469,7 @@
     '  over = mix(uRoom[0], uRoom[5], k) * dusk; wall = mix(uRoom[1], uRoom[6], k) * dim; gold = mix(uRoom[2], uRoom[7], k) * dim; frieze = mix(uRoom[3], uRoom[8], k) * dusk; ground = mix(uRoom[4], uRoom[9], k) * dim;',
     '  vec2 at = vec2(g.x, row + q * z0.y), s = (at - vec2(0.5 * uSize.x, 4.5)) / 12.0 + uView;',                       // the room is eight bricks high: each row looks from higher up than the one below it
     '  float side = step(w.x, w.y), low = step(0.0, f.y) * (1.0 - side), high = smoothstep(3.6, 1.2, at.y), u = fract(g.x / uSize.x), run = 0.5 + 0.5 * sin(g.y * 1.7 + lo.x * 2.4) * sin(g.x * 1.3 + lo.y * 1.9), lamp = 0.0, own = map * lit.r, glow = 0.0, core = 0.0;',
-    '  vec3 c = vec3(0.0), mean = mix(mix(mix(wall, gold, 0.15 + 0.5 * (smoothstep(0.3, 0.1, u) + bump(u, 0.565, 0.15))), ground, 0.35 + 0.6 * smoothstep(5.5, 7.5, at.y)), mix(over, frieze, 0.25), 0.9 * high);',
+    '  vec3 c = vec3(0.0), mean = mix(mix(mix(wall, gold, 0.15 + 0.5 * (smoothstep(0.3, 0.1, u) + bump(u, 0.565, 0.15))), ground, 0.35 + 0.6 * smoothstep(5.5, 7.5, at.y)), mix(over, frieze, 0.25), 0.9 * high), trim = frieze;',
     '  {',
     '    vec2 P[4], V[4]; float seen = 0.0, part = pane > 0.5 ? 1.0 : 0.25;',
     '    for (int i = 0; i < 4; i++) {',                            // four lines of sight for every pixel; behind a pane, where all is out of focus, one will do
@@ -1459,6 +1480,7 @@
     '      c += part * room(at + o, a, p, t); P[i] = p; V[i] = a; seen += part * t;',
     '      a -= s; p = g + o + 1.1 * q * a - uLamp; glow += part * exp(-dot(p, p) / 0.035); p = z + 0.8 * a; core += part * exp(-dot(p, p) / 0.06);',      // the lamps close behind the wall
     '    }',
+    '    if (map > 0.5) { mean = vec3(0.0); for (int i = 0; i < 8; i++) { float w0 = 0.7854 * float(i) + 0.4, t; vec2 p; mean += 0.125 * room(vec2(mid.x, row), s + (mod(float(i), 2.0) < 0.5 ? 0.12 : 0.28) * vec2(cos(w0), sin(w0)), p, t); } trim = 1.2 * mean; }',        // on the map the glass must not add any light and shade of its own: this is what the brick shows on the average
     '    if (pane < 0.5) {',
     '    vec2 dx = V[1] - V[0] + V[3] - V[2], dy = V[2] - V[0] + V[3] - V[1];',
     '    float fine = smoothstep(0.05, 0.4, sqrt(dot(dx, dx) + dot(dy, dy))); c = mix(c, mean, fine);',                                                // what is too fine to be seen melts together
@@ -1470,15 +1492,16 @@
     '  }',
     // The clear edge of the brick: two fine lines where the light runs along it, brighter near the lamps.
     '  float hem = smoothstep(0.092, 0.06, e); c = mix(c, mix(mean, over, 0.35), 0.92 * hem) * (1.0 - 0.3 * bump(e, 0.053, 0.006)); lamp *= 1.0 - hem;',
-    '  float rim = smoothstep(0.047 + pe, 0.047 - pe, e); vec3 r = mix(mean, frieze, 0.65) * (0.92 - 0.16 * bump(e, 0.024, 0.009)); r = mix(r, mix(vec3(1.0, 0.95, 0.87), frieze * 1.3, 0.25) * mix(1.0, 0.62, uDark), min(1.0, bump(e0, 0.007, 0.0065) + 0.75 * bump(e, 0.041, 0.006)) * (0.45 + 0.55 * run) * mix(0.7, 1.0, max(side, low)));',
+    '  float rim = smoothstep(0.047 + pe, 0.047 - pe, e); vec3 r = mix(mean, trim, 0.65) * (0.92 - 0.16 * bump(e, 0.024, 0.009)); r = mix(r, mix(vec3(1.0, 0.95, 0.87), trim * 1.3, 0.25) * mix(1.0, 0.62, uDark), min(1.0, bump(e0, 0.007, 0.0065) + 0.75 * bump(e, 0.041, 0.006)) * (0.45 + 0.55 * run) * mix(0.7, 1.0, max(side, low)));',
     '  c = mix(c, r, rim); lamp = mix(lamp, (bump(e0, 0.006, 0.005) + 0.8 * bump(e, 0.039, 0.005)) * (side * high * (0.12 + 1.3 * run * run) + low * 0.35 * run * run), rim);',
     '  float al = (side > 0.5 ? g.y : g.x) * 21.0, no = floor(al) + lo.x * 37.0 * side + lo.y * 53.0 * (1.0 - side) + step(0.0, f.x) * side * 11.0, r1 = hash(vec2(no, 3.0)), r2 = hash(vec2(no, 8.0)), bead = bump((fract(al) - 0.5) / 21.0, 0.018 * (r2 - 0.5), 0.004 + 0.011 * r1 * r1) * bump(e, 0.059, 0.005) * step(0.3, r2);',
     '  lamp += bead * (0.4 + r1) * (side > 0.5 ? 3.0 * high : (1.0 - low) * (1.5 + 2.0 * high)) * (1.0 - pane) * (1.0 - word) * smoothstep(0.07, 0.1, max(w.x, w.y) - 0.014);',
     '  c += (1.0 - c) * low * 0.5 * bump(w.y, 0.074 + 0.004 * sin(g.x * 41.0 + lo.y) + 0.003 * sin(g.x * 97.0), 0.009) * step(w.y, w.x - 0.01) * (0.45 + 0.55 * run) * (1.0 - pane) * (1.0 - word);',
     '  c = mix(c, ground * mix(1.0, 0.85, uDark), 0.4 * (pane + word) * (1.0 - rim));',
     '  vec2 ld = g - uLamp; float near = exp(-dot(ld, ld) / 2.2) * uPtr, ex = 1.0 + 0.1 * sin(g.x * 0.5 + uT * 0.07) * sin(g.y * 0.6 - uT * 0.05);',
-    '  ex = mix(ex, mix(0.72, 0.78, uDark) + 0.5 * own, map) + 0.25 * near * (1.0 - pane) + 0.5 * lit.g + 0.35 * flash;',
-    '  c = c * ex + mix(uRoom[2], uRoom[7], k) * mix(1.0, 0.62, uDark) * (own * (0.16 + 0.7 * core) + 0.8 * glow * uPtr); lamp *= (1.0 + 1.5 * flash) * mix(1.0, 0.45 + 1.2 * own, map);',
+    '  ex = mix(ex, 1.0, map) + 0.25 * near * (1.0 - pane) * (1.0 - 0.6 * map) + 0.5 * lit.g + 0.35 * flash;',
+    '  if (map > 0.5) { vec3 t = clamp(c / max(mean, vec3(0.03)), 0.4, 1.7); float l = dot(t, vec3(0.3, 0.5, 0.2)); t = mix(vec3(l), t, 0.6); c = heat(own * (0.74 + 0.42 * core + 0.3 * (l - 1.0))) * mix(vec3(1.0), t, 0.95 - 0.55 * own); }',      // the room gives the map the pattern of its glass, but no light, so that equal weights look the same in every row
+    '  c = c * ex + mix(uRoom[2], uRoom[7], k) * mix(1.0, 0.62, uDark) * 0.8 * glow * mix(uPtr, 1.2 * (uPtr - 0.35), map); lamp *= (1.0 + 1.5 * flash) * mix(1.0, 0.05 + 0.45 * own, map);',
     '  float joint = smoothstep(-pe, pe, e0);',
     '  gl_FragColor = vec4(mix(uRoom[0] * 0.14, c, joint), joint * min(1.0, lamp * 0.125));',
     '}'];
@@ -1599,10 +1622,10 @@
   function attentionClick(x, y) {
     var b = attentionPlace().b;
     if (aWave) { aWave.then = [x, y]; return; }                         // one light after the other
-    aWave = { x: x / b, y: y / b, r: 0 }; aOld = aHue; aHue = (aHue + 1) % ROOM.length; aHead = (aHead + 1) % HEADS.length; aPos = 7; aT = 0;
+    aWave = { x: x / b, y: y / b, r: 0 }; aOld = aHue; aHue = (aHue + 1) % ROOM.length; aHead = (aHead + 4) % LAYERS.length; aPos = 7; aT = 0;
   }
   function attention(T, dt) {
-    var a = att || attentionSetup(), K = G.kit, gl = K.gl, pr = a.pr, u, L = attentionPlace(), b = L.b, V, i, j, k, e = dt ? 1 - Math.exp(-dt * 6) : 1, x, y, c = [], hi = -1, hj = -1, v;
+    var a = att || attentionSetup(), K = G.kit, gl = K.gl, pr = a.pr, u, L = attentionPlace(), b = L.b, V, i, j, k, e = dt ? 1 - Math.exp(-dt * 4) : 1, x, y, c = [], hi = -1, hj = -1, v, all;
     if (!pr) return leave();
     if (wide) {
       grow = Math.max(0, Math.min(1e4, grow + dt * (going ? -(8 + 1.6 * Math.min(grow, 60)) : 3 + 1.5 * grow)));
@@ -1612,25 +1635,31 @@
     }
     V = wide && view || { x: 0, y: 0, w: w, h: h, d: dpr };
 
-    // The sentence is written once, word by word, and then stays. After that the heads take turns, row by row; or,
-    // where somebody has clicked, the next one comes with the light.
+    // The sentence comes once, word by word, and then stays. After that the map goes on to the next layer from time
+    // to time, row by row; where somebody has clicked, it goes four layers further, together with the light.
     function passed(x, y) { x -= aWave.x; y -= aWave.y; return x * x + y * y < aWave.r * aWave.r; }
     aT += dt;
     if (reduce) aPos = 7;
     else if (aPos < 7) { if (aT > 0.6) { aPos++; aT = 0; } }
-    else if (aT > 14 && !aWave) { aHead = (aHead + 1) % HEADS.length; aT = 0; }
+    else if (aT > 9 && !aWave) { aHead = (aHead + 1) % LAYERS.length; aT = 0; }
     x = (px / b - L.map[0]) * 2; y = (py / b - L.map[1]) * 2;
     if (aim && y > 0 && y < 8 && px / b > L.words[0] && x < 8) { hi = Math.floor(y); hj = x < 0 ? hi : Math.floor(x); }
-    for (i = 0, k = 0; i < 8; i++) {
-      aOn[i] += ((i <= aPos ? 1 : 0) - aOn[i]) * e;
+    for (i = 0; i < 8; i++) {
+      aOn[i] += ((i <= aPos ? 1 : 0) - aOn[i]) * e; all = 0;
       v = i * 36; aTex[v] = aTex[v + 1] = 0; aTex[v + 2] = 255 * aOn[i] * (hi < 0 || i === hi || i === hj ? 1 : 0.6); aTex[v + 3] = 255;
-      for (j = 0; j < 8; j++, k++) {
+      for (j = 0, k = i * 8; j <= i; j++, k++) {                         // a softmax, like the model's own: the row adds up to one at every moment of a change
         if (aWave ? passed(L.map[0] + (j + 0.5) / 2, L.map[1] + (i + 0.5) / 2) : reduce || aPos < 7 || aT > 0.16 * i + 0.05 * j) aOwn[k] = aHead;
-        v = i > aPos || i === aPos && aPos < 7 && aT < 0.04 * (j + 1) ? 0 : (HEADS[aOwn[k]][i][j] || 0) / 9;
-        if (v > aV[k] + 0.3 && aF[k] < 0.05) aF[k] = 0.35 * v;
+        v = Math.log(LAYERS[aOwn[k]][i][j] + 0.5);
+        if (reduce) aZ[k] = v;
+        else if (i > aPos) aZ[k] = aU[k] = 0;
+        else { aU[k] += (9 * (v - aZ[k]) - 6 * aU[k]) * dt; aZ[k] += aU[k] * dt; }          // a spring without any swing
+        all += Math.exp(aZ[k]);
+      }
+      for (j = 0, k = i * 8; j < 8; j++, k++) {
         if (i === hi && j === hj) aF[k] = Math.max(aF[k], 0.2);
-        aV[k] += (v - aV[k]) * e; aF[k] *= Math.exp(-dt * 2.6);
-        v = i * 36 + j * 4 + 4; aTex[v] = 255 * aV[k]; aTex[v + 1] = 255 * Math.min(1, aF[k]); aTex[v + 2] = 0; aTex[v + 3] = 255;
+        aF[k] *= Math.exp(-dt * 2.6);
+        v = i * 36 + j * 4 + 4; aTex[v] = j > i ? 0 : 255 * aOn[i] * (0.07 + 0.93 * Math.pow(Math.min(1, Math.exp(aZ[k]) / all / 0.6), 0.78));      // the smallest weight is still a little brighter than a word that has yet to come
+        aTex[v + 1] = 255 * aF[k]; aTex[v + 2] = 0; aTex[v + 3] = 255;
       }
     }
 
