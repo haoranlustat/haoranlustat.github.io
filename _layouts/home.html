@@ -5,22 +5,21 @@
 </head>
 <body>
 {% include home/nav.html %}
-{% comment %} /glass/ is this page once more, opened on the wall of glass (_pages/glass.md): what it says is taken from the homepage. {% endcomment %}
+{% comment %} /glass/ is this page once more, only that it opens with the wall of glass (_pages/glass.md): what it says is taken from the homepage. {% endcomment %}
 {% assign home = page %}{% if page.art %}{% assign home = site.pages | where: "permalink", "/" | first %}{% endif %}
 
 <main id="top" class="wrap">
   <section class="hero">
     <div class="hero__banner">
       <canvas class="hero__fx" aria-hidden="true"></canvas>
-      {% unless page.art %}<button class="hero__swap" type="button" aria-label="Switch animation" title="Switch animation"></button>{% endunless %}
+      <button class="hero__swap" type="button" aria-label="Switch animation" title="Switch animation"></button>
       <img class="hero__photo" width="220" height="240" src="{{ '/images/' | append: site.author.avatar | relative_url }}" alt="{{ site.author.name }}">
       <div class="hero__id">
         <h1>{{ site.author.name }}</h1>
         <p class="hero__role"><span>{{ home.role | replace: ', ', ',</span> <span>' }}</span></p>
       </div>
-      {% if page.art %}<a class="hero__down" href="#about" aria-label="Scroll down"></a>{% endif %}
     </div>
-    <div class="hero__main"{% if page.art %} id="about"{% endif %}>
+    <div class="hero__main">
       <div class="hero__text">
         <div class="hero__bio">{{ content }}</div>
         <p class="links">
