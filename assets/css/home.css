@@ -101,6 +101,7 @@ html[data-spreading] :is(a,.nav__theme,.news__date,.card__authors,.card__venue,.
 .hero__role{color:var(--muted);margin:0;font-size:max(13px,calc(var(--b)*.3));line-height:1.55;font-weight:500}
 .hero__role span{display:block;white-space:nowrap}
 .hero__bio p{margin:0 0 14px;text-wrap:pretty}
+.hero__bio a,.hero__bio .keep{white-space:nowrap}   /* a name stays on one line */
 .hero__photo{position:absolute;z-index:1;left:calc(var(--b)*1.024);top:calc(var(--b)*1.024);width:calc(var(--b)*2.952);height:calc(var(--b)*3.952);object-fit:cover;border-radius:4px;cursor:auto}
 .links{margin:calc(18px + var(--s,0px)) 0 0;display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;font-size:.9375rem;font-weight:500}
 .links a{display:inline-flex;align-items:center;gap:6px}
