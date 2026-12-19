@@ -83,6 +83,8 @@
   var TAU = Math.PI * 2;
   var MODES = ['protein', 'galaxy', 'quantum', 'diffusion', 'attention', 'landscape'], want = 0, mode = 0;   // want: the scene chosen; mode: the one shown
   try { want = mode = Math.max(0, MODES.indexOf(sessionStorage.getItem('fx'))); } catch (e) {}
+  var ART = root.hasAttribute('data-art');     // /glass/, the page for friends: the same page, opened on the wall, which fills the window and lies behind all of it; nothing of this is kept for the homepage
+  if (ART) want = mode = MODES.indexOf('attention');
   var w = 0, h = 0, dpr = 1;
   var shade = 0, dark = false, fading = false;                     // how dark the page is, 0 to 1; whether it is more dark than light; whether it is on its way from one to the other
   var cx = -1, cy = -1, px = 0, py = 0, lx = 0, ly = 0, pa = 0, aim = 0, placed = false;
@@ -1454,7 +1456,7 @@
     [[106, 52, 64], [172, 88, 94], [240, 186, 128], [188, 144, 148], [232, 174, 156]]];      // rose
   var att = null, aF = new Float32Array(64), aZ = new Float32Array(64), aU = new Float32Array(64), aOwn = new Uint8Array(64), aOn = new Float32Array(8), aTex = new Uint8Array(288);
   var aPos = -1, aT = 0, aHead = 2, aHue = 0, aOld = 0, aWave = null;             // the last word that has come, the time since, the layer that is shown (the third one first), the colour of the room now and before
-  var wide = false, going = false, grow = 0, view = null, sharp = 1, slow = 0, stir = 0, bar = null, barT = -9;      // the glass across the page: on, on its way back, how many bricks beyond the banner it reaches, the part of it that is drawn; the picture behind the menu, and when it was made
+  var wide = false, going = false, grow = 0, view = null, sharp = 1, slow = 0, stir = 0, bar = null, barT = -9, above = 0, under = 0;      // the glass across the page: on, on its way back, how many bricks beyond the banner it reaches, the part of it that is drawn; the picture behind the menu, and when it was made; on /glass/ the rows of bricks between the menu and the banner, and those between the banner and the lower edge of the window
   var ABOUT = 'uniform vec4 uZone, uWords, uMap; bool within(vec2 g, vec4 r) { return g.x > r.x && g.x < r.z && g.y > r.y && g.y < r.w; } float beyond(vec2 g) { return length(max(abs(g - 0.5 * uSize) - 0.5 * uSize, 0.0)); }' +      // how far a point is from the part of the wall in the banner
     'vec4 brick(vec2 g, out vec2 lo, out vec2 hi, out float q, out float word, out float map) {' +                  // the brick at g: its corners, its size, whether it belongs to the words or the map, and its light
     ' q = within(g, uZone) ? 0.5 : 1.0; lo = floor(g / q) * q; hi = lo + q; word = map = 0.0;' +
@@ -1463,7 +1465,7 @@
     ' return vec4(0.0); }';
   var AFS = [                                  // the wall; alpha: how strongly a lamp shines here
     'precision highp float;',
-    'uniform vec4 uPane, uPhoto, uSheet[8]; uniform vec3 uWave, uRoom[10]; uniform vec2 uO, uLamp, uView, uSize; uniform float uB, uH, uDpr, uT, uDark, uPtr, uGrow; uniform sampler2D uLit, uIce;', ABOUT,
+    'uniform vec4 uPane, uPhoto, uSheet[8]; uniform vec3 uWave, uRoom[10]; uniform vec2 uO, uLamp, uView, uSize, uTall; uniform float uB, uH, uDpr, uT, uDark, uPtr, uGrow; uniform sampler2D uLit, uIce;', ABOUT,
     'vec3 over, wall, gold, frieze, ground; const vec2 KEEP = vec2(0.996109, 0.003891);',
     'float hash(vec2 p) { p = fract((p + 64.0) * vec2(0.1031, 0.11369)); p += dot(p, p.yx + 19.19); return fract((p.x + p.y) * p.x * 7.13 + p.y * 3.7); }',
     'float bump(float x, float m, float s) { x = (x - m) / s; return exp(-x * x); }',
@@ -1486,7 +1488,7 @@
     '}',
     'void main() {',
     '  vec2 g = (vec2(gl_FragCoord.x, uH * uDpr - gl_FragCoord.y) / uDpr - uO) / uB, lo, hi; float q, word, map, pane = 0.0, far = beyond(floor(g) + 0.5); if (far > uGrow) { gl_FragColor = vec4(0.0); return; }',
-    '  vec4 lit = brick(g, lo, hi, q, word, map); vec2 z0 = fract(g / q) - 0.5; float row = mod(0.5 * (lo.y + hi.y) * 8.0 / uSize.y, 16.0), n = floor(hash(lo + 4.0) * 4.0), m = mod(n + 1.0, 4.0); row = min(row, 16.0 - row);',      // the room is as high as the part of the wall in the banner; further down the page it is seen upside down and upright in turn
+    '  vec4 lit = brick(g, lo, hi, q, word, map); vec2 z0 = fract(g / q) - 0.5; float row = mod((0.5 * (lo.y + hi.y) + uTall.x) * 8.0 / uTall.y, 16.0), n = floor(hash(lo + 4.0) * 4.0), m = mod(n + 1.0, 4.0); row = min(row, 16.0 - row);',      // the room is as high as the part of the wall in the banner, or on /glass/ in the window; further down the page it is seen upside down and upright in turn
     '  if (within(g, uPhoto)) { gl_FragColor = vec4(uRoom[0] * 0.14, 0.0); return; }',             // the photo hides this part
     '  if (within(g, uPane)) { lo = uPane.xy; hi = uPane.zw; pane = 1.0; }',          // the pane behind the name
     '  else if (far > 0.01) for (int i = 0; i < 8; i++) if (within(g, uSheet[i])) { lo = uSheet[i].xy; hi = uSheet[i].zw; pane = 1.0; }',          // the panes behind the rest of the page
@@ -1619,6 +1621,7 @@
   var sheets = [].slice.call(document.querySelectorAll('.hero__main,.section,.foot')), rects = [], spread = null;
   function attentionPage(L) {                  // the glass across the page: which bricks belong to the panes behind the sections
     var r0;
+    if (ART) { r0 = getComputedStyle(banner); above = Math.round(parseFloat(r0.marginTop) / L.b) || 0; under = Math.round(parseFloat(r0.marginBottom) / L.b) || 0; }
     if (wide && !attentionOn()) { wide = going = false; grow = 0; try { sessionStorage.setItem('glass', ''); } catch (e) {} }
     if (spread) spread.setAttribute('aria-pressed', wide && !going ? 'true' : 'false');
     root.toggleAttribute('data-glass', wide && !going);
@@ -1698,7 +1701,7 @@
       if (aWave.r * aWave.r > x * x + y * y) { c = aWave.then; aWave = null; if (c) attentionClick(c[0], c[1]); c = []; }
     }
     // A lamp wanders behind the wall until the pointer takes it.
-    x = L.n * (0.5 + (wide ? 0.9 : 0.55) * Math.sin(T * 0.11)); y = L.rows * (0.45 + 0.35 * Math.sin(T * 0.23 + 1));
+    x = L.n * (0.5 + (wide ? 0.9 : 0.55) * Math.sin(T * 0.11)); y = 0.45 * L.rows + 0.35 * (above + L.rows + under) * Math.sin(T * 0.23 + 1);
     if (wide) y += Math.max(0, -banner.getBoundingClientRect().top / b);
     x += (px / b - x) * smooth(pa); y += (py / b - y) * smooth(pa);
 
@@ -1721,7 +1724,7 @@
       }
       pass(pr, 0, [a.lit, a.ice]); place(); gl.uniform1i(u.uLit, 0); gl.uniform1i(u.uIce, 1);
       gl.uniform3fv(u['uRoom[0]'], c);
-      gl.uniform4fv(u.uPhoto, L.photo); gl.uniform3f(u.uWave, aWave ? aWave.x : 0, aWave ? aWave.y - down : 0, aWave ? aWave.r : -1);
+      gl.uniform4fv(u.uPhoto, L.photo); gl.uniform2f(u.uTall, ART ? above + 1 : 0, ART ? above + 1 + L.rows + under : L.rows); gl.uniform3f(u.uWave, aWave ? aWave.x : 0, aWave ? aWave.y - down : 0, aWave ? aWave.r : -1);
       gl.uniform1f(u.uT, T % 4000); gl.uniform2f(u.uLamp, x, y - down); gl.uniform1f(u.uPtr, 0.35 + 0.65 * pa);
       gl.uniform2f(u.uView, 0.16 * lean + 0.12 * Math.sin(T * 0.09), -0.07 * tip + 0.04 * Math.sin(T * 0.13 + 2));
       gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -1731,10 +1734,10 @@
       return H;
     }
     // The bar at the top stays in the window while the page scrolls, so the glass behind the menu is a picture of its
-    // own: the row of the wall above the banner, drawn first and copied. It need not be made anew for every frame.
+    // own: the uppermost row of the wall, drawn first and copied. It need not be made anew for every frame.
     if (wide && bar && (aWave || reduce || grow < 1e4 || bar.shade !== shade || !(T - barT < 0.1))) {
-      i = -document.body.getBoundingClientRect().top; j = banner.getBoundingClientRect().top + i; k = Math.round(24 * V.d) / V.d; barT = T; bar.shade = shade;      // how far the page is scrolled, the height of the bar with the gap under it, and the margin that is cut off
-      v = paint({ x: V.x, y: -j - k, w: V.w, h: j + 2 * k, d: V.d }, [-1, -j / b, L.n + 1, 0], i / b);
+      i = -document.body.getBoundingClientRect().top; j = banner.getBoundingClientRect().top + i - above * b; k = Math.round(24 * V.d) / V.d; barT = T; bar.shade = shade;      // how far the page is scrolled, the height of the bar with the gap under it, and the margin that is cut off
+      v = paint({ x: V.x, y: -above * b - j - k, w: V.w, h: j + 2 * k, d: V.d }, [-1, -above - j / b, L.n + 1, -above], i / b);
       var bw = Math.round(V.w * V.d), bh = Math.round(j * V.d);
       if (bar.width !== bw || bar.height !== bh) { bar.width = bw; bar.height = bh; bar.style.height = j + 'px'; }
       bar.classList.toggle('is-over', i > 1);
@@ -2010,7 +2013,7 @@
     bar = document.createElement('canvas'); bar.className = 'nav__glass'; bar.setAttribute('aria-hidden', 'true'); bar.ink = bar.getContext('2d');
     document.querySelector('.nav').insertBefore(bar, document.querySelector('.nav').firstChild);
   }
-  try { if (G && attentionOn() && sessionStorage.getItem('glass')) { wide = true; grow = 1e4; } } catch (e) {}
+  try { if (G && attentionOn() && (ART || sessionStorage.getItem('glass'))) { wide = true; grow = 1e4; } } catch (e) {}
   tint();
   buttons();
   size();
@@ -2043,6 +2046,17 @@
   if (window.ResizeObserver) {                 // pictures that arrive, or the list of awards unfolding, change the height of a section, and with it the panes
     var held = new ResizeObserver(function () { if (wide) { attentionPage(attentionPlace()); if (reduce) size(); } });
     sheets.forEach(function (s) { held.observe(s); });
+  }
+  if (ART) {                                   // the banner keeps to the middle of the window; and the page opens in the dark, until the light behind the wall comes up
+    window.addEventListener('resize', function () { var s = getComputedStyle(banner), b = attentionPlace().b; if (Math.round(parseFloat(s.marginTop) / b) !== above || Math.round(parseFloat(s.marginBottom) / b) !== under) size(); });
+    var photo = document.querySelector('.hero__photo'), missing = 2, light = function () {
+      if (--missing || root.hasAttribute('data-lit')) return;
+      requestAnimationFrame(function () { requestAnimationFrame(function () { root.setAttribute('data-lit', ''); aT = -1.2; }); });
+    };
+    aT = -99;                                  // the sentence waits for the light
+    if (photo && !photo.complete) { photo.addEventListener('load', light); photo.addEventListener('error', light); } else light();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(light); else light();
+    setTimeout(function () { if (missing > 0) { missing = 1; light(); } }, 1500);
   }
   window.addEventListener('scroll', function () { if (wide) { stir = performance.now(); if (reduce) draw(t0 + performance.now() / 1000, 0); } }, { passive: true });
   if (reduce) return;

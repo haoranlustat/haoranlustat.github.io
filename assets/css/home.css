@@ -89,6 +89,19 @@ html[data-glass] .section::before,html[data-glass] .foot::before{opacity:0}
 html[data-spreading]:not([data-fading]) :is(body,.nav){transition:background-color .9s,border-color .9s}
 html[data-spreading]:not([data-fading]) :is(.section,.foot)::before{transition:opacity .9s}
 html[data-spreading]:not([data-fading]) :is(a,.nav__theme,.news__date,.card__authors,.card__venue,.foot){transition:color .9s,border-color .9s}
+/* /glass/, a page for friends: the same page, opened on the wall. Whole rows of bricks above the banner and below it
+   (--up, --down) bring it to the middle of the window, and the rest of the page begins under the lower edge. The page
+   opens in the dark, and the light behind the wall comes up: home.js sets data-lit when there is something to see. */
+html[data-art]{--bar:58px;--high:6;--up:calc(var(--b)*3);--down:calc(var(--b)*4)}
+@supports(width:round(down,1px,1px)){html[data-art]{--free:calc(100svh - var(--bar) - var(--b)*var(--high));--up:max(0px,round(down,var(--free)/2,var(--b)));--down:max(0px,round(up,var(--free) - var(--up),var(--b)))}}
+html[data-art] .hero__banner{margin:var(--up) 0 var(--down)}
+html[data-art]::after{content:"";position:fixed;inset:0;z-index:40;background:#170b05;pointer-events:none;transition:opacity 2s cubic-bezier(.4,0,.3,1),visibility 0s 2s;animation:lit 1s 4s forwards}
+html[data-art][data-lit]::after{opacity:0;visibility:hidden}
+@keyframes lit{to{opacity:0;visibility:hidden}}
+@media(prefers-reduced-motion:reduce){html[data-art]::after{display:none}}
+.hero__down{position:absolute;z-index:3;left:calc(50% + var(--b)/2 - 20px);bottom:calc(var(--up) - var(--free) + 10px);width:40px;height:30px;display:grid;place-items:center;opacity:.7;transition:opacity .25s}   /* in the middle of a brick, at the lower edge of the window */
+.hero__down::before{content:"";width:11px;height:11px;margin-top:-5px;border:solid var(--ink);border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+.hero__down:hover{opacity:1}
 .hero__banner[data-grab]{cursor:grabbing}
 .hero__id{cursor:auto}
 .hero__folds{position:absolute;bottom:0;z-index:2;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;width:15rem;pointer-events:none;opacity:.2;transition:opacity .25s}
@@ -201,6 +214,7 @@ a:focus-visible{border-radius:2px}
   .nav__links::-webkit-scrollbar{display:none}
   .nav__theme{position:absolute;top:11px;right:20px}
   .hero{padding-top:4px}
+  html[data-art]{--bar:calc(1.7rem + 61px)}
   html{--b:calc((100vw - 40px)/var(--n))}
   .hero__folds button{width:34px;height:28px}
   .card{flex-direction:column;align-items:stretch;gap:16px}
@@ -211,6 +225,7 @@ a:focus-visible{border-radius:2px}
 }
 @media(max-width:579px){
   html{--n:8}
+  html[data-art]{--high:10}
   .hero__banner{height:calc(var(--b)*10);--fx-end:93%}
   .hero__photo{width:calc(var(--b)*1.952);height:calc(var(--b)*2.952)}
   .hero__id{left:calc(var(--b)*3);width:calc(var(--b)*4);height:calc(var(--b)*3)}
