@@ -563,7 +563,8 @@
      by helix and strand by strand the pieces swing into place. After a while
      it unfolds and the next protein takes its turn; once one is picked with the
      buttons under the scene, that one stays. Near the pointer the ribbons melt
-     back to thread and shake, as if heated, and a drag turns the molecule.
+     back to thread and shake, as if heated, and a drag turns the molecule. A
+     click folds it, or unfolds it if it is folded.
      Data: the alpha-carbon positions and secondary structure of PDB entries,
      2 characters a coordinate; lig: the atoms and bonds of what the protein holds. */
   var FOLDS = [
@@ -586,6 +587,7 @@
   var pick = 0, next = -1, held = false;       // the protein shown, the one to come once this has unfolded, and whether the visitor chose it
   try { i = FOLDS.map(function (f) { return f.pdb; }).indexOf(sessionStorage.getItem('fold')); if (i >= 0) { pick = i; held = true; } } catch (e) {}
   var fState = 1, fT = 0, fold = 0, HR = 0.9, FOLD_S = 7, HOLD_S = 12;
+  var quick = false, pace = 1, asked = 0, still = null;        // whether a click has told it to fold, how fast it goes, when the last click was, and where, for as long as the pointer stays there
   var turnY = 0, turnX = 0, velY = 0, grab = null, calm = 1;   // the turn given by a drag, its momentum, the drag itself, and how far the heat is held back
   var textR = 0, textB = 0;                    // right edge of the name and the line under it, and bottom edge of them and the photo, within the banner
   var below = false;                           // no room beside the text (phones): the scene goes in the strip under it
@@ -756,26 +758,35 @@
     if (below) return { x: 0.5 * w, y: (textB + 8 + h - 46) / 2, rx: 0.42 * w, ry: (h - 54 - textB) / 2, x0: 0.04 * w, x1: 0.96 * w };
     return { x: berth(0), y: h / 2, rx: berth(2.6) - berth(0), ry: h / 2 - 20, x0: berth(-3.3), x1: w };
   }
-  function refold() {                          // a click: unfold if it is folded or folding, fold if it is not
-    if (fState === 1 || fState === 2) { fState = 3; fT = (1 - fold) * 3.2; }
-    else { next = -1; mark(); fState = 1; fT = fold * FOLD_S; }
+  // A click answers to what one sees, not to what the scene was about to do: what looks folded unfolds, and anything else
+  // folds, faster than it would by itself. A chain that had just begun to fold used to come apart again, and the second
+  // half of a double click to undo the first.
+  function refold() {
+    var now = performance.now();
+    if (now - asked < 350) return;
+    asked = now;
+    if (next >= 0) quick = true;               // another protein has been chosen and is on its way: that one folds
+    else if (fold > 0.85) { fState = 3; fT = (1 - fold) * 3.2; quick = false; pace = 3; }
+    else foldUp();
   }
+  function foldUp() { next = -1; mark(); fState = 1; fT = fold * FOLD_S; quick = true; pace = 5; }        // with a push at first, so that the click is seen to do something
   function choose(k) {                         // a button: this one unfolds, quickly, and the chosen one folds
     held = true;
     try { sessionStorage.setItem('fold', FOLDS[k].pdb); } catch (e) {}
-    if (k === pick && next < 0) { if (fState === 0 || fState === 3) refold(); return; }
-    next = k;
+    if (k === pick && next < 0) { if (fState !== 2) foldUp(); return; }
+    next = k; quick = false;
     if (reduce) { pick = k; next = -1; draw(t0 + performance.now() / 1000, 0); }
     else if (fState !== 0) { fState = 3; fT = (1 - fold) * 3.2; }
     mark(); run();
   }
 
   function protein(T, dt) {
-    var k, o, s, st = stage(), rush = next >= 0 ? 2.4 : 1;
+    var k, o, s, st = stage();
     // unfolded, folding, folded, unfolding
-    fT += dt * (fState === 3 || fState === 0 ? rush : 1);
+    pace += ((next >= 0 || quick ? 2.4 : 1) - pace) * (1 - Math.exp(-dt * 8));
+    fT += dt * pace;
     if (fState === 0 && (fT > 1 || next >= 0)) { if (next >= 0) { pick = next; next = -1; mark(); } fState = 1; fT = 0; }
-    else if (fState === 1) { fold = Math.min(1, fT / FOLD_S); if (fold >= 1) { fState = 2; fT = 0; } }
+    else if (fState === 1) { fold = Math.min(1, fT / FOLD_S); if (fold >= 1) { fState = 2; fT = 0; quick = false; } }
     else if (fState === 2 && fT > HOLD_S && !grab) { fState = 3; fT = 0; }
     else if (fState === 3) {
       fold = Math.max(0, 1 - fT / 3.2);
@@ -787,7 +798,8 @@
 
     // The view: turning slowly about the upright axis, seen from a little above; a drag turns it further and lets it coast.
     if (!grab) { velY *= Math.exp(-dt * 1.6); turnY += velY * dt; turnX *= Math.exp(-dt * 0.7); }
-    calm += ((grab ? 0 : 1) - calm) * (1 - Math.exp(-dt * 4));
+    if (still && Math.abs(cx - still.x) + Math.abs(cy - still.y) > 40) still = null;         // after a click no heat until the pointer goes elsewhere: it would keep the folded protein from closing
+    calm += ((grab || still ? 0 : 1) - calm) * (1 - Math.exp(-dt * 4));
     var yaw = T * 0.24 + lean * 0.7 + turnY, pitch = 0.16 + (f.pitch - 0.16) * all + tip * 0.3 + turnX;
     var cyw = Math.cos(yaw), syw = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), rx, ry, rz;
     function turn(a, b, c) { var z1 = -a * syw + c * cyw; rx = a * cyw + c * syw; ry = b * cp - z1 * sp; rz = b * sp + z1 * cp; }
@@ -2032,7 +2044,7 @@
       do want = (want + 1) % MODES.length; while (!ready(want));
       mode = want;
       try { sessionStorage.setItem('fx', MODES[mode]); } catch (e) {}
-      dust.length = 0; novae.length = 0; rSpot = -1; fState = 1; fT = 0; fold = 0; next = -1;
+      dust.length = 0; novae.length = 0; rSpot = -1; fState = 1; fT = 0; fold = 0; next = -1; quick = false;
       size();
     });
     // The second button, beside the first and as quiet: the glass across the page, and back.
@@ -2048,6 +2060,7 @@
   window.addEventListener('scroll', function () { if (wide) { stir = performance.now(); if (reduce) draw(t0 + performance.now() / 1000, 0); } }, { passive: true });
   if (reduce) return;
   window.addEventListener('pointermove', function (e) {
+    if (grab && e.pointerType === 'mouse' && !e.buttons) letGo(e);       // the button came up outside the window
     if (grab) drag(e);
     if (e.pointerType === 'touch') return;
     cx = e.clientX; cy = e.clientY; stir = performance.now();
@@ -2061,21 +2074,22 @@
   function drag(e) {
     if (e.pointerId !== grab.id) return;
     var dx = e.clientX - grab.x, dy = e.clientY - grab.y, now = performance.now();
-    grab.far += Math.abs(dx) + Math.abs(dy);
+    grab.far = Math.max(grab.far, Math.abs(e.clientX - grab.x0) + Math.abs(e.clientY - grab.y0));
     turnY += dx * 0.011; if (e.pointerType !== 'touch') turnX = Math.max(-1.1, Math.min(1.1, turnX + dy * 0.008));
     velY = 0.6 * velY + 0.4 * dx * 0.011 / Math.max(0.004, (now - grab.t) / 1000);
     grab.x = e.clientX; grab.y = e.clientY; grab.t = now;
   }
   function letGo(e) {
     if (!grab || e.pointerId !== grab.id) return;
-    dragged = grab.far > 6; if (performance.now() - grab.t > 90) velY = 0;
+    dragged = grab.far > (e.pointerType === 'mouse' ? 10 : 16);          // no hand is quite still when it clicks
+    if (!dragged || performance.now() - grab.t > 90) velY = 0;
     velY = Math.max(-7, Math.min(7, velY)); grab = null; banner.removeAttribute('data-grab');
   }
   var dragged = false;                         // the click that ends a drag is not a click
   banner.addEventListener('pointerdown', function (e) {
     dragged = false;
     if (MODES[mode] !== 'protein' || e.button || (e.target.closest && e.target.closest('a,button,.hero__id,.hero__photo'))) return;
-    grab = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), far: 0 }; velY = 0; banner.setAttribute('data-grab', '');
+    grab = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now(), far: 0 }; velY = 0; banner.setAttribute('data-grab', '');
   });
   banner.addEventListener('mousedown', function (e) { if (grab) e.preventDefault(); });   // no text is selected along the way
   window.addEventListener('pointerup', letGo); window.addEventListener('pointercancel', letGo);
@@ -2087,7 +2101,7 @@
     else if (MODES[mode] === 'diffusion') diffusionClick(mx, my);
     else if (MODES[mode] === 'attention') attentionClick(mx, my);
     else if (MODES[mode] === 'landscape') landscapeClick(mx, my);
-    else refold();
+    else { refold(); still = { x: e.clientX, y: e.clientY }; }
     run();
   });
   if (window.IntersectionObserver) {
