@@ -1,21 +1,29 @@
 :root{color-scheme:light;--bg:#fff;--text:#1b1d21;--muted:#5b6068;--accent:#1a5fb4;--card:#fff;--border:#e5e7eb;--shadow:0 4px 18px rgba(0,0,0,.07)}
 [data-theme=dark]{color-scheme:dark;--bg:#121316;--text:#e8e9ee;--muted:#a0a5b0;--accent:#8ab4f8;--card:#1a1b20;--border:#2c2e36;--shadow:0 4px 18px rgba(0,0,0,.45)}
 *{box-sizing:border-box}
+/* what is shown until the web fonts have arrived, brought to their width, so that the lines do not break anew then */
+@font-face{font-family:"Inter before";src:local("Arial");font-weight:400 500;size-adjust:106.7%;ascent-override:90.8%;descent-override:22.6%;line-gap-override:0%}
+@font-face{font-family:"Inter before";src:local("Arial Bold");font-weight:600 700;size-adjust:101%;ascent-override:95.9%;descent-override:23.9%;line-gap-override:0%}
+@font-face{font-family:"Inter before";src:local("Arial Italic");font-weight:400 500;font-style:italic;size-adjust:107.4%;ascent-override:90.2%;descent-override:22.4%;line-gap-override:0%}
+@font-face{font-family:"Serif before";src:local("Times New Roman Bold");font-weight:600;size-adjust:91.5%;ascent-override:113.2%;descent-override:36.6%;line-gap-override:0%}
 /* Text is Inter, headings are Source Serif 4. 1rem is 16px on laptops and grows
-   to 17.5px on large monitors; the column is 880px at 1440 wide and stops at 980px,
-   so lines stay near 90 characters. Font sizes are written in rem as (px at laptop
+   to 17.5px on large monitors; the column is 1044px, or as wide as the window allows,
+   so lines stay near 130 characters. Font sizes are written in rem as (px at laptop
    size)/16. Weights: 400 text, 500 labels, 600 headings and bold. */
-/* anchors (#news, #research, #awards) land with the section's top rule tucked under the nav's own rule: nav = 28px padding + brand line (1.7rem) + 1px border */
-html{scroll-behavior:smooth;scroll-padding-top:calc(1.7rem + 28px);scrollbar-gutter:stable;font-size:clamp(16px,.3vw + 11.7px,17.5px);--wrap:clamp(860px,20vw + 592px,980px)}
-body{margin:0;background:var(--bg);color:var(--text);font:1rem/1.6 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+/* The page stands on the bricks of the glass wall in its banner: --b is the size of one, --n how many of them the column
+   is wide, and the bar at the top with the gap under it is one more row. So the glass can spread over the page
+   without anything else moving. A script in the page works --b out to the pixel. */
+/* anchors (#news, #research, #awards) land with the section's first row of bricks right under the bar */
+html{scroll-behavior:smooth;scroll-padding-top:58px;scrollbar-gutter:stable;font-size:clamp(16px,.3vw + 11.7px,17.5px);--wrap:1092px;--n:18;--b:calc((min(100vw,var(--wrap)) - 48px)/var(--n))}
+body{margin:0;background:var(--bg);color:var(--text);font:1rem/1.6 Inter,"Inter before",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
 b,strong{font-weight:600}
 a{color:var(--accent);text-decoration:none;text-decoration-thickness:1px;text-underline-offset:.18em}
 a:hover{text-decoration:underline}
 h1,h2,h3{font-family:inherit;text-wrap:balance}
-.hero h1,.section h2,.subpage__title,.prose h1,.prose h2,.nav__brand{font-family:"Source Serif 4",Georgia,"Times New Roman",serif}
+.hero h1,.section h2,.subpage__title,.prose h1,.prose h2,.nav__brand{font-family:"Source Serif 4","Serif before",Georgia,"Times New Roman",serif}
 button{font-family:inherit}
 .nav{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--border)}
-.nav__inner{max-width:var(--wrap);margin:0 auto;padding:14px 24px;display:flex;justify-content:space-between;align-items:baseline}
+.nav__inner{max-width:var(--wrap);height:51px;margin:0 auto;padding:12px 24px 0;display:flex;justify-content:space-between;align-items:baseline}
 .nav__brand{font-weight:600;font-size:1.0625rem;color:var(--text)}
 .nav__brand:hover{text-decoration:none}
 .nav__links{display:flex;gap:24px;align-items:center;font-size:.9rem}
@@ -26,13 +34,10 @@ button{font-family:inherit}
 .nav__theme{border:1px solid var(--border);background:none;color:var(--muted);width:30px;height:30px;padding:0;line-height:1;border-radius:50%;cursor:pointer;font-size:14px;transition:color .2s,border-color .2s}
 .nav__theme:hover{color:var(--text);border-color:var(--muted)}
 .wrap{max-width:var(--wrap);margin:0 auto;padding:0 24px}
-.hero{padding:12px 0 44px}
+.hero{padding:6px 0 0}
 /* The photo, the name and the height of the banner are the same in every scene. They are measured in bricks of the
-   glass wall, --b (the script works it out again to the pixel): the photo is 3 wide and 4 high, the name stands in the
-   middle of the 5 x 4 beside it, the animation at the right, and one brick is free all round. On phones the
-   animation plays under them. */
-.hero{--b:calc((min(100vw,var(--wrap)) - 48px)/15)}
-html[style*="--b"] .hero{--b:inherit}
+   glass wall: the photo is 3 wide and 4 high, the name stands in the middle of the 5 x 4 beside it, the animation has
+   5 at the right, with some free ones before it, and one brick is free all round. On phones the animation plays under them. */
 .hero__banner{position:relative;height:calc(var(--b)*6)}
 .hero__fx{position:absolute;inset:0;width:100%;height:100%;display:block;-webkit-mask-image:linear-gradient(to right,transparent,#000 12%,#000 var(--fx-right,94%),transparent),linear-gradient(to bottom,transparent,#000 var(--fx-top,16%),#000 var(--fx-end,84%),transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(to right,transparent,#000 12%,#000 var(--fx-right,94%),transparent),linear-gradient(to bottom,transparent,#000 var(--fx-top,16%),#000 var(--fx-end,84%),transparent);mask-composite:intersect}
 .hero__id{position:absolute;z-index:1;left:calc(var(--b)*4);top:var(--b);width:calc(var(--b)*5);height:calc(var(--b)*4);display:grid;place-content:center;padding-bottom:calc(var(--b)*.08)}
@@ -51,18 +56,19 @@ html[style*="--b"] .hero{--b:inherit}
 .hero__banner[data-fx=attention] .hero__spread:hover,.hero__banner[data-fx=attention] .hero__spread:focus-visible{opacity:.95}
 .hero__banner[data-fx=attention] .hero__swap::before{background:#fff6e0;box-shadow:0 0 0 1px rgba(29,17,10,.3),0 0 7px 1px rgba(255,246,224,.6)}
 @media(hover:none){.hero__banner[data-fx=attention] .hero__swap,.hero__banner[data-fx=attention] .hero__spread{opacity:.6}}
-/* the glass across the page: every section on a frosted pane one brick wider than the text at either side, a row of clear glass between two panes (the script rounds their heights to whole bricks); the colours are those of the panes, so that the text can also be read where the glass is not drawn yet */
+/* the glass across the page: every section on a frosted pane one brick wider than the text at either side, a row of clear glass between two panes, and the menu on a pane of its own. Nothing is set in another place for it. The colours are those of the panes, so that the text can also be read where the glass is not drawn yet */
 html{--pane:#fbf3e9}
 html[data-theme=dark]{--pane:#1d150e}
 html[data-glass]{--accent:#124a91;--bg:var(--pane);--border:color-mix(in srgb,var(--text) 16%,transparent);--muted:#50483f}
 html[data-glass][data-theme=dark]{--accent:#8ab4f8;--muted:#c3b5a2}
-html[data-glass] .nav{background:color-mix(in srgb,var(--pane) 80%,transparent);-webkit-backdrop-filter:blur(16px) saturate(1.3);backdrop-filter:blur(16px) saturate(1.3)}
-html[data-glass] .wrap{padding-bottom:var(--b)}
-html[data-glass] .nav{padding-bottom:12px}
-html[data-glass] .hero{padding-top:0;padding-bottom:0}
-@media(max-width:760px){html[data-glass] .nav{padding-bottom:4px}}
-html[data-glass] .hero__main,html[data-glass] .section,html[data-glass] .foot{margin-top:var(--b);padding-top:calc(var(--b)*.5);padding-bottom:calc(var(--b)*.5);border-top:0}
-html[data-glass] .hero__main>:last-child,html[data-glass] .section>:last-child{margin-bottom:0}
+html[data-glass] .nav{--text:#1d110a;--muted:#2c1a0e;--accent:#0d3c7c;--border:rgba(29,17,10,.32);border-color:transparent}
+html[data-glass][data-theme=dark] .nav{--text:#fdf3e2;--muted:#ecdcc2;--accent:#a9c9ff;--border:rgba(244,232,210,.36);border-color:transparent}
+html[data-glass] .section::before,html[data-glass] .foot::before{opacity:0}
+.nav__glass{position:absolute;left:0;top:0;width:100%;z-index:-1;pointer-events:none;transition:box-shadow .3s}
+.nav__glass.is-over{box-shadow:0 5px 14px -2px rgba(24,10,0,.42)}
+html[data-spreading] body,html[data-spreading] .nav{transition:background-color .9s,border-color .9s}
+html[data-spreading] :is(.section,.foot)::before{transition:opacity .9s}
+html[data-spreading] :is(a,.nav__theme,.news__date,.card__authors,.card__venue,.foot){transition:color .9s,border-color .9s}
 .hero__banner[data-grab]{cursor:grabbing}
 .hero__id{cursor:auto}
 .hero__folds{position:absolute;bottom:0;z-index:2;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;width:15rem;pointer-events:none;opacity:.2;transition:opacity .25s}
@@ -83,35 +89,40 @@ html[data-glass] .hero__main>:last-child,html[data-glass] .section>:last-child{m
   .hero__banner[data-fx=attention]:hover .hero__spread:not(:hover,:focus-visible){opacity:.4}
   :where(.hero__banner:hover) .hero__swap,:where(.hero__banner:hover) .hero__folds{opacity:.4}
 }
-.hero__main{margin-top:22px}
+/* each section fills whole rows of bricks, and one row is free between two of them, with a thin line in its middle;
+   --s is the little more or less room that the script in the page spreads over the gaps of a section to that end */
+.hero__main,.section,.hero~.foot{position:relative;padding:calc(var(--b)*.4 + var(--s,0px)) 0}
+.hero~.foot{padding:calc(var(--b)*.3 + var(--s,0px)) 0;border:0}
+.hero~.section,.hero~.foot{margin-top:var(--b)}
+#top{padding-bottom:var(--b)}
+.hero~.section::before,.hero~.foot::before{content:"";position:absolute;left:0;right:0;top:calc(var(--b)*-.5);border-top:1px solid var(--border)}
+.hero__main>:last-child,.section>:last-child,.section>:last-child>li:last-child{margin-bottom:0;padding-bottom:0}
 .hero h1{font-size:calc(var(--b)*.84);font-weight:600;line-height:1.15;letter-spacing:-.01em;margin:0 0 calc(var(--b)*.16)}
 .hero__role{color:var(--muted);margin:0;font-size:max(13px,calc(var(--b)*.3));line-height:1.55;font-weight:500}
 .hero__role span{display:block;white-space:nowrap}
 .hero__bio p{margin:0 0 14px;text-wrap:pretty}
 .hero__photo{position:absolute;z-index:1;left:calc(var(--b)*1.024);top:calc(var(--b)*1.024);width:calc(var(--b)*2.952);height:calc(var(--b)*3.952);object-fit:cover;border-radius:4px;cursor:auto}
-.links{margin:18px 0 0;display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;font-size:.9375rem;font-weight:500}
+.links{margin:calc(18px + var(--s,0px)) 0 0;display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;font-size:.9375rem;font-weight:500}
 .links a{display:inline-flex;align-items:center;gap:6px}
 .ico{width:1.1em;height:1.1em;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.section{padding:36px 0;border-top:1px solid var(--border)}
-/* headings sit closer to what they introduce than to the rule above */
-.section h2{font-size:1.5rem;font-weight:600;line-height:1.25;margin:0 0 14px}
+.section h2{font-size:1.5rem;font-weight:600;line-height:1.25;margin:0 0 calc(14px + var(--s,0px))}
 .interests{margin:0;padding-left:.8em}
-.interests li{padding:5px 0}
+.interests li{padding:calc(5px + var(--s,0px)/2) 0}
 .news,.awards{list-style:none;margin:0;padding:0}
-.news li,.awards li{display:flex;align-items:baseline;gap:24px;padding:8px 0}
-.awards li{padding:5px 0}
+.news li,.awards li{display:flex;align-items:baseline;gap:24px;padding:calc(8px + var(--s,0px)/2) 0}
+.awards li{padding:calc(5px + var(--s,0px)/2) 0}
 /* Awards marked `more` fold away until "Show all"; home.js adds .is-folded, so without it every item shows. */
 .awards.is-folded li.is-more{display:none}
 .awards__toggle{background:none;border:0;padding:0;font:inherit;color:var(--accent);cursor:pointer}
 .awards__toggle:hover{text-decoration:underline;text-underline-offset:.18em}
 @media(min-width:561px){.news__text{text-wrap:pretty}}   /* on phones it breaks long bold titles early */
 .news__date{color:var(--muted);flex:none;width:4.4rem;font-size:.875rem;font-variant-numeric:tabular-nums}
-.card{display:flex;gap:28px;align-items:flex-start;padding:22px 0;border-bottom:1px solid var(--border);border-bottom-color:color-mix(in srgb,var(--border) 55%,var(--bg))}
+.card{display:flex;gap:28px;align-items:flex-start;padding:calc(22px + var(--s,0px)/2) 0;border-bottom:1px solid var(--border);border-bottom-color:color-mix(in srgb,var(--border) 55%,var(--bg))}
 .card:first-of-type{padding-top:4px}
 .card:last-of-type{border-bottom:none}
 /* figures start level with the venue tag above the card title */
 .card__media{flex:0 0 42%;min-width:0}
-.card__media img,.card__media video{width:100%;display:block;border-radius:6px;background:#fff;border:1px solid var(--border)}
+.card__media img,.card__media video{width:100%;height:auto;display:block;border-radius:6px;background:#fff;border:1px solid var(--border)}
 [data-theme=dark] .card__media img,[data-theme=dark] .card__media video{filter:brightness(.86);border-color:transparent}
 .card__media img.zoomable{cursor:zoom-in}
 .card__body{flex:1;min-width:0}
@@ -131,7 +142,7 @@ html[data-glass] .hero__main>:last-child,html[data-glass] .section>:last-child{m
 .card__links{display:flex;flex-wrap:wrap;gap:8px;font-size:.8125rem;font-weight:500;margin-top:12px!important}
 .card__links a{padding:2px 10px;border:1px solid var(--border);border-radius:6px;color:var(--text);transition:border-color .15s,color .15s}
 .card__links a:hover{text-decoration:none;color:var(--accent);border-color:var(--accent)}
-.more{margin:18px 0 0}
+.more{margin:calc(18px + var(--s,0px)) 0 0}
 .foot{position:relative;padding:28px 0 44px;text-align:center;color:var(--muted);font-size:.875rem;border-top:1px solid var(--border)}
 /* "read me" hangs to the right of the centred copyright, so the copyright sits in the same place on every page */
 .readme{position:absolute;margin-left:.8em;color:inherit;opacity:.6;transition:opacity .2s}
@@ -159,18 +170,19 @@ html[data-glass] .hero__main>:last-child,html[data-glass] .section>:last-child{m
 a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 a:focus-visible{border-radius:2px}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media(max-width:899px){html{--n:16}}
 @media(max-width:760px){
   /* nav = 22px padding + brand line (1.7rem) + 8px gap + links line (26px) + 1px border */
   html{scroll-padding-top:calc(1.7rem + 56px)}
   .wrap{padding:0 20px}
-  .nav__inner{position:relative;flex-direction:column;align-items:stretch;gap:8px;padding:12px 20px 10px}
+  .nav__inner{position:relative;height:auto;flex-direction:column;align-items:stretch;gap:8px;padding:12px 20px 10px}
   /* all six links fit the width down to about 330px; below that the row scrolls */
   .nav__links{gap:0 6px;justify-content:space-between;font-size:min(15px,3.45vw);line-height:26px;overflow-x:auto;white-space:nowrap;scrollbar-width:none}
   .nav__links::-webkit-scrollbar{display:none}
   .nav__theme{position:absolute;top:11px;right:20px}
-  .hero{padding-top:4px;--b:calc((100vw - 40px)/15)}
+  .hero{padding-top:4px}
+  html{--b:calc((100vw - 40px)/var(--n))}
   .hero__folds button{width:34px;height:28px}
-  .hero__main{margin-top:16px}
   .card{flex-direction:column;align-items:stretch;gap:16px}
   .card__media{flex-basis:auto;margin-top:0}
   .news li,.awards li{gap:14px}
@@ -178,7 +190,7 @@ a:focus-visible{border-radius:2px}
   .subpage__title{font-size:29px;margin-bottom:22px}
 }
 @media(max-width:579px){
-  .hero{--b:calc((100vw - 40px)/8)}
+  html{--n:8}
   .hero__banner{height:calc(var(--b)*10);--fx-end:93%}
   .hero__photo{width:calc(var(--b)*1.952);height:calc(var(--b)*2.952)}
   .hero__id{left:calc(var(--b)*3);width:calc(var(--b)*4);height:calc(var(--b)*3)}
@@ -187,7 +199,7 @@ a:focus-visible{border-radius:2px}
 }
 @media(max-width:560px){
   /* phones: news dates go above the text; year-only lists keep a narrow year column */
-  .news li{flex-direction:column;gap:0;padding:7px 0}
+  .news li{flex-direction:column;gap:0;padding:calc(7px + var(--s,0px)/2) 0}
   .news .news__date{width:auto;font-size:.8125rem;line-height:1.5}
   .awards li{gap:12px}
   .awards .news__date{width:2.6rem}

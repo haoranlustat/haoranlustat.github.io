@@ -312,9 +312,9 @@
   }
   function galaxy(T, dt) {
     if (!tex) tex = nebula();
-    var R = below ? Math.min(0.5 * w, 0.95 * (h - textB)) : Math.min(0.25 * w, 0.7 * h);
+    var R = below ? Math.min(0.5 * w, 0.95 * (h - textB)) : berth(3.5) - berth(0);
     var near = pa > 0.004, S2 = 1 / (2 * 100 * 100);
-    var gx0 = (below ? 0.5 : 0.755) * w, gy0 = below ? 0.5 * (textB + h) : 0.5 * h;
+    var gx0 = below ? 0.5 * w : berth(0), gy0 = below ? 0.5 * (textB + h) : 0.5 * h;
     var tilt = TILT0 + 0.34 * lean, flat = FLAT0 + 0.14 * tip + 0.03 * Math.sin(T * 0.21);
     var X, Y, dx, dy, al, s, k, b, hs;
 
@@ -407,10 +407,11 @@
     }
     rNext = (rNext + 1) % 3;
   }
-  function bedLeft() { return below ? 0.08 * w : Math.max(0.585 * w, Math.min(textR + 0.07 * w, 0.66 * w)); }   // clear of the text beside it
+  function bedLeft() { return below ? 0.08 * w : berth(-2.6); }
+  function bedRight() { return below ? 0.92 * w : berth(2.6); }
   function quantum(T, dt) {
     if (!rSpec) ramanInit();
-    var X0 = bedLeft(), X1 = (below ? 0.92 : 0.94) * w, XW = X1 - X0, strip = h - textB;
+    var X0 = bedLeft(), X1 = bedRight(), XW = X1 - X0, strip = h - textB;
     var yb = below ? textB + 0.83 * strip : 0.8 * h, RL = (below ? 0.09 : 0.115) * h, yf = yb - RL * 0.84, bond = Math.max(5.5, 0.034 * h), sig = 0.09 * h;
     var PYB = below ? textB + 0.5 * strip : 0.45 * h, PH = below ? 0.38 * strip : 0.3 * h, n, k, m, x, y, v, I, sp, raw = [0, 0, 0], tot;
     var laser = 'rgb(' + tone.laser + ')', line = 'rgb(' + tone.line + ')', muted = 'rgb(' + tone.cols[1] + ')';
@@ -717,14 +718,12 @@
     cz1 = rx * 0.36 * g * Math.cos(b + 0.3);
   }
 
-  // Where the protein goes: on the right edge, level with the photo and the name and about as tall as the photo;
+  // Where the protein goes: at the right, level with the photo and the name and about as tall as the photo;
   // or in the strip under them. The buttons sit at its foot.
-  function rim() { return below ? 0 : attentionPlace().b; }        // the free margin round the photo, the name and the scene
+  function berth(k) { var L = attentionPlace(); return (L.n - 3.5 + k) * L.b; }       // the scene's place beside the name is as wide as the wall's attention map; k: bricks from its middle
   function stage() {
-    var x0, half;
     if (below) return { x: 0.5 * w, y: (textB + 8 + h - 46) / 2, rx: 0.42 * w, ry: (h - 54 - textB) / 2, x0: 0.04 * w, x1: 0.96 * w };
-    x0 = textR + 0.04 * w; half = Math.min(0.155 * w, (w - x0) / 2);
-    return { x: w - 0.6 * rim() - half, y: h / 2, rx: half, ry: h / 2 - 20, x0: x0, x1: w };
+    return { x: berth(0), y: h / 2, rx: berth(2.6) - berth(0), ry: h / 2 - 20, x0: berth(-3.3), x1: w };
   }
   function refold() {                          // a click: unfold if it is folded or folding, fold if it is not
     if (fState === 1 || fState === 2) { fState = 3; fT = (1 - fold) * 3.2; }
@@ -1353,7 +1352,7 @@
     A = difSet(dA); B = difSet(dB);
     if (!d.sets[dNext] && dMix >= 1) { if (!dJob) dJob = flowStart(dNext); if (flowRun(dJob, 24)) difSet(dNext); }   // the next one is worked out ahead, a little every frame
 
-    x0 = below ? Math.max(0.02 * w, w / 2 - 250) : textR + 0.045 * w; x1 = below ? Math.min(0.98 * w, w / 2 + 250) : w - 0.8 * rim();
+    x0 = below ? Math.max(0.02 * w, w / 2 - 250) : berth(-3); x1 = below ? Math.min(0.98 * w, w / 2 + 250) : berth(2.6);
     R = Math.min(below ? 0.36 * (h - textB) : 0.31 * h, 0.22 * (x1 - x0));
     yaw = 0.88 + 0.08 * Math.sin(T * 0.17) + 0.22 * lean; pitch = 0.1 + 0.04 * Math.sin(T * 0.13 + 1) + 0.14 * tip;
     L = (x1 - x0 - 12 - 1.4 * R) / 0.617;                           // the data end just inside the right edge, the noise fading out beside the text
@@ -1396,8 +1395,9 @@
      that belong to a brick of the map; a click sends light through the wall, which
      changes the colour of the room and brings on the next head.
      A second small button lets the wall grow until it is the background of the
-     whole page. It stays one wall: the page is then laid out on its bricks, and
-     every section stands on a large frosted pane, so that the text can be read. */
+     whole page. It stays one wall, and nothing on the page moves for it: the page
+     is laid out on its bricks in any case, and every section, and the menu, gets a
+     large frosted pane behind it, so that the text can be read. */
   var SAID = ['All', 'models', 'are', 'wrong,', 'but', 'some', 'are', 'useful.'];      // George Box
   var HEADS = [                                // how much each word looks at the words before it and at itself, in ninths
     [[9], [4, 5], [1, 7, 1], [1, 6, 1, 1], [0, 1, 0, 6, 2], [5, 1, 0, 0, 1, 2], [0, 1, 2, 0, 0, 5, 1], [0, 3, 0, 4, 0, 1, 0, 1]],             // what the word is about
@@ -1409,7 +1409,7 @@
     [[106, 52, 64], [172, 88, 94], [240, 186, 128], [188, 144, 148], [232, 174, 156]]];      // rose
   var att = null, aV = new Float32Array(64), aF = new Float32Array(64), aOwn = new Uint8Array(64), aOn = new Float32Array(8), aTex = new Uint8Array(288);
   var aPos = -1, aT = 0, aHead = 0, aHue = 0, aOld = 0, aWave = null;             // the last word written, the time since, the head that is shown, the colour of the room now and before
-  var wide = false, going = false, grow = 0, view = null, sharp = 1, slow = 0, stir = 0;      // the glass across the page: on, on its way back, how many bricks beyond the banner it reaches, the part of it that is drawn
+  var wide = false, going = false, grow = 0, view = null, sharp = 1, slow = 0, stir = 0, bar = null, barT = -9;      // the glass across the page: on, on its way back, how many bricks beyond the banner it reaches, the part of it that is drawn; the picture behind the menu, and when it was made
   var ABOUT = 'uniform vec4 uZone, uWords, uMap; bool within(vec2 g, vec4 r) { return g.x > r.x && g.x < r.z && g.y > r.y && g.y < r.w; } float beyond(vec2 g) { return length(max(abs(g - 0.5 * uSize) - 0.5 * uSize, 0.0)); }' +      // how far a point is from the part of the wall in the banner
     'vec4 brick(vec2 g, out vec2 lo, out vec2 hi, out float q, out float word, out float map) {' +                  // the brick at g: its corners, its size, whether it belongs to the words or the map, and its light
     ' q = within(g, uZone) ? 0.5 : 1.0; lo = floor(g / q) * q; hi = lo + q; word = map = 0.0;' +
@@ -1496,7 +1496,8 @@
     '  if (within(g, uPane)) { lo = uPane.xy; hi = uPane.zw; frost = 1.0; }',
     '  else if (far > 0.01) for (int i = 0; i < 8; i++) if (within(g, uSheet[i])) { lo = uSheet[i].xy; hi = uSheet[i].zw; frost = page = 1.0; }',
     '  vec2 w = (0.5 * (hi - lo) - abs(g - 0.5 * (lo + hi))) / edge; frost *= smoothstep(0.047 - px, 0.047 + px, 0.1 - length(max(0.114 - w, 0.0)));',
-    '  c = mix(c, mix(mix(b.rgb, vec3(1.0, 0.94 + 0.03 * page, 0.85 + 0.08 * page), 0.5 + 0.33 * page) * (0.72 + 0.28 * on), b.rgb * (0.46 + 0.14 * on - 0.26 * page), uDark), frost);',
+    '  vec3 day = mix(b.rgb, vec3(1.0, 0.94 + 0.03 * page, 0.85 + 0.08 * page), 0.5 + 0.33 * page - 0.12 * step(uPane.y, -0.1)) * (0.72 + 0.28 * on), night = page > 0.5 ? b.rgb * 0.34 : (b.rgb * 1.25 + vec3(0.18, 0.121, 0.064)) * mix(0.62 + 0.2 * smoothstep(0.0, 1.6, w.x) * smoothstep(0.0, 1.1, w.y), 0.3 + 0.14 * on, word);',
+    '  c = mix(c, mix(day, night, uDark), frost);',
     '  s = 1.0 - exp(-uG.y * s / 5.0 * (1.0 - frost)); c += (mix(vec3(1.0, 0.95, 0.87), vec3(1.0, 0.98, 0.92), uDark) - c) * s;',
     '  gl_FragColor = vec4(c + (vec3(1.0, 0.9, 0.74) - c) * (1.0 - exp(-uG.x * b.a)) * (1.0 - s) * (1.0 - 0.6 * frost - 0.3 * page), 1.0) * here;',
     '}'];
@@ -1551,41 +1552,30 @@
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
   // Where everything stands, in bricks from the banner's upper left corner: a photo of 3 x 4 bricks, the name
-  // beside it, and at the right the words and their map, 8 rows of bricks of half the size. On phones the map
-  // stands under the photo and the name and is as wide as both.
+  // beside it, some clear glass, and at the right the words and their map, 8 rows of bricks of half the size, with
+  // one column of whole bricks after them. On phones the map stands under the photo and the name and is as wide as both.
   function attentionPlace() {
-    var tall = narrow.matches, n = tall ? 8 : 15, p = n - 6;
+    var n = fitRows.n, tall = n === 8, p = n - 6;
     return {
-      b: w / n, n: n, rows: tall ? 10 : 6, tall: tall,                  // the style sheet has the same numbers
-      photo: tall ? [1, 1, 3, 4] : [1, 1, 4, 5], pane: tall ? [3, 1, 7, 4] : [4, 1, p, 5],                  // left, top, right and bottom edge
-      zone: tall ? [1, 5, 7, 9] : [p, 1, n, 5], words: tall ? [1, 5, 3, 9] : [p + 0.5, 1, p + 1.5, 5], map: tall ? [3, 5, 7, 9] : [p + 1.5, 1, p + 5.5, 5]
+      b: w / n, n: n, rows: tall ? 10 : 6, tall: tall,
+      photo: tall ? [1, 1, 3, 4] : [1, 1, 4, 5], pane: tall ? [3, 1, 7, 4] : [4, 1, 9, 5],                  // left, top, right and bottom edge
+      zone: tall ? [1, 5, 7, 9] : [p, 1, n - 1, 5], words: tall ? [1, 5, 3, 9] : [p, 1, p + 1, 5], map: tall ? [3, 5, 7, 9] : [p + 1, 1, n - 1, 5]
     };
   }
   function attentionOn() { return MODES[mode] === 'attention'; }
-  function attentionStand() {                  // the size of a brick, which also sets the photo, the name and the height of the banner in every scene
-    var L = attentionPlace();
-    root.style.setProperty('--b', L.b + 'px');
-    attentionPage(attentionOn() && L);
-  }
+  function attentionStand() { fitRows(); attentionPage(attentionPlace()); }        // the size of a brick sets the photo, the name, the height of the banner and the rows of the page, in every scene
 
-  // The glass across the page. The text below the banner is set on panes: each section gets as much room above and
-  // below as it needs to fill whole rows of bricks, and one row of clear glass is left between two sections.
   var sheets = [].slice.call(document.querySelectorAll('.hero__main,.section,.foot')), rects = [], spread = null;
-  function attentionPage(L) {
-    var b = L && L.b, r0;
-    if (!L && wide) { wide = going = false; grow = 0; try { sessionStorage.setItem('glass', ''); } catch (e) {} }
+  function attentionPage(L) {                  // the glass across the page: which bricks belong to the panes behind the sections
+    var r0;
+    if (wide && !attentionOn()) { wide = going = false; grow = 0; try { sessionStorage.setItem('glass', ''); } catch (e) {} }
     if (spread) spread.setAttribute('aria-pressed', wide && !going ? 'true' : 'false');
-    if (!wide) {
-      if (root.hasAttribute('data-glass')) { root.removeAttribute('data-glass'); sheets.forEach(function (s) { s.style.paddingTop = s.style.paddingBottom = ''; }); }
-      view = null; return;
-    }
-    root.setAttribute('data-glass', '');
-    sheets.forEach(function (s) { s.style.paddingTop = s.style.paddingBottom = ''; });
-    sheets.map(function (s) { var H = s.getBoundingClientRect().height; return 0.5 * b + (Math.ceil(H / b - 0.04) * b - H) / 2; })
-      .forEach(function (p, k) { sheets[k].style.paddingTop = sheets[k].style.paddingBottom = p + 'px'; });
+    root.toggleAttribute('data-glass', wide && !going);
+    if (bar) bar.style.display = wide ? '' : 'none';
+    view = null; barT = -9;
+    if (!wide) { root.removeAttribute('data-spreading'); return; }
     r0 = banner.getBoundingClientRect().top;
-    rects = sheets.map(function (s) { var r = s.getBoundingClientRect(); return [-1, Math.round((r.top - r0) / b), L.n + 1, Math.round((r.bottom - r0) / b)]; });
-    view = null;
+    rects = sheets.map(function (s) { var r = s.getBoundingClientRect(); return [-1, Math.round((r.top - r0) / L.b), L.n + 1, Math.round((r.bottom - r0) / L.b)]; });
   }
   // The part of the wall that is drawn: the window, and some more above and below it so that it can be scrolled
   // without drawing it anew at once. It lies on the page and scrolls with the text.
@@ -1602,7 +1592,7 @@
     try { sessionStorage.setItem('glass', on ? '1' : ''); } catch (e) {}
     going = !on;
     if (on) { if (!wide) { wide = true; grow = 0; } } else if (reduce) wide = going = false;
-    if (reduce) grow = 1e4;
+    if (reduce) grow = 1e4; else root.setAttribute('data-spreading', '');
     visible = true; size(); run();
   }
   function attentionBusy(now) { return !!aWave || wide && (grow < 1e4 || now - stir < 1500); }      // something moves: every frame is wanted
@@ -1617,6 +1607,7 @@
     if (wide) {
       grow = Math.max(0, Math.min(1e4, grow + dt * (going ? -(8 + 1.6 * Math.min(grow, 60)) : 3 + 1.5 * grow)));
       if (going) { if (grow > 60) grow = 60; if (grow <= 0) { wide = going = false; size(); return; } }
+      else if (grow === 1e4) root.removeAttribute('data-spreading');
       attentionView();
     }
     V = wide && view || { x: 0, y: 0, w: w, h: h, d: dpr };
@@ -1656,29 +1647,43 @@
 
     attentionSize(a);
     gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND);
-    var near = [], N = { uO: [-V.x, -V.y], uSize: [L.n, L.rows] };
-    if (wide) rects.forEach(function (r) { if (near.length < 32 && r[1] * b < V.y + V.h && r[3] * b > V.y) near.push.apply(near, r); });
-    while (near.length < 32) near.push(0, 0, 0, 0);
-    function pass(pr, to, pics) {              // everything is drawn as one picture that fills the target
-      K.use(pr); u = pr.u; gl.bindFramebuffer(gl.FRAMEBUFFER, to ? to.f : null); gl.viewport(0, 0, to ? to.w : a.w, to ? to.h : a.h);
-      pics.forEach(function (t, k) { gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, t); }); gl.activeTexture(gl.TEXTURE0);
-      gl.bindBuffer(gl.ARRAY_BUFFER, a.q); K.attr(pr, 'aP', 2, 8, 0);
+    gl.bindTexture(gl.TEXTURE_2D, a.lit); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 9, 8, 0, gl.RGBA, gl.UNSIGNED_BYTE, aTex);
+    [aOld, aHue].forEach(function (k) { ROOM[k].forEach(function (v) { c.push(v[0] / 255, v[1] / 255, v[2] / 255); }); });
+    function paint(V, pane, down) {            // the part V of the wall; pane: the one that stands out; down: by how many bricks this part seems to have been moved down
+      var W = Math.round(V.w * V.d), H = Math.round(V.h * V.d), near = [];
+      if (wide && !down) rects.forEach(function (r) { if (near.length < 32 && r[1] * b < V.y + V.h && r[3] * b > V.y) near.push.apply(near, r); });
+      while (near.length < 32) near.push(0, 0, 0, 0);
+      function pass(pr, k, pics) {             // everything is drawn as one picture that fills this part of the target
+        K.use(pr); u = pr.u; gl.bindFramebuffer(gl.FRAMEBUFFER, k < 0 ? null : a.to[k].f); gl.viewport(0, 0, k > 0 ? Math.ceil(W / 4) : W, k > 0 ? Math.ceil(H / 4) : H);
+        pics.forEach(function (t, i) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); }); gl.activeTexture(gl.TEXTURE0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, a.q); K.attr(pr, 'aP', 2, 8, 0);
+      }
+      function place() {
+        gl.uniform1f(u.uB, b); gl.uniform1f(u.uH, V.h); gl.uniform1f(u.uDpr, V.d); gl.uniform1f(u.uDark, dark ? 1 : 0); gl.uniform1f(u.uGrow, wide ? grow : 0);
+        gl.uniform2f(u.uO, -V.x, -V.y); gl.uniform2f(u.uSize, L.n, L.rows); gl.uniform4fv(u.uPane, pane); gl.uniform4fv(u.uZone, L.zone); gl.uniform4fv(u.uWords, L.words); gl.uniform4fv(u.uMap, L.map); gl.uniform4fv(u['uSheet[0]'], near);
+      }
+      pass(pr, 0, [a.lit, a.ice]); place(); gl.uniform1i(u.uLit, 0); gl.uniform1i(u.uIce, 1);
+      gl.uniform3fv(u['uRoom[0]'], c);
+      gl.uniform4fv(u.uPhoto, L.photo); gl.uniform3f(u.uWave, aWave ? aWave.x : 0, aWave ? aWave.y - down : 0, aWave ? aWave.r : -1);
+      gl.uniform1f(u.uT, T % 4000); gl.uniform2f(u.uLamp, x, y - down); gl.uniform1f(u.uPtr, 0.35 + 0.65 * pa);
+      gl.uniform2f(u.uView, 0.16 * lean + 0.12 * Math.sin(T * 0.09), -0.07 * tip + 0.04 * Math.sin(T * 0.13 + 2));
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      pass(a.glow, 1, [a.to[0].t]); gl.uniform2f(u.uR, a.to[1].w, a.to[1].h); gl.uniform2f(u.uD, 1 / a.to[1].w, 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
+      pass(a.glow, 2, [a.to[1].t]); gl.uniform2f(u.uR, a.to[1].w, a.to[1].h); gl.uniform2f(u.uD, 0, 1 / a.to[1].h); gl.drawArrays(gl.TRIANGLES, 0, 3);
+      pass(a.lens, -1, [a.to[0].t, a.to[2].t, a.lit]); gl.uniform1i(u.uSoft, 1); gl.uniform1i(u.uLit, 2); gl.uniform2f(u.uR, a.w, a.h); gl.uniform3f(u.uG, dark ? 1.7 : 0.8, dark ? 10 : 12, (dark ? 1.3 : 1) * V.d / 2); place(); gl.drawArrays(gl.TRIANGLES, 0, 3);
+      return H;
     }
-    function place() {
-      gl.uniform1f(u.uB, b); gl.uniform1f(u.uH, V.h); gl.uniform1f(u.uDpr, V.d); gl.uniform1f(u.uDark, dark ? 1 : 0); gl.uniform1f(u.uGrow, wide ? grow : 0);
-      gl.uniform2fv(u.uO, N.uO); gl.uniform2fv(u.uSize, N.uSize); gl.uniform4fv(u.uPane, L.pane); gl.uniform4fv(u.uZone, L.zone); gl.uniform4fv(u.uWords, L.words); gl.uniform4fv(u.uMap, L.map); gl.uniform4fv(u['uSheet[0]'], near);
+    // The bar at the top stays in the window while the page scrolls, so the glass behind the menu is a picture of its
+    // own: the row of the wall above the banner, drawn first and copied. It need not be made anew for every frame.
+    if (wide && bar && (aWave || reduce || grow < 1e4 || bar.dark !== dark || !(T - barT < 0.1))) {
+      i = -document.body.getBoundingClientRect().top; j = banner.getBoundingClientRect().top + i; k = Math.round(24 * V.d) / V.d; barT = T; bar.dark = dark;      // how far the page is scrolled, the height of the bar with the gap under it, and the margin that is cut off
+      v = paint({ x: V.x, y: -j - k, w: V.w, h: j + 2 * k, d: V.d }, [-1, -j / b, L.n + 1, 0], i / b);
+      var bw = Math.round(V.w * V.d), bh = Math.round(j * V.d);
+      if (bar.width !== bw || bar.height !== bh) { bar.width = bw; bar.height = bh; bar.style.height = j + 'px'; }
+      bar.classList.toggle('is-over', i > 1);
+      bar.ink.globalCompositeOperation = 'copy'; bar.ink.drawImage(gl.canvas, 0, gl.drawingBufferHeight - v + Math.round(k * V.d), bw, bh, 0, 0, bw, bh);
     }
-    pass(pr, a.to[0], [a.lit, a.ice]); place();
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 9, 8, 0, gl.RGBA, gl.UNSIGNED_BYTE, aTex);
-    gl.uniform1i(u.uLit, 0); gl.uniform1i(u.uIce, 1);
-    [aOld, aHue].forEach(function (k) { ROOM[k].forEach(function (v) { c.push(v[0] / 255, v[1] / 255, v[2] / 255); }); }); gl.uniform3fv(u['uRoom[0]'], c);
-    gl.uniform4fv(u.uPhoto, L.photo); gl.uniform3f(u.uWave, aWave ? aWave.x : 0, aWave ? aWave.y : 0, aWave ? aWave.r : -1);
-    gl.uniform1f(u.uT, T % 4000); gl.uniform2f(u.uLamp, x, y); gl.uniform1f(u.uPtr, 0.35 + 0.65 * pa);
-    gl.uniform2f(u.uView, 0.16 * lean + 0.12 * Math.sin(T * 0.09), -0.07 * tip + 0.04 * Math.sin(T * 0.13 + 2));
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-    pass(a.glow, a.to[1], [a.to[0].t]); gl.uniform2f(u.uR, a.to[1].w, a.to[1].h); gl.uniform2f(u.uD, 1 / a.to[1].w, 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
-    pass(a.glow, a.to[2], [a.to[1].t]); gl.uniform2f(u.uR, a.to[1].w, a.to[1].h); gl.uniform2f(u.uD, 0, 1 / a.to[1].h); gl.drawArrays(gl.TRIANGLES, 0, 3);
-    pass(a.lens, null, [a.to[0].t, a.to[2].t, a.lit]); gl.uniform1i(u.uSoft, 1); gl.uniform1i(u.uLit, 2); gl.uniform2f(u.uR, a.w, a.h); gl.uniform3f(u.uG, dark ? 1.7 : 0.8, dark ? 10 : 12, (dark ? 1.3 : 1) * V.d / 2); place(); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    paint(V, L.pane, 0);
 
     // The words, each at its row of the map.
     ctx.font = '500 ' + ((L.tall ? 0.29 : 0.225) * b).toFixed(1) + 'px Inter,"Helvetica Neue",Arial,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = dark ? '#f4e8d2' : '#1d110a';
@@ -1831,8 +1836,8 @@
         lBox[0] = Math.min(lBox[0], X); lBox[1] = Math.max(lBox[1], X); lBox[2] = Math.min(lBox[2], V - relief(x, z) * Math.cos(P0)); lBox[3] = Math.max(lBox[3], V - LBASE * Math.cos(P0));
       }
     }
-    S = Math.min((below ? 0.94 * w : 0.87 * (w - textR - rim())) / (lBox[1] - lBox[0]), (below ? 0.88 * (h - textB) : 0.93 * h) / (lBox[3] - lBox[2]));
-    return { S: S, x: below ? w / 2 - S * (lBox[0] + lBox[1]) / 2 : w - rim() - S * lBox[1], y: (below ? (textB + h) / 2 : h / 2) - S * (lBox[2] + lBox[3]) / 2,
+    S = Math.min((below ? 0.94 * w : berth(2.7) - berth(-2.7)) / (lBox[1] - lBox[0]), (below ? 0.88 * (h - textB) : 0.93 * h) / (lBox[3] - lBox[2]));
+    return { S: S, x: below ? w / 2 - S * (lBox[0] + lBox[1]) / 2 : berth(2.7) - S * lBox[1], y: (below ? (textB + h) / 2 : h / 2) - S * (lBox[2] + lBox[3]) / 2,
       cy: Math.cos(yaw), sy: Math.sin(yaw), cp: Math.cos(pitch), sp: Math.sin(pitch) };
   }
   function landPick(L, x, y) {                 // the place on the ground under a point of the page
@@ -1930,7 +1935,7 @@
   function run() { if (!raf && visible && !reduce) raf = requestAnimationFrame(frame); }
 
   function size() {
-    settle();                                  // the scene first: on the wall of glass the photo and the name stand elsewhere
+    settle();                                  // the scene first
     var r = banner.getBoundingClientRect();
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     w = r.width; attentionStand(); r = banner.getBoundingClientRect(); h = r.height;
@@ -1943,6 +1948,10 @@
   }
 
   G = glInit();
+  if (G && document.querySelector('.nav')) {   // the glass behind the menu
+    bar = document.createElement('canvas'); bar.className = 'nav__glass'; bar.setAttribute('aria-hidden', 'true'); bar.ink = bar.getContext('2d');
+    document.querySelector('.nav').insertBefore(bar, document.querySelector('.nav').firstChild);
+  }
   try { if (G && attentionOn() && sessionStorage.getItem('glass')) { wide = true; grow = 1e4; } } catch (e) {}
   palette();
   buttons();
@@ -1967,10 +1976,10 @@
     spread = document.createElement('button');
     spread.className = 'hero__spread'; spread.type = 'button'; spread.title = 'Glass across the page'; spread.setAttribute('aria-label', spread.title);
     spread.addEventListener('click', function () { attentionWide(!wide || going); });
-    swap.parentNode.insertBefore(spread, swap); attentionPage(attentionOn() && attentionPlace());
+    swap.parentNode.insertBefore(spread, swap); attentionPage(attentionPlace());
   }
-  if (window.ResizeObserver) {                 // pictures that arrive, or the list of awards unfolding, move the panes
-    var held = new ResizeObserver(function () { if (wide && !going) { attentionPage(attentionPlace()); if (reduce) size(); } });
+  if (window.ResizeObserver) {                 // pictures that arrive, or the list of awards unfolding, change the height of a section, and with it the panes
+    var held = new ResizeObserver(function () { if (wide) { attentionPage(attentionPlace()); if (reduce) size(); } });
     sheets.forEach(function (s) { held.observe(s); });
   }
   window.addEventListener('scroll', function () { if (wide) { stir = performance.now(); if (reduce) draw(t0 + performance.now() / 1000, 0); } }, { passive: true });
@@ -2011,7 +2020,7 @@
     if (dragged || (e.target.closest && e.target.closest('a,button'))) return;
     var r = banner.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
     if (MODES[mode] === 'galaxy') nova(mx, my);
-    else if (MODES[mode] === 'quantum') { var X0 = bedLeft(), X1 = (below ? 0.92 : 0.94) * w; drop(Math.max(0.04, Math.min(0.96, (mx - X0) / (X1 - X0))), my); }
+    else if (MODES[mode] === 'quantum') { var X0 = bedLeft(), X1 = bedRight(); drop(Math.max(0.04, Math.min(0.96, (mx - X0) / (X1 - X0))), my); }
     else if (MODES[mode] === 'diffusion') diffusionClick(mx, my);
     else if (MODES[mode] === 'attention') attentionClick(mx, my);
     else if (MODES[mode] === 'landscape') landscapeClick(mx, my);

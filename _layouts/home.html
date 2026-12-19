@@ -64,7 +64,7 @@
         <video src="{{ '/images/research/' | append: p.media | relative_url }}" autoplay muted loop playsinline></video>
         {% else %}
         {% assign shown = p.thumb | default: p.media %}
-        <img class="zoomable" src="{{ '/images/research/' | append: shown | relative_url }}"{% if p.thumb %} data-full="{{ '/images/research/' | append: p.media | relative_url }}"{% endif %} alt="{{ p.title | escape }}" loading="lazy">
+        <img class="zoomable" src="{{ '/images/research/' | append: shown | relative_url }}"{% if p.thumb %} data-full="{{ '/images/research/' | append: p.media | relative_url }}"{% endif %}{% if p.size %} width="{{ p.size[0] }}" height="{{ p.size[1] }}"{% endif %} alt="{{ p.title | escape }}" loading="lazy">
         {% endif %}
       </div>
       <div class="card__body">
@@ -95,6 +95,25 @@
 </main>
 
 <div id="lightbox" class="lightbox" hidden><img alt=""></div>
+<script>
+/* The page stands on the bricks of the glass wall in its banner: --b is the size of one, --n how many the column is wide
+   (see home.css). Every section gets a little more or less room, --s, spread evenly over its gaps, until it fills whole
+   rows, so that the glass can spread over the page without a word being moved. This is done here, before the page is
+   first shown, and again whenever a height or the width changes. */
+function fitRows() {
+  var root = document.documentElement, n = +getComputedStyle(root).getPropertyValue('--n') || 18, b = document.querySelector('.hero__banner').getBoundingClientRect().width / n;
+  var sheets = [].slice.call(document.querySelectorAll('.hero__main,.section,.foot')), was = fitRows.was || [], bare, more, now;
+  function tall() { return sheets.map(function (s) { return s.getBoundingClientRect().height; }); }
+  function room(v) { sheets.forEach(function (s, k) { s.style.setProperty('--s', v[k].toFixed(3) + 'px'); }); return tall(); }
+  fitRows.n = n; root.style.setProperty('--b', b + 'px'); now = tall();
+  if (fitRows.b === b && now.every(function (v, k) { return Math.abs(v - was[k]) < 0.02; })) return;
+  bare = room(now.map(function () { return 0; })); more = room(now.map(function () { return 8; }));
+  fitRows.was = room(bare.map(function (v, k) { var gaps = Math.max(1, (more[k] - v) / 8); return (Math.ceil((v - 3 * gaps) / b) * b - v) / gaps; }));
+  fitRows.b = b;
+}
+fitRows();
+if (window.ResizeObserver) (function (watch) { [].forEach.call(document.querySelectorAll('.hero__main,.section,.foot'), function (s) { watch.observe(s); }); })(new ResizeObserver(fitRows));
+</script>
 <script src="{{ '/assets/js/home.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
 </body>
 </html>
