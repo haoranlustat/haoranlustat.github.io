@@ -36,17 +36,34 @@ button{font-family:inherit}
 .hero__swap:hover,.hero__swap:focus-visible{opacity:.85}
 .hero__banner[data-fx=protein]{--fx-top:4%;--fx-end:96%;--fx-right:100%;cursor:grab;touch-action:pan-y}
 .hero__banner[data-fx=diffusion],.hero__banner[data-fx=landscape]{--fx-top:0%;--fx-end:100%;--fx-right:100%}
-/* the wall of glass: no fading at its edges; the script sets the photo and the name on whole bricks; on the light page the pane behind the name is lit, on the dark one it is smoked glass */
+/* the wall of glass: no fading at its edges; the script sets the photo and the name on whole bricks and gives the size of a brick, --b; on the light page the pane behind the name is lit, on the dark one it is smoked glass */
+.hero__banner[data-fx=attention]{display:block;min-height:0;padding:0}
 .hero__banner[data-fx=attention] .hero__fx{-webkit-mask-image:none;mask-image:none}
 .hero__banner[data-fx=attention] .hero__photo{position:absolute;object-fit:cover;border-radius:3px}
-.hero__banner[data-fx=attention] .hero__id{position:absolute;display:grid;place-content:center;padding-bottom:6px}
+.hero__banner[data-fx=attention] .hero__id{position:absolute;display:grid;place-content:center;padding-bottom:calc(var(--b)*.08)}
 .hero__banner[data-fx=attention] .hero__id,.hero__banner[data-fx=attention] .hero__role{color:#1d110a}
 [data-theme=dark] .hero__banner[data-fx=attention] .hero__id,[data-theme=dark] .hero__banner[data-fx=attention] .hero__role{color:#f4e8d2}
-.hero__banner[data-fx=attention] .hero__role{font-weight:500}
+.hero__banner[data-fx=attention] h1{font-size:calc(var(--b)*.8);margin-bottom:calc(var(--b)*.13)}
+.hero__banner[data-fx=attention] .hero__role{font-size:calc(var(--b)*.28);line-height:1.5;font-weight:500}
+.hero__banner[data-tall] h1{font-size:calc(var(--b)*.54);margin-bottom:calc(var(--b)*.04)}
+.hero__banner[data-tall] .hero__role{font-size:calc(var(--b)*.245);line-height:1.32}
+.hero__spread{display:none}
+.hero__banner[data-fx=attention] .hero__spread{display:block;position:absolute;right:28px;bottom:0;z-index:3;width:30px;height:30px;padding:0;border:0;background:none;cursor:pointer;opacity:.16;transition:opacity .25s}
+.hero__spread::before{content:"";display:block;width:8px;height:8px;margin:auto;border-radius:2px;border:1.5px solid #fff6e0;box-shadow:0 0 0 1px rgba(29,17,10,.3),0 0 7px 1px rgba(255,246,224,.5)}
+.hero__banner[data-fx=attention] .hero__spread:hover,.hero__banner[data-fx=attention] .hero__spread:focus-visible{opacity:.95}
+@media(hover:hover){.hero__banner[data-fx=attention] .hero__swap,.hero__banner[data-fx=attention] .hero__spread{bottom:auto;top:calc(15.5rem - 30px)}}
 .hero__banner[data-fx=attention] .hero__swap::before{background:#fff6e0;box-shadow:0 0 0 1px rgba(29,17,10,.3),0 0 7px 1px rgba(255,246,224,.6)}
-@media(hover:none){.hero__banner[data-fx=attention] .hero__swap{opacity:.6}}
-@media(max-width:760px){.hero__banner[data-fx=attention] h1{font-size:32px;margin-bottom:3px}.hero__banner[data-fx=attention] .hero__role{line-height:1.36}}
-@media(max-width:340px){.hero__banner[data-fx=attention] h1{font-size:28px}.hero__banner[data-fx=attention] .hero__role{font-size:.78rem}}
+@media(hover:none){.hero__banner[data-fx=attention] .hero__swap,.hero__banner[data-fx=attention] .hero__spread{opacity:.6}}
+/* the glass across the page: every section on a frosted pane one brick wider than the text at either side, a row of clear glass between two panes (the script rounds their heights to whole bricks); the colours are those of the panes, so that the text can also be read where the glass is not drawn yet */
+html{--pane:#fbf3e9}
+html[data-theme=dark]{--pane:#1d150e}
+html[data-glass]{--accent:#124a91;--bg:var(--pane);--border:color-mix(in srgb,var(--text) 16%,transparent);--muted:#50483f}
+html[data-glass][data-theme=dark]{--accent:#8ab4f8;--muted:#c3b5a2}
+html[data-glass] .nav{background:color-mix(in srgb,var(--pane) 80%,transparent);-webkit-backdrop-filter:blur(16px) saturate(1.3);backdrop-filter:blur(16px) saturate(1.3)}
+html[data-glass] .wrap{padding-bottom:var(--b)}
+html[data-glass] .hero{padding-top:0;padding-bottom:0}
+html[data-glass] .hero__main,html[data-glass] .section,html[data-glass] .foot{margin-top:var(--b);padding-top:calc(var(--b)*.5);padding-bottom:calc(var(--b)*.5);border-top:0}
+html[data-glass] .hero__main>:last-child,html[data-glass] .section>:last-child{margin-bottom:0}
 .hero__banner[data-grab]{cursor:grabbing}
 .hero__id{cursor:auto}
 .hero__folds{position:absolute;bottom:-16px;z-index:2;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;width:15rem;pointer-events:none;opacity:.2;transition:opacity .25s}
@@ -63,7 +80,8 @@ button{font-family:inherit}
 /* With a mouse, both sets of buttons stay out of sight until it is over the banner (or the keyboard reaches them).
    Touch screens have no hover, so there they keep the faint look above. :where() leaves the :hover and :focus rules in charge. */
 @media(hover:hover) and (pointer:fine){
-  .hero__swap,.hero__folds{opacity:0}
+  .hero__swap,.hero__folds,.hero__banner[data-fx=attention] .hero__spread{opacity:0}
+  .hero__banner[data-fx=attention]:hover .hero__spread:not(:hover,:focus-visible){opacity:.4}
   :where(.hero__banner:hover) .hero__swap,:where(.hero__banner:hover) .hero__folds{opacity:.4}
 }
 .hero__main{margin-top:22px}
