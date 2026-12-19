@@ -555,8 +555,6 @@
   var fState = 1, fT = 0, fold = 0, HR = 0.9, FOLD_S = 7, HOLD_S = 12;
   var turnY = 0, turnX = 0, velY = 0, grab = null, calm = 1;   // the turn given by a drag, its momentum, the drag itself, and how far the heat is held back
   var textR = 0, textB = 0;                    // right edge of the name and the line under it, and bottom edge of them and the photo, within the banner
-  var nameB = 0, photoT = 0, photoH = 0, photoR = 0;   // bottom edge of the lines under the name alone, and where the photo stands
-  var area = { x: 0, y: 0, w: 0, h: 0 };       // the canvas: how far it reaches beyond the banner to the left and above it, and its size
   var below = false;                           // no room beside the text (phones): the scene goes in the strip under it
   var narrow = window.matchMedia ? window.matchMedia('(max-width:760px)') : { matches: false };
   function measureText(r) {
@@ -567,13 +565,7 @@
       rg = document.createRange(); rg.selectNodeContents(els[k]); b = rg.getBoundingClientRect();
       if (b.width) { textR = Math.max(textR, b.right - r.left); textB = Math.max(textB, b.bottom - r.top); }
     }
-    nameB = textB;
-    k = banner.querySelector('.hero__photo'); if (k) { b = k.getBoundingClientRect(); photoT = b.top - r.top; photoH = b.height; photoR = b.right - r.left; textB = Math.max(textB, b.bottom - r.top); }
-  }
-  function place(el) {                         // a canvas over the banner, or over the whole width of the page
-    var wide = area.w !== w, s = el.style;
-    s.left = wide ? -area.x + 'px' : ''; s.top = wide ? -area.y + 'px' : ''; s.width = wide ? area.w + 'px' : ''; s.height = wide ? area.h + 'px' : '';
-    el.width = Math.round(area.w * dpr); el.height = Math.round(area.h * dpr);
+    k = banner.querySelector('.hero__photo'); if (k) textB = Math.max(textB, k.getBoundingClientRect().bottom - r.top);
   }
 
   // Small vector helpers for building a model (not used while drawing).
@@ -1045,7 +1037,7 @@
     });
     return {
       kit: { gl: gl, program: program, attr: attr, use: use, rgb: rgb },
-      resize: function () { place(c); },
+      resize: function () { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); },
       clear: function () {
         gl.viewport(0, 0, c.width, c.height);
         gl.clearColor(0, 0, 0, 0); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -1381,192 +1373,239 @@
   }
 
   /* ---------- Scene 5: attention, as a wall of glass ----------
-     A wall of glass bricks from one edge of the page to the other, lit from
-     behind; the photo and the name stand in front of it. A language model
-     writes a sentence on it, one word after the other, each on a long smooth
-     brick, and beside the words the small bricks are the model's attention map:
-     a row for every word, a brick in that row for every word up to it, and the
-     light behind a brick shows how much the new word draws on that one. When
-     the sentence is done the next attention head takes over, each with its own
-     habit and its own colour of glass. The bricks are the pressed ones of the
-     thirties: leaves of ice round the middle, each bending the light its own
-     way. Where there is something to read, and along the foot, they are smooth.
+     A wall of glass bricks, all of one size and none of them cut; the photo and
+     the name take the place of some of them. A language model writes a sentence
+     on it in two halves, a word to a row, and the four bricks beside each word
+     are its attention: one for every word up to it, and the light behind a brick
+     shows how much the new word draws on that one.
+     The glass itself has no colour. What is seen in it is the room behind the
+     wall: a light floor, a back wall with curtains in two places, and a dark
+     ceiling full of lamps. For every point the line of sight is followed through
+     the brick, both of whose halves are pressed with the same drops, to where it
+     meets the room; so the lowest bricks show the floor, the middle ones the
+     wall, and the top ones the lamps, all broken up by the drops. On the dark
+     page the room is dim and little more than its lamps is left.
      The pointer carries a lamp along the back of the wall and names the words
-     that belong to the brick it is on; a click sends light through the wall and
-     brings on the next head. */
-  var WORDS = ['All', 'models', 'are', 'wrong,', 'but', 'some', 'are', 'useful.'];      // George Box
-  var HEADS = [                                // how much each word looks at the words before it and at itself
-    [[9], [4, 6], [1, 7, 2], [0, 6, 3, 1], [0, 1, 1, 7, 1], [4, 5, 0, 1, 1, 1], [0, 2, 3, 0, 0, 6, 1], [0, 3, 0, 5, 1, 2, 1, 1]],       // meaning
-    [[9], [8, 1], [1, 8, 1], [0, 1, 8, 1], [0, 0, 1, 8, 1], [0, 0, 0, 1, 8, 1], [0, 0, 0, 0, 1, 8, 1], [0, 0, 0, 0, 0, 1, 8, 1]],       // the word just before
-    [[9], [6, 4], [5, 1, 4], [5, 1, 1, 3], [5, 1, 1, 1, 3], [5, 1, 0, 1, 1, 3], [2, 0, 8, 0, 0, 0, 2], [2, 0, 1, 8, 0, 0, 0, 1]]];       // what stood here last time: the second "are" finds the first
-  var GLASS = [                                // the glass of each head, from no light to full light
-    [[62, 30, 12], [134, 74, 28], [196, 126, 50], [234, 182, 96], [252, 226, 166], [255, 250, 236]],       // amber
-    [[10, 38, 46], [24, 84, 92], [58, 138, 138], [126, 190, 178], [200, 230, 212], [246, 254, 248]],        // sea
-    [[56, 26, 38], [116, 58, 74], [174, 100, 108], [222, 160, 150], [245, 214, 198], [255, 249, 244]]];      // rose
-  var att = null, aV = new Float32Array(64), aF = new Float32Array(64), aGoal = new Float32Array(64), aWord = new Float32Array(8), aTex = new Uint8Array(256);
-  var aHead = 0, aOld = 0, aRow = -1, aT = 0, aWave = null;
-  var AFS = [
+     that belong to the brick it is on; a click sends light through the wall,
+     which changes the colour of the room and brings on the next head and the
+     other half of the sentence. */
+  var SAID = [['All', 'models', 'are', 'wrong,'], ['but', 'some', 'are', 'useful.']];      // George Box
+  var BEFORE = [[9], [8, 1], [1, 8, 1], [0, 1, 8, 1]], FIRST = [[9], [6, 3], [5, 1, 3], [5, 1, 1, 3]];
+  var HEADS = [                                // how much each word looks at the words before it and at itself, in both halves
+    [[[9], [4, 6], [1, 7, 2], [1, 6, 2, 1]], [[9], [2, 7], [0, 8, 1], [3, 5, 1, 1]]],       // meaning
+    [BEFORE, BEFORE], [FIRST, FIRST]];                                                      // the word just before; the first word
+  var ROOM = [                                 // the room in the light of each head: ceiling, wall, curtain, frieze, floor
+    [[126, 68, 34], [180, 98, 46], [232, 158, 62], [190, 142, 106], [230, 150, 88]],         // amber
+    [[22, 70, 84], [40, 118, 130], [188, 212, 186], [122, 164, 166], [152, 200, 196]],       // sea
+    [[106, 52, 64], [172, 88, 94], [240, 186, 128], [188, 144, 148], [232, 174, 156]]];      // rose
+  var att = null, aV = new Float32Array(16), aF = new Float32Array(16), aGoal = new Float32Array(16), aTex = new Uint8Array(64);
+  var aWord = [0, 0, 0, 0], aOn = [0, 0, 0, 0], aSay = [0, 0, 0, 0], aHead = 0, aOld = 0, aHalf = 0, aRow = -1, aT = 0, aWave = null;
+  var AFS = [                                  // the wall; alpha: how strongly a lamp shines here
     'precision highp float;',
-    'uniform vec4 uPane; uniform vec3 uWave; uniform vec2 uO, uS, uLamp, uView, uHead, uEnds; uniform float uH, uDpr, uT, uDark, uPtr, uMap, uWords, uBase; uniform sampler2D uLit, uIce, uPal;',
+    'uniform vec4 uPane, uPhoto; uniform vec3 uWave, uRoom[10]; uniform vec2 uO, uS, uLamp, uView, uMap, uSize; uniform float uH, uDpr, uT, uDark, uPtr; uniform sampler2D uLit, uIce;',
+    'vec3 over, wall, gold, frieze, ground; const vec2 KEEP = vec2(0.996109, 0.003891);',
     'float hash(vec2 p) { p = fract((p + 64.0) * vec2(0.1031, 0.11369)); p += dot(p, p.yx + 19.19); return fract((p.x + p.y) * p.x * 7.13 + p.y * 3.7); }',
-    'float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + 1.0), f.x), f.y); }',
-    'vec3 glass(float b, float k) { b = clamp(b, 0.0, 1.0) * 0.984 + 0.008; return mix(texture2D(uPal, vec2(b, uHead.x)).rgb, texture2D(uPal, vec2(b, uHead.y)).rgb, k); }',
-    'float room(vec2 v) {',                                        // what stands behind the wall: two lamps in a dim room, and the sky over it
-    '  vec2 a = v - vec2(-0.16, -0.2), b = v - vec2(0.62, 0.34), c = v - vec2(-0.7, 0.55);',
-    '  return 0.26 - 0.14 * v.y + 0.92 * exp(-dot(a, a) * 9.5) + 0.42 * exp(-dot(b, b) * 9.0) + 0.3 * exp(-dot(c, c) * 8.0);',
+    'float bump(float x, float m, float s) { x = (x - m) / s; return exp(-x * x); }',
+    'vec2 turn(vec2 t, float n) { return n > 2.5 ? vec2(t.y, -t.x) : n > 1.5 ? -t : n > 0.5 ? vec2(-t.y, t.x) : t; }',
+    'vec2 back(vec2 t, float n) { return n > 2.5 ? vec2(-t.y, t.x) : n > 1.5 ? -t : n > 0.5 ? vec2(t.y, -t.x) : t; }',
+    'vec2 bend(vec2 z, float n) { vec4 m = texture2D(uIce, turn(z, n) + 0.5); return back(vec2(dot(m.xy, KEEP), dot(m.zw, KEEP)) - 0.5, n) * 3.84; }',      // how far one half of the brick turns the light at z
+    'vec3 room(vec2 g, vec2 v, out vec2 P, out float up) {',        // what is seen from the point g of the wall in the direction v; P: where that line meets the ceiling
+    '  float tc = v.y < -0.001 ? (-0.3 - g.y) / v.y : 1e4, tf = v.y > 0.001 ? (8.15 - g.y) / v.y : 1e4, t = min(10.0, min(tc, tf)), x = g.x + v.x * t, y = g.y + v.y * t;',
+    '  P = vec2(g.x + v.x * tc, tc); up = step(tc, t);',
+    '  if (tc <= t) return mix(mix(over, vec3(dot(over, vec3(0.34))), 0.3) * 0.82, mix(over, wall, 0.35) * 1.08, step(0.5, fract(P.x * 0.23 + 0.5 * floor(P.y * 0.19)))) * (0.9 + 0.22 * smoothstep(2.0, 7.0, tc));',      // a ceiling of dark and light panels
+    '  if (tf <= t) return ground * (0.9 + 0.18 * exp(-0.1 * tf * tf) + 0.07 * cos(x * 1.3) * cos(tf * 1.1));',
+    '  float u = x / uSize.x, wash = 0.5 + 0.5 * cos(x * 1.7), line = step(abs(u - 0.2), 0.005) + step(abs(u - 0.43), 0.005) + step(abs(u - 0.7), 0.005) + step(8.0, y) + step(abs(y - 3.0), 0.06);',
+    '  vec3 c = mix(wall, gold, step(u, 0.2) + step(0.43, u) * step(u, 0.7)) * (0.92 + 0.25 * (wash - 0.2) * smoothstep(9.15, 3.0, y));',
+    '  c = mix(c, mix(over, frieze * (0.9 + 0.1 * wash), step(1.4, y)), step(y, 3.0));',
+    '  return mix(c, over * 0.4, 0.6 * min(line, 1.0));',           // thin dark lines where two surfaces meet
     '}',
-    'float pool(vec2 g) { return noise(vec2(g.x * 0.16 + uT * 0.035, g.y * 0.2 - uT * 0.02)) * 0.65 + noise(vec2(g.x * 0.07 - uT * 0.02, 7.0 + uT * 0.03)) * 0.35; }',     // light drifting along the back of the wall
     'void main() {',
-    '  vec2 p = vec2(gl_FragCoord.x, uH * uDpr - gl_FragCoord.y) / uDpr, g = (p - uO) / uS; float far = max(0.0, max(uEnds.x - g.x, g.x - uEnds.y)), side = 1.0 - 0.45 * smoothstep(0.0, 16.0, far);',
-    '  if (g.y > uBase) {',                                        // light that falls through the wall onto the floor in front of it
-    '    float z = (g.y - uBase) * uS.y, k = uWave.z < 0.0 ? 1.0 : smoothstep(0.0, 3.0, uWave.z - distance(g, uWave.xy)), a = exp(-z / 6.5) * (0.2 + 0.5 * pool(vec2(g.x, 8.0))) * side * mix(0.7, 0.6, uDark);',
-    '    gl_FragColor = vec4(glass(0.6, k) * a, a); return;',
+    '  vec2 g = (vec2(gl_FragCoord.x, uH * uDpr - gl_FragCoord.y) / uDpr - uO) / uS, lo = floor(g), hi = lo + 1.0, cell = lo - uMap, z0 = g - lo - 0.5; float row = max(cell.y + 0.5, 0.5) * 8.0 / (uSize.y - uMap.y), n = floor(hash(lo + 4.0) * 4.0), m = mod(n + 1.0, 4.0);',
+    '  if (g.y < 0.0) { gl_FragColor = vec4(0.0); return; }',
+    '  if (g.x < uPhoto.z && g.y > uPhoto.y && g.y < uPhoto.w) { gl_FragColor = vec4(uRoom[0] * 0.14, 0.0); return; }',             // the photo hides this part
+    '  float pane = 0.0, word = 0.0, map = 0.0, px = 0.75 / (uS.y * uDpr);',
+    '  if (g.x > uPane.x && g.x < uPane.z && g.y > uPane.y && g.y < uPane.w) { lo = uPane.xy; hi = uPane.zw; pane = 1.0; }',          // the one large pane, behind the name
+    '  else if (cell.y > -0.5 && cell.x > -0.5) map = 1.0; else if (cell.y > -0.5 && cell.x > -1.5) word = 1.0;',
+    '  vec2 mid = 0.5 * (lo + hi), f = g - mid, w = 0.5 * (hi - lo) - abs(f); float e0 = 0.03 - length(max(0.044 - w, 0.0)), e = 0.1 - length(max(0.114 - w, 0.0));',      // how far inside the edge of the brick, whose corners are round, and more so further in
+    '  float wd = distance(pane > 0.5 ? g : mid, uWave.xy) - uWave.z, k = uWave.z < 0.0 ? 1.0 : smoothstep(0.0, 1.2, -wd), flash = uWave.z < 0.0 ? 0.0 : exp(-wd * wd * 2.5);',
+    '  vec4 lit = map > 0.5 ? texture2D(uLit, (cell + 0.5) / 4.0) : word > 0.5 ? texture2D(uLit, vec2(0.125, (cell.y + 0.5) / 4.0)) : vec4(0.0);',
+    '  vec3 dim = mix(vec3(1.0), vec3(0.42, 0.41, 0.37), uDark), dusk = mix(vec3(1.0), vec3(0.41, 0.45, 0.39), uDark);',
+    '  over = mix(uRoom[0], uRoom[5], k) * dusk; wall = mix(uRoom[1], uRoom[6], k) * dim; gold = mix(uRoom[2], uRoom[7], k) * dim; frieze = mix(uRoom[3], uRoom[8], k) * dusk; ground = mix(uRoom[4], uRoom[9], k) * dim;',
+    '  vec2 at = vec2(g.x, row + z0.y), s = (at - vec2(0.5 * uSize.x, 4.5)) / 12.0 + uView;',                       // the room is eight bricks high: each row looks from higher up than the one below it
+    '  float side = step(w.x, w.y), low = step(0.0, f.y) * (1.0 - side), high = smoothstep(3.6, 1.2, at.y), u = g.x / uSize.x, run = 0.5 + 0.5 * sin(g.y * 1.7 + lo.x * 2.4) * sin(g.x * 1.3 + lo.y * 1.9), lamp = 0.0, own = map * lit.r, glow = 0.0, core = 0.0;',
+    '  vec3 c = vec3(0.0), mean = mix(mix(mix(wall, gold, 0.15 + 0.5 * (smoothstep(0.3, 0.1, u) + bump(u, 0.565, 0.15))), ground, 0.35 + 0.6 * smoothstep(5.5, 7.5, at.y)), mix(over, frieze, 0.25), 0.9 * high);',
+    '  {',
+    '    vec2 P[4], V[4]; float seen = 0.0;',
+    '    for (int i = 0; i < 4; i++) {',                            // four lines of sight for every pixel
+    '      vec2 o = vec2(i == 1 || i == 3 ? 0.333 : -0.333, i > 1 ? 0.333 : -0.333) * px, z = z0 + o, a = bend(z, n), q = z + 0.25 * (0.25 * s + a), r = step(0.49, abs(q)), p; float t;',
+    '      q = mix(q, sign(q) * 0.98 - q, r);',                     // through the front half and the hollow, whose sides are like mirrors,
+    '      a = (s + a) * (1.0 - 2.0 * r) + 0.6 * bend(vec2(-q.x, q.y), m) * vec2(-1.0, 1.0);',                                           // and the back half: the same mould, turned
+    '      c += 0.25 * room(at + o, a, p, t); P[i] = p; V[i] = a; seen += 0.25 * t;',
+    '      a -= s; p = g + o + 1.1 * a - uLamp; glow += 0.25 * exp(-dot(p, p) / 0.035); p = z0 + o + 0.8 * a; core += 0.25 * exp(-dot(p, p) / 0.06);',      // the lamps close behind the wall
+    '    }',
+    '    vec2 dx = V[1] - V[0] + V[3] - V[2], dy = V[2] - V[0] + V[3] - V[1];',
+    '    float fine = smoothstep(0.05, 0.4, sqrt(dot(dx, dx) + dot(dy, dy))); c = mix(c, mean, fine);',                                                // what is too fine to be seen melts together
+    '    if (seen > 0.1 && fine < 0.99) {',                                        // the lamps under the ceiling: how large one is seen depends on how the glass draws the light together here
+    '      vec2 p = 0.25 * (P[0] + P[1] + P[2] + P[3]), id = floor(p / 1.7), d = p - (id + 0.5 + 0.4 * (vec2(hash(id), hash(id + 17.0)) - 0.5)) * 1.7; dx = clamp(P[1] - P[0] + P[3] - P[2], -9.0, 9.0); dy = clamp(P[2] - P[0] + P[3] - P[1], -9.0, 9.0);',
+    '      float r = mix(0.012, 0.003, uDark) * (0.5 + 1.5 * hash(id + 3.0)), A = r + 0.36 * (dx.x * dx.x + dy.x * dy.x), B = 0.36 * (dx.x * dx.y + dy.x * dy.y), C = r + 0.36 * (dx.y * dx.y + dy.y * dy.y), det = max(A * C - B * B, r * r);',
+    '      lamp = exp(-0.5 * (C * d.x * d.x - 2.0 * B * d.x * d.y + A * d.y * d.y) / det) * r / sqrt(det) * mix(13.0, 30.0, uDark) * seen * step(0.2, hash(id + 5.0)) * (1.0 - fine) * (1.0 - pane) * (1.0 - word);',
+    '    }',
     '  }',
-    '  vec2 lo = floor(g), hi = lo + 1.0; float plain = 0.0, word = 0.0, map = 0.0, foot = step(8.0, g.y);',
-    '  if (g.x > uPane.x && g.x < uPane.z && g.y > uPane.y && g.y < uPane.w) { lo = uPane.xy; hi = uPane.zw; plain = 1.0; }',          // the pane behind the name
-    '  else if (g.y > 0.0 && g.y < 8.0 && g.x > uWords && g.x < uMap) { lo.x = uWords; hi.x = uMap; plain = word = 1.0; }',
-    '  else if (g.y > 0.0 && g.y < 8.0 && g.x > uMap && g.x < uMap + 8.0) map = 1.0;',
-    '  else { lo.x = floor(g.x * 0.5) * 2.0; hi.x = lo.x + 2.0; if (foot < 0.5) { lo.y = floor(g.y * 0.5) * 2.0; hi.y = lo.y + 2.0; } }',       // everywhere else the bricks are twice the size, and the last course is a flat one
-    '  vec2 mid = 0.5 * (lo + hi), f = g - mid, q = abs(f) - 0.5 * (hi - lo) + 0.104; float px = 0.75 / (uS.y * uDpr), d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.07;',       // d: distance to the edge of the brick
-    '  vec2 w = plain > 0.5 ? g : mid; float wd = distance(w, uWave.xy) - uWave.z, k = uWave.z < 0.0 ? 1.0 : smoothstep(0.0, 3.0, -wd), flash = uWave.z < 0.0 ? 0.0 : exp(-wd * wd * 0.6);',
-    '  vec2 n; vec4 ice = vec4(0.0);',
-    '  if (plain > 0.5) { vec2 u = g * 0.5 + vec2(uT * 0.04, -uT * 0.03); float c = noise(u); n = vec2(noise(u + vec2(0.15, 0.0)) - c, noise(u + vec2(0.0, 0.15)) - c); }',      // smooth glass: hardly a ripple
-    '  else {',
-    '    float tn = floor(hash(lo + 4.0) * 4.0); vec2 t = f; t /= hi - lo; if (tn > 2.5) t = vec2(t.y, -t.x); else if (tn > 1.5) t = -t; else if (tn > 0.5) t = vec2(-t.y, t.x);',      // all from one mould, laid any way round
-    '    ice = texture2D(uIce, t + 0.5, 0.7 - 1.3 * map); n = (ice.xy * 2.0 - 1.0) * 1.5;',
-    '    if (tn > 2.5) n = vec2(-n.y, n.x); else if (tn > 1.5) n = -n; else if (tn > 0.5) n = vec2(n.y, -n.x);',
-    '  }',
-    '  n *= 1.0 - 0.7 * foot; ice.b *= 1.0 - 0.8 * foot;',
-    '  vec2 m = (g - vec2(uMap, 0.0) + n * 0.4) / 8.0, c0 = (lo + 0.5 - vec2(uMap, 0.0)) / 8.0, own = vec2(0.0), z = f / (hi - lo);',
-    '  if (map > 0.5) own = mix(texture2D(uLit, c0).rg, texture2D(uLit, clamp(m, 0.0, 1.0)).rg, 0.25);',
-    '  float on = word > 0.5 ? texture2D(uLit, vec2(0.5, c0.y)).b : 0.0;',
-    '  vec2 ld = g - uLamp; float lamp = exp(-dot(ld, ld) / 6.0) * uPtr, e = hash(lo + 9.0) - 0.5, gl = smoothstep(0.12, 0.88, pool(g)) * side;',
-    '  vec2 v = n * (0.62 + 0.16 * map) + z * (1.0 - map) - ld * 0.11 * exp(-dot(ld, ld) / 90.0) + uView + 0.3 * vec2(hash(lo + 21.0) - 0.5, hash(lo + 33.0) - 0.5);',
-    '  float r = mix(0.42, room(v), 0.85), back = 0.2 + 0.1 * e + (0.95 - 0.72 * map) * gl;',
-    '  float b = r * (back + 0.26 * lamp) + own.r * (0.46 + 0.4 * r) + 0.06 * lamp, edge = 0.1 + 0.6 * back + 0.7 * own.r + 0.18 * lamp;',
-    '  if (plain > 0.5) {',                                        // a smooth pane: the lamp behind it shows as one soft glow
-    '    vec2 o = z - vec2(0.2 * sin(uT * 0.13), 0.16 * cos(uT * 0.17)); b = exp(-dot(o, o) * 5.0); b = word > 0.5 ? mix(0.17 + 0.2 * gl + 0.17 * b, 0.56 + 0.06 * gl + 0.06 * b, on) : 0.6 + 0.2 * b;',
-    '    b += 0.14 * lamp + 0.12 * (n.x + n.y); edge = b - 0.08;',
-    '  }',
-    '  b = mix(b, edge, smoothstep(-0.11, -0.07, d) * 0.7);',                                                        // the clear frame round the pressed middle
-    '  vec3 c = glass(b * (1.0 - (0.12 + 0.2 * map) * ice.b) + (own.g + 0.45 * flash) * 0.35, k);',
-    '  vec2 s = v - vec2(-0.16, -0.2); float sp = exp(-dot(s, s) * 160.0) * smoothstep(0.25, 0.6, length(n)); c += sp * (0.2 + 0.35 * gl + 0.6 * lamp + 0.4 * own.r);',                // a leaf that shows the lamp itself
-    '  vec2 fn = q.x > q.y ? vec2(sign(f.x), 0.0) : vec2(0.0, sign(f.y)); float up = dot(fn, vec2(-0.5, -0.8)), rim = smoothstep(-0.07, -0.045, d) * (1.0 - smoothstep(-0.03, -0.005, d)), cut = plain * (1.0 - 0.6 * word) * smoothstep(-0.05, 0.0, d + 0.27 - 0.13 * word);',
-    '  c += glass(0.75, k) * max(0.0, up) * (rim * (0.22 + 0.4 * own.r + 0.3 * lamp) + 0.08 * cut); c *= 1.0 + min(0.0, up) * (0.3 * rim + 0.13 * cut);',                                       // the edge of a brick, and the cut edge of a smooth pane
-    '  c *= mix(vec3(1.03, 0.97, 0.92), vec3(0.98, 1.03, 1.05), (1.0 - plain) * hash(lo + 51.0) + 0.5 * plain);',
-    '  vec3 joint = glass(0.0, k) * mix(1.0, 0.5, uDark) + glass(0.5, k) * 0.1 * own.r;',
-    '  c = mix(c, joint, smoothstep(-px, px, d));',
-    '  gl_FragColor = vec4(c * mix(1.0, 0.9, uDark), 1.0);',
+    // The clear edge of the brick: two fine lines where the light runs along it, brighter near the lamps.
+    '  float hem = smoothstep(0.092, 0.06, e); c = mix(c, mix(mean, over, 0.35), 0.92 * hem) * (1.0 - 0.3 * bump(e, 0.053, 0.006)); lamp *= 1.0 - hem;',
+    '  float rim = smoothstep(0.047 + px, 0.047 - px, e); vec3 r = mix(mean, frieze, 0.65) * (0.92 - 0.16 * bump(e, 0.024, 0.009)); r = mix(r, mix(vec3(1.0, 0.95, 0.87), frieze * 1.3, 0.25) * mix(1.0, 0.62, uDark), min(1.0, bump(e0, 0.007, 0.0065) + 0.75 * bump(e, 0.041, 0.006)) * (0.45 + 0.55 * run) * mix(0.7, 1.0, max(side, low)));',
+    '  c = mix(c, r, rim); lamp = mix(lamp, (bump(e0, 0.006, 0.005) + 0.8 * bump(e, 0.039, 0.005)) * (side * high * (0.12 + 1.3 * run * run) + low * 0.35 * run * run), rim);',
+    '  float al = (side > 0.5 ? g.y : g.x) * 21.0, no = floor(al) + lo.x * 37.0 * side + lo.y * 53.0 * (1.0 - side) + step(0.0, f.x) * side * 11.0, r1 = hash(vec2(no, 3.0)), r2 = hash(vec2(no, 8.0)), bead = bump((fract(al) - 0.5) / 21.0, 0.018 * (r2 - 0.5), 0.004 + 0.011 * r1 * r1) * bump(e, 0.059, 0.005) * step(0.3, r2);',
+    '  lamp += bead * (0.4 + r1) * (side > 0.5 ? 3.0 * high : (1.0 - low) * (1.5 + 2.0 * high)) * (1.0 - pane) * (1.0 - word) * smoothstep(0.07, 0.1, max(w.x, w.y) - 0.014);',
+    '  c += (1.0 - c) * low * 0.5 * bump(w.y, 0.074 + 0.004 * sin(g.x * 41.0 + lo.y) + 0.003 * sin(g.x * 97.0), 0.009) * step(w.y, w.x - 0.01) * (0.45 + 0.55 * run) * (1.0 - pane) * (1.0 - word);',
+    '  c = mix(c, ground * mix(1.0, 0.85, uDark), 0.4 * (pane + word) * (1.0 - rim));',
+    '  vec2 ld = g - uLamp; float near = exp(-dot(ld, ld) / 2.2) * uPtr, ex = 1.0 + 0.1 * sin(g.x * 0.5 + uT * 0.07) * sin(g.y * 0.6 - uT * 0.05);',
+    '  ex = mix(ex, mix(0.6, 0.74, uDark) + 0.65 * own, map) + 0.25 * near * (1.0 - pane) + 0.5 * lit.g + 0.35 * flash;',
+    '  c = c * ex + mix(uRoom[2], uRoom[7], k) * mix(1.0, 0.62, uDark) * (own * (0.2 + 0.9 * core) + 0.8 * glow * uPtr); lamp *= (1.0 + 1.5 * flash) * mix(1.0, 0.45 + 1.2 * own, map);',
+    '  float joint = smoothstep(-px, px, e0);',
+    '  gl_FragColor = vec4(mix(uRoom[0] * 0.14, c, joint), joint * min(1.0, lamp * 0.125));',
     '}'];
-  function iceRelief(N) {                      // the mould: how far the glass is tilted at every point of a brick, and how near the edge of a leaf it is
-    var r = rng(23), L = [], out = new Uint8Array(N * N * 4), i, j, k, n, a, R, x, y, dx, dy, u, v, d, m, m2, b, tx, ty, e, sx, sy, sb, f, c;
-    [[4, 0.075], [7, 0.21], [10, 0.36], [12, 0.53], [6, 0.7]].forEach(function (g, ring) {
-      for (n = 0; n < g[0]; n++) {
-        a = (n + 0.5 * (ring & 1) + 0.5 * (r() - 0.5)) / g[0] * TAU; R = g[1] + 0.05 * (r() - 0.5); b = r() * TAU; c = 0.25 + 0.3 * r();
-        L.push([R * Math.cos(a), R * Math.sin(a), Math.cos(a), Math.sin(a), c * Math.cos(b), c * Math.sin(b), 0.45 + 0.4 * r()]);
+  var AGLOW = [                                // the wall out of focus, at a quarter of the size: the glow round the lamps, and what is seen through frosted glass
+    'precision mediump float; uniform sampler2D uA; uniform vec2 uD, uR;',
+    'void main() { vec4 s = vec4(0.0); float w = 0.0, k; for (int i = -8; i <= 8; i++) { k = exp(-float(i * i) / 20.0); s += k * texture2D(uA, gl_FragCoord.xy / uR + uD * float(i)); w += k; } gl_FragColor = s / w; }'];
+  var ALENS = [                                // the wall as a camera sees it: every point of light a small round spot with a glow round it; the panes with writing on them are frosted
+    'precision highp float; uniform sampler2D uA, uB, uLit; uniform vec4 uPane; uniform vec2 uR, uO, uS, uMap; uniform vec3 uG; uniform float uH, uDpr, uDark;',
+    'void main() {',
+    '  vec2 p = gl_FragCoord.xy / uR, g = (vec2(gl_FragCoord.x, uH * uDpr - gl_FragCoord.y) / uDpr - uO) / uS, lo = floor(g), hi = lo + 1.0, cell = lo - uMap;',
+    '  if (g.y < 0.0) { gl_FragColor = vec4(0.0); return; }',
+    '  vec3 c = texture2D(uA, p).rgb; vec4 b = texture2D(uB, p); vec4 t = vec4(0.0); float s, frost = 0.0, px = 0.75 / (uS.y * uDpr), on = 1.0;',
+    '  for (int i = 0; i < 8; i++) t += texture2D(uA, p + uG.z * vec2(cos(0.7854 * float(i)), sin(0.7854 * float(i))) / uR);',
+    '  s = texture2D(uA, p).a + 0.5 * t.a; c = mix(mix(c, 0.125 * t.rgb, 0.55), b.rgb, 0.1);',
+    '  if (g.x > uPane.x && g.x < uPane.z && g.y > uPane.y && g.y < uPane.w) { lo = uPane.xy; hi = uPane.zw; frost = 1.0; }',
+    '  else if (cell.y > -0.5 && cell.x > -1.5 && cell.x < -0.5) { frost = 1.0; on = texture2D(uLit, vec2(0.125, (cell.y + 0.5) / 4.0)).b; }',
+    '  vec2 w = 0.5 * (hi - lo) - abs(g - 0.5 * (lo + hi)); frost *= smoothstep(0.047 - px, 0.047 + px, 0.1 - length(max(0.114 - w, 0.0)));',
+    '  c = mix(c, mix(mix(b.rgb, vec3(1.0, 0.94, 0.85), 0.5) * (0.72 + 0.28 * on), b.rgb * (0.46 + 0.14 * on), uDark), frost);',
+    '  s = 1.0 - exp(-uG.y * s / 5.0 * (1.0 - frost)); c += (mix(vec3(1.0, 0.95, 0.87), vec3(1.0, 0.98, 0.92), uDark) - c) * s;',
+    '  gl_FragColor = vec4(c + (vec3(1.0, 0.9, 0.74) - c) * (1.0 - exp(-uG.x * b.a)) * (1.0 - s) * (1.0 - 0.6 * frost), 1.0);',
+    '}'];
+  function iceRelief(N) {                      // the mould: how far one half of a brick turns the light at every point, in two bytes for each direction
+    var r = rng(23), H = new Float32Array(N * N), X = new Float32Array(N * N), Y = new Float32Array(N * N), out = new Uint8Array(N * N * 4), wave = [], all = 0, n = 0, i, j, k, a, b, x, y, u, v, m, q, su, sv, ax, ay, amp;
+    function at(i, j) { return H[Math.max(0, Math.min(N - 1, i)) * N + Math.max(0, Math.min(N - 1, j))]; }
+    function slopes() { for (i = 0, k = 0; i < N; i++) for (j = 0; j < N; j++, k++) { X[k] = (at(i, j + 1) - at(i, j - 1)) * N / 2; Y[k] = (at(i + 1, j) - at(i - 1, j)) * N / 2; } }
+    [[3, 0.08, 0.055, 0.046], [8, 0.21, 0.075, 0.042], [14, 0.375, 0.085, 0.04], [17, 0.54, 0.09, 0.048]].forEach(function (g, ring) {         // rings of drops, drawn out from the middle: how many, how far from it, half their length and width
+      for (k = 0; k < g[0]; k++) {
+        a = (k + 0.5 * (ring & 1) + 0.5 * (r() - 0.5)) / g[0] * TAU; b = g[1] + 0.06 * (r() - 0.5); ax = 0.5 + b * Math.cos(a); ay = 0.5 + b * Math.sin(a);
+        a += 0.7 * (r() - 0.5); b = 0.75 + 0.5 * r(); su = g[2] * b; sv = g[3] * (0.8 + 0.45 * r()); amp = sv * (0.7 + 0.6 * r()); m = 3.4 * su;
+        for (i = Math.max(0, Math.floor((ay - m) * N)); i < Math.min(N, (ay + m) * N); i++) for (j = Math.max(0, Math.floor((ax - m) * N)); j < Math.min(N, (ax + m) * N); j++) {
+          x = (j + 0.5) / N - ax; y = (i + 0.5) / N - ay; u = x * Math.cos(a) + y * Math.sin(a); v = y * Math.cos(a) - x * Math.sin(a);
+          H[i * N + j] += amp * Math.exp(-0.5 * (u * u / (su * su) + v * v / (sv * sv)));
+        }
       }
     });
-    for (i = 0; i < N; i++) for (j = 0; j < N; j++) {
-      sx = sy = sb = 0;
-      for (f = 0; f < 4; f++) {
-        x = (j + 0.25 + 0.5 * (f & 1)) / N - 0.5; y = (i + 0.25 + 0.5 * (f >> 1)) / N - 0.5; m = m2 = 9;
-        for (k = 0; k < L.length; k++) {
-          n = L[k]; dx = x - n[0]; dy = y - n[1]; u = dx * n[2] + dy * n[3]; v = dy * n[2] - dx * n[3]; d = Math.sqrt(u * u * 0.2 + v * v);
-          if (d < m) { m2 = m; m = d; b = n; tx = u; ty = v; } else if (d < m2) m2 = d;
-        }
-        v = Math.max(-1, Math.min(1, ty / 0.036)) * b[6] + ty * 2.6; u = tx * 2.4;                 // two faces along a spine, both a little hollow
-        e = 1 - Math.min(1, (m2 - m) / 0.014);
-        sx += b[4] + u * b[2] - v * b[3]; sy += b[5] + u * b[3] + v * b[2]; sb += e;
-      }
-      d = Math.max(Math.abs((j + 0.5) / N - 0.5), Math.abs((i + 0.5) / N - 0.5)); m = 1 - smooth((d - 0.37) / 0.05); k = (i * N + j) * 4;
-      out[k] = Math.round(127.5 + 127.5 * Math.max(-1, Math.min(1, sx / 4 * m / 1.5))); out[k + 1] = Math.round(127.5 + 127.5 * Math.max(-1, Math.min(1, sy / 4 * m / 1.5)));
-      out[k + 2] = Math.round(255 * sb / 4 * m); out[k + 3] = 255;
+    slopes();
+    for (i = 0, k = 0; i < N; i++) for (j = 0; j < N; j++, k++) if (Math.max(Math.abs(i - N / 2), Math.abs(j - N / 2)) < 0.38 * N) { all += X[k] * X[k] + Y[k] * Y[k]; n += 2; }
+    all = Math.sqrt(all / n); for (i = 0; i < 12; i++) wave.push(r() * TAU);
+    for (i = 0, k = 0; i < N; i++) for (j = 0; j < N; j++, k++) {          // the drops lie in a shallow recess with a steep, slightly wavy side
+      x = (j + 0.5) / N - 0.5; y = (i + 0.5) / N - 0.5; u = Math.max(Math.abs(x) - 0.385, 0); v = Math.max(Math.abs(y) - 0.385, 0); q = Math.abs(x) > Math.abs(y) ? y : x; b = Math.abs(x) > Math.abs(y) ? (x > 0 ? 0 : 3) : (y > 0 ? 6 : 9);
+      u = Math.sqrt(u * u + v * v) + 0.0004 * (Math.sin(q * 118 + wave[b]) + 0.8 * Math.sin(q * 171 + wave[b + 1]) + 0.6 * Math.sin(q * 67 + wave[b + 2]));
+      H[k] = H[k] / all * (1 - smooth(u / 0.05)) - 5 * 0.028 * smooth((0.061 - u) / 0.028);
     }
+    slopes();
+    for (k = 0; k < N * N; k++) [X, Y].forEach(function (F, d) { v = Math.round((Math.max(-1, Math.min(1, F[k] / 16)) * 0.5 + 0.5) * 65535); out[k * 4 + d * 2] = v >> 8; out[k * 4 + d * 2 + 1] = v & 255; });
     return out;
   }
   function attentionSetup() {
-    var K = G.kit, gl = K.gl, pr = K.program(['attribute vec2 aP;', 'void main() { gl_Position = vec4(aP, 0.0, 1.0); }'], AFS), q = gl.createBuffer(), N = 128, P = new Uint8Array(64 * GLASS.length * 4), i, j, k, a, b, o = 0;
-    if (!pr) return (att = { pr: null });
-    function tex(w, h, data, mip) {
-      var t = gl.createTexture(), f = mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR;
-      gl.bindTexture(gl.TEXTURE_2D, t); if (data) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, data); if (mip) gl.generateMipmap(gl.TEXTURE_2D);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, f); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    var K = G.kit, gl = K.gl, vs = ['attribute vec2 aP;', 'void main() { gl_Position = vec4(aP, 0.0, 1.0); }'], pr = K.program(vs, AFS), glow = K.program(vs, AGLOW), lens = K.program(vs, ALENS), q = gl.createBuffer();
+    if (!pr || !glow || !lens) return (att = { pr: null });
+    function tex(w, h, data) {
+      var t = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, t); if (data) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       return t;
     }
-    for (k = 0; k < GLASS.length; k++) for (i = 0; i < 64; i++) {
-      a = i / 63 * 5; j = Math.min(4, Math.floor(a)); a -= j;
-      for (b = 0; b < 3; b++) P[o++] = Math.round(GLASS[k][j][b] + (GLASS[k][j + 1][b] - GLASS[k][j][b]) * a);
-      P[o++] = 255;
-    }
     gl.bindBuffer(gl.ARRAY_BUFFER, q); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    return (att = { pr: pr, q: q, ice: tex(N, N, iceRelief(N), true), pal: tex(64, GLASS.length, P), lit: tex(8, 8, null) });
+    return (att = { pr: pr, glow: glow, lens: lens, q: q, ice: tex(256, 256, iceRelief(256)), lit: tex(), to: [0, 1, 2].map(function () { return { t: tex(), f: gl.createFramebuffer() }; }) });
   }
-  function attentionPlace() {                  // the bricks fit the page: whole rows on the photo, whole columns on the text column
-    var rows = below ? Math.round(photoH / 21.5) : 8, sy = photoH / rows, n = 2 * Math.round(w / sy / 2), sx = w / n, k = below ? 2 * Math.ceil((nameB + 2 - photoT) / sy / 2) : 0;
-    return { sx: sx, sy: sy, n: n, y: photoT + k * sy, map: n - 8, words: n - 12, base: 9,                  // from the first row of the map, which stands at the right end
-      pane: [Math.floor(photoR / sx), -k, 2 * Math.ceil((textR + (below ? 6 : 14)) / sx / 2), below ? 0 : 8] };
+  function attentionSize(a) {                  // the pictures the wall is put together from: the wall itself, and the glow twice
+    var gl = G.kit.gl;
+    if (a.w === cv.width && a.h === cv.height) return;
+    a.w = cv.width; a.h = cv.height;
+    a.to.forEach(function (o, k) {
+      o.w = k ? Math.max(1, a.w >> 2) : a.w; o.h = k ? Math.max(1, a.h >> 2) : a.h;
+      gl.bindTexture(gl.TEXTURE_2D, o.t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, o.w, o.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, o.f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, o.t, 0);
+    });
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
-  function weigh(hd, i, j) { return j > i ? 0 : HEADS[hd][i][j] / 9; }
-  function nextHead(x, y, full) { aOld = aHead; aHead = (aHead + 1) % HEADS.length; aWave = { x: x, y: y, r: 0, full: full }; }       // the new colour runs through the wall from (x, y)
+  function attentionPlace() {                  // whole bricks from edge to edge: four rows beside the name, or two rows with the name and four under it
+    var thin = narrow.matches, y = thin ? 10 : 0, rows = thin ? 6 : 4, sy = (h - y) / rows, n = Math.max(5, Math.round(w / sy)), p = thin || n < 12 ? 2 : 3, t = thin ? 0 : 1;
+    return { sx: w / n, sy: sy, y: y, n: n, rows: rows, map: n - 4, top: rows - 4, photo: [0, t, p, thin ? 2 : 4], pane: [p, t, Math.min(n, p + 4), thin ? 2 : 4] };       // left, top, right and bottom edge
+  }
+  function attentionStand() {                  // the photo and the name in their places on the wall, and back where they were in the other scenes
+    var L = MODES[mode] === 'attention' && attentionPlace();
+    [['.hero__photo', 'photo', 0.024], ['.hero__id', 'pane', 0]].forEach(function (o) {
+      var s = banner.querySelector(o[0]), b = L && L[o[1]], g = L && o[2] * L.sy; if (!s) return;
+      s = s.style; s.left = L ? b[0] * L.sx + g + 'px' : ''; s.top = L ? L.y + b[1] * L.sy + g + 'px' : ''; s.width = L ? (b[2] - b[0]) * L.sx - 2 * g + 'px' : ''; s.height = L ? (b[3] - b[1]) * L.sy - 2 * g + 'px' : '';
+    });
+  }
   function attentionClick(x, y) {
     var L = attentionPlace();
     x /= L.sx; y = (y - L.y) / L.sy;
     if (aWave) { aWave.then = [x, y]; return; }                         // one light after the other
-    nextHead(x, y, true); aRow = 7; aT = 0;
+    aWave = { x: x, y: y, r: 0 }; aOld = aHead; aHead = (aHead + 1) % HEADS.length; aHalf = 1 - aHalf; aRow = 3; aT = 0;
   }
   function attention(T, dt) {
-    var a = att || attentionSetup(), K = G.kit, gl = K.gl, pr = a.pr, u, L = attentionPlace(), i, j, k, n, d, e = dt ? 1 - Math.exp(-dt * 6) : 1, hi = -1, hj = -1, on, x, y, wave;
+    var a = att || attentionSetup(), K = G.kit, gl = K.gl, pr = a.pr, u, L = attentionPlace(), i, j, k, e = dt ? 1 - Math.exp(-dt * 6) : 1, hi = -1, hj = -1, x, y, c = [];
     if (!pr) return leave();
+    function passed(x, y) { x -= aWave.x; y -= aWave.y; return x * x + y * y < aWave.r * aWave.r; }
     aT += dt;
-    if (reduce) aRow = 7;
-    else if (aRow < 7 && aT > 0.7) { aRow++; aT = 0; }                  // the next word
-    else if (aRow === 7 && aT > 9) { aRow = -2; aT = 0; }               // the lights go down
-    else if (aRow === -2 && aT > 0.9) { aRow = -1; aT = -0.8; nextHead(L.map + 4, 4, false); }
-    if (aWave) {
-      aWave.r += dt * (9 + 0.8 * aWave.r);
-      if (aWave.r > Math.max(aWave.x + area.x / L.sx, (area.w - area.x) / L.sx - aWave.x) + 5) { k = aWave.then; aWave = null; if (k) { nextHead(k[0], k[1], true); aRow = 7; aT = 0; } }
-    }
-    wave = aWave && aWave.full ? aWave : null;
-    x = px / L.sx - L.map; y = (py - L.y) / L.sy;
-    if (aim && y > 0 && y < 8 && x > L.words - L.map && x < 8) { hi = Math.floor(y); hj = Math.floor(x); }
-    for (i = 0, k = 0; i < 8; i++) {
-      on = aRow === -2 ? 0 : i < aRow || i === aRow && (reduce || aWave && aWave.full || i === 7 && aT > 0.5 || aT > 0) ? 1 : 0;
-      aWord[i] += (on - aWord[i]) * e;
-      for (j = 0; j < 8; j++, k++) {
-        if (wave) {
-          d = Math.sqrt((j + 0.5 + L.map - wave.x) * (j + 0.5 + L.map - wave.x) + (i + 0.5 - wave.y) * (i + 0.5 - wave.y)) - wave.r;
-          if (d < 0) aGoal[k] = weigh(aHead, i, j);
-        } else {
-          x = i < aRow || i === aRow && (reduce || aT > j * 0.05) ? weigh(aHead, i, j) : 0;
-          if (x > aGoal[k] + 0.05) aF[k] = Math.max(aF[k], 0.5 * x);
-          aGoal[k] = x;
-        }
-        if (i === hi && j === hj) aF[k] = Math.max(aF[k], 0.22);
+    if (reduce) aRow = 3;
+    else if (aWave) {
+      aWave.r += dt * (4 + 0.8 * aWave.r); x = Math.max(aWave.x, L.n - aWave.x) + 2; y = Math.max(aWave.y, L.rows - aWave.y) + 2;
+      if (aWave.r * aWave.r > x * x + y * y) { c = aWave.then; aWave = null; if (c) attentionClick(c[0] * L.sx, L.y + c[1] * L.sy); c = []; }
+    } else if (aRow === -2) { if (aT > 1) { aRow = -1; aT = 0; aHalf = 1 - aHalf; } }                        // the lights are down: on to the other half
+    else if (aRow === 3) { if (aT > 8) { aRow = -2; aT = 0; } }
+    else if (aT > 0.75) { aRow++; aT = 0; aSay[aRow] = aHalf; }                                             // the next word
+    x = px / L.sx - L.map; y = (py - L.y) / L.sy - L.top;
+    if (aim && y > 0 && y < 4 && x > -1 && x < 4) { hi = Math.floor(y); hj = Math.floor(x); }
+    for (i = 0, k = 0; i < 4; i++) {
+      if (!aWave) aOn[i] = aRow >= i ? 1 : 0; else if (passed(L.map - 0.5, L.top + i + 0.5)) { aOn[i] = 1; aSay[i] = aHalf; }
+      aWord[i] += (aOn[i] - aWord[i]) * e;
+      for (j = 0; j < 4; j++, k++) {
+        x = aRow >= i && j <= i ? HEADS[aHead][aHalf][i][j] / 9 : 0;
+        if (aWave) { if (passed(L.map + j + 0.5, L.top + i + 0.5)) aGoal[k] = x; }
+        else { if (aRow === i && aT < 0.1 * (j + 1)) x = 0; if (x > aGoal[k] + 0.05) aF[k] = Math.max(aF[k], 0.4 * x); aGoal[k] = x; }
+        if (i === hi && j === hj) aF[k] = Math.max(aF[k], 0.2);
         aV[k] += (aGoal[k] - aV[k]) * e; aF[k] *= Math.exp(-dt * 2.6);
         aTex[k * 4] = Math.round(255 * aV[k]); aTex[k * 4 + 1] = Math.round(255 * Math.min(1, aF[k])); aTex[k * 4 + 2] = Math.round(255 * aWord[i]); aTex[k * 4 + 3] = 255;
       }
     }
-    n = L.n; x = n * (0.5 + 0.62 * Math.sin(T * 0.11)); y = 3 + 3 * Math.sin(T * 0.23 + 1);          // a light that wanders behind the wall until the pointer takes it
+    x = L.n * (0.5 + 0.55 * Math.sin(T * 0.11)); y = L.rows * (0.45 + 0.35 * Math.sin(T * 0.23 + 1));          // a lamp that wanders behind the wall until the pointer takes it
     x += (px / L.sx - x) * smooth(pa); y += ((py - L.y) / L.sy - y) * smooth(pa);
 
     gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND);
-    K.use(pr); u = pr.u;
-    gl.bindBuffer(gl.ARRAY_BUFFER, a.q); K.attr(pr, 'aP', 2, 8, 0);
-    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, a.pal); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, a.ice); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, a.lit);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 8, 8, 0, gl.RGBA, gl.UNSIGNED_BYTE, aTex);
-    gl.uniform1i(u.uLit, 0); gl.uniform1i(u.uIce, 1); gl.uniform1i(u.uPal, 2); gl.uniform2f(u.uHead, (aOld + 0.5) / GLASS.length, (aHead + 0.5) / GLASS.length);
-    gl.uniform1f(u.uH, area.h); gl.uniform1f(u.uDpr, dpr); gl.uniform2f(u.uO, area.x, area.y + L.y); gl.uniform2f(u.uS, L.sx, L.sy); gl.uniform1f(u.uMap, L.map); gl.uniform1f(u.uWords, L.words); gl.uniform1f(u.uBase, L.base + 0.03);
-    gl.uniform4f(u.uPane, L.pane[0], L.pane[1], L.pane[2], L.pane[3]); gl.uniform2f(u.uEnds, 0, n); gl.uniform3f(u.uWave, aWave ? aWave.x : 0, aWave ? aWave.y : 0, aWave ? aWave.r : -1);
-    gl.uniform1f(u.uT, T % 4000); gl.uniform1f(u.uDark, dark ? 1 : 0); gl.uniform2f(u.uLamp, x, y); gl.uniform1f(u.uPtr, 0.45 + 0.55 * pa);
-    gl.uniform2f(u.uView, 0.3 * lean + 0.1 * Math.sin(T * 0.2), 0.25 * tip + 0.08 * Math.sin(T * 0.16 + 2));
+    function pass(pr, to, pics) {              // everything is drawn as one picture that fills the target
+      K.use(pr); u = pr.u; gl.bindFramebuffer(gl.FRAMEBUFFER, to ? to.f : null); gl.viewport(0, 0, to ? to.w : a.w, to ? to.h : a.h);
+      pics.forEach(function (t, k) { gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, t); }); gl.activeTexture(gl.TEXTURE0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, a.q); K.attr(pr, 'aP', 2, 8, 0);
+    }
+    function place() {
+      gl.uniform1f(u.uH, h); gl.uniform1f(u.uDpr, dpr); gl.uniform1f(u.uDark, dark ? 1 : 0); gl.uniform2f(u.uO, 0, L.y); gl.uniform2f(u.uS, L.sx, L.sy); gl.uniform2f(u.uMap, L.map, L.top); gl.uniform4fv(u.uPane, L.pane);
+    }
+    attentionSize(a); pass(pr, a.to[0], [a.lit, a.ice]); place();
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 4, 4, 0, gl.RGBA, gl.UNSIGNED_BYTE, aTex);
+    gl.uniform1i(u.uLit, 0); gl.uniform1i(u.uIce, 1);
+    [aOld, aHead].forEach(function (k) { ROOM[k].forEach(function (v) { c.push(v[0] / 255, v[1] / 255, v[2] / 255); }); }); gl.uniform3fv(u['uRoom[0]'], c);
+    gl.uniform2f(u.uSize, L.n, L.rows);
+    gl.uniform4fv(u.uPhoto, L.photo); gl.uniform3f(u.uWave, aWave ? aWave.x : 0, aWave ? aWave.y : 0, aWave ? aWave.r : -1);
+    gl.uniform1f(u.uT, T % 4000); gl.uniform2f(u.uLamp, x, y); gl.uniform1f(u.uPtr, 0.35 + 0.65 * pa);
+    gl.uniform2f(u.uView, 0.16 * lean + 0.12 * Math.sin(T * 0.09), -0.07 * tip + 0.04 * Math.sin(T * 0.13 + 2));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    pass(a.glow, a.to[1], [a.to[0].t]); gl.uniform2f(u.uR, a.to[1].w, a.to[1].h); gl.uniform2f(u.uD, 1 / a.to[1].w, 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    pass(a.glow, a.to[2], [a.to[1].t]); gl.uniform2f(u.uR, a.to[1].w, a.to[1].h); gl.uniform2f(u.uD, 0, 1 / a.to[1].h); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    pass(a.lens, null, [a.to[0].t, a.to[2].t, a.lit]); gl.uniform1i(u.uB, 1); gl.uniform1i(u.uLit, 2); gl.uniform2f(u.uR, a.w, a.h); gl.uniform3f(u.uG, dark ? 1.7 : 0.8, dark ? 10 : 12, (dark ? 1.3 : 1) * dpr / 2); place(); gl.drawArrays(gl.TRIANGLES, 0, 3);
     // The words, each on its own brick.
-    ctx.font = '500 ' + (0.52 * L.sy).toFixed(1) + 'px Inter,"Helvetica Neue",Arial,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#1d110a';
-    for (i = 0; i < 8; i++) {
+    ctx.font = '500 ' + (0.2 * L.sx).toFixed(1) + 'px Inter,"Helvetica Neue",Arial,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = dark ? '#f4e8d2' : '#1d110a';
+    for (i = 0; i < 4; i++) {
       if (aWord[i] < 0.02) continue;
-      ctx.globalAlpha = aWord[i] * (hi < 0 || i === hi || i === hj && hj <= hi ? 0.92 : 0.45);
-      ctx.fillText(WORDS[i], (L.map + L.words) / 2 * L.sx, L.y + (i + 0.5) * L.sy + 0.5);
+      ctx.globalAlpha = aWord[i] * (hi < 0 || i === hi || i === hj && hj <= hi ? 0.94 : 0.4);
+      ctx.fillText(SAID[aSay[i]][i], (L.map - 0.5) * L.sx, L.y + (L.top + i + 0.5) * L.sy + 0.5);
     }
     ctx.globalAlpha = 1; ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
   }
@@ -1766,8 +1805,8 @@
   /* ---------- Shared: drawing, pointer, loop ---------- */
   var scenes = [protein, galaxy, quantum, diffusion, attention, landscape];
   function draw(T, dt) {
-    ctx.setTransform(dpr, 0, 0, dpr, area.x * dpr, area.y * dpr);
-    ctx.clearRect(-area.x, -area.y, area.w, area.h);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
     if (G) G.clear();
     scenes[mode](T, dt);
     ctx.globalAlpha = 1;
@@ -1781,7 +1820,7 @@
       last = now;
       if (cx >= 0) {
         var r = banner.getBoundingClientRect(), mx = cx - r.left, my = cy - r.top;
-        aim = mx > -40 - area.x && mx < area.w - area.x + 40 && my > -40 && my < h + 40 ? 1 : 0;
+        aim = mx > -40 && mx < w + 40 && my > -40 && my < h + 40 ? 1 : 0;
         if (aim) {
           if (!placed || pa < 0.02) { px = lx = mx; py = ly = my; placed = true; }
           var e = 1 - Math.exp(-dt * 14);
@@ -1805,17 +1844,14 @@
   function run() { if (!raf && visible && !reduce) raf = requestAnimationFrame(frame); }
 
   function size() {
-    settle();                                  // the scene first: it may dress the name differently
-    var r = banner.getBoundingClientRect(), k = banner.parentNode.getBoundingClientRect(), f = banner.nextElementSibling, b = document.body.getBoundingClientRect();
+    settle();                                  // the scene first: on the wall of glass the photo and the name stand elsewhere
+    var r = banner.getBoundingClientRect();
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     w = r.width; h = r.height;
+    attentionStand();
     measureText(r);
     below = narrow.matches || w - textR < 0.2 * w;
-    area.x = area.y = 0; area.w = w; area.h = h;
-    if (MODES[mode] === 'attention') { area.x = r.left - b.left; area.y = r.top - k.top; area.w = b.width; area.h = area.y + h + (f ? f.getBoundingClientRect().top - r.bottom - 2 : 0); }
-    place(cv);
-    k = banner.querySelector('.hero__swap');
-    if (k) { b = MODES[mode] === 'attention' ? attentionPlace() : null; k.style.right = b ? b.sx - 15 + 'px' : ''; k.style.bottom = b ? h - b.y - 8.5 * b.sy - 15 + 'px' : ''; }      // on the wall the switch sits in the last brick
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
     if (G) G.resize();
     settle();
     draw(t0 + performance.now() / 1000, 0);
@@ -1826,10 +1862,10 @@
   buttons();
   size();
   if (window.ResizeObserver) new ResizeObserver(size).observe(banner);
-  window.addEventListener('resize', function () { if (!window.ResizeObserver || area.w !== w) size(); });   // the wall follows the width of the page, not only of the column
+  else window.addEventListener('resize', size);
   if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', size);   // the text is wider once its font arrives
   if (window.MutationObserver) {
-    new MutationObserver(function () { palette(); size(); })
+    new MutationObserver(function () { palette(); settle(); draw(t0 + performance.now() / 1000, 0); })
       .observe(root, { attributes: true, attributeFilter: ['data-theme'] });
   }
   var swap = document.querySelector('.hero__swap');
@@ -1871,12 +1907,7 @@
   });
   banner.addEventListener('mousedown', function (e) { if (grab) e.preventDefault(); });   // no text is selected along the way
   window.addEventListener('pointerup', letGo); window.addEventListener('pointercancel', letGo);
-  banner.addEventListener('click', tap);
-  document.addEventListener('click', function (e) {      // the wall of glass goes on beside the banner
-    var y = e.clientY - banner.getBoundingClientRect().top;
-    if (area.w !== w && e.target !== banner && e.target.contains(banner) && y > -area.y && y < area.h - area.y) tap(e);
-  });
-  function tap(e) {                            // each scene's second answer to the pointer
+  banner.addEventListener('click', function (e) {        // each scene's second answer to the pointer
     if (dragged || (e.target.closest && e.target.closest('a,button'))) return;
     var r = banner.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
     if (MODES[mode] === 'galaxy') nova(mx, my);
@@ -1886,7 +1917,7 @@
     else if (MODES[mode] === 'landscape') landscapeClick(mx, my);
     else refold();
     run();
-  }
+  });
   if (window.IntersectionObserver) {
     new IntersectionObserver(function (en) { visible = en[0].isIntersecting; run(); }).observe(banner);
   }

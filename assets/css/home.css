@@ -36,13 +36,17 @@ button{font-family:inherit}
 .hero__swap:hover,.hero__swap:focus-visible{opacity:.85}
 .hero__banner[data-fx=protein]{--fx-top:4%;--fx-end:96%;--fx-right:100%;cursor:grab;touch-action:pan-y}
 .hero__banner[data-fx=diffusion],.hero__banner[data-fx=landscape]{--fx-top:0%;--fx-end:100%;--fx-right:100%}
-/* the wall of glass: no fading at its edges, dark lettering on the lit pane, the photo a little in front */
+/* the wall of glass: no fading at its edges; the script sets the photo and the name on whole bricks; on the light page the pane behind the name is lit, on the dark one it is smoked glass */
 .hero__banner[data-fx=attention] .hero__fx{-webkit-mask-image:none;mask-image:none}
+.hero__banner[data-fx=attention] .hero__photo{position:absolute;object-fit:cover;border-radius:3px}
+.hero__banner[data-fx=attention] .hero__id{position:absolute;display:grid;place-content:center;padding-bottom:6px}
 .hero__banner[data-fx=attention] .hero__id,.hero__banner[data-fx=attention] .hero__role{color:#1d110a}
+[data-theme=dark] .hero__banner[data-fx=attention] .hero__id,[data-theme=dark] .hero__banner[data-fx=attention] .hero__role{color:#f4e8d2}
 .hero__banner[data-fx=attention] .hero__role{font-weight:500}
-.hero__banner[data-fx=attention] .hero__photo{box-shadow:0 5px 20px rgba(30,10,0,.5)}
 .hero__banner[data-fx=attention] .hero__swap::before{background:#fff6e0;box-shadow:0 0 0 1px rgba(29,17,10,.3),0 0 7px 1px rgba(255,246,224,.6)}
-@media (hover:none){.hero__banner[data-fx=attention] .hero__swap{opacity:.6}}
+@media(hover:none){.hero__banner[data-fx=attention] .hero__swap{opacity:.6}}
+@media(max-width:760px){.hero__banner[data-fx=attention] h1{font-size:32px;margin-bottom:3px}.hero__banner[data-fx=attention] .hero__role{line-height:1.36}}
+@media(max-width:340px){.hero__banner[data-fx=attention] h1{font-size:28px}.hero__banner[data-fx=attention] .hero__role{font-size:.78rem}}
 .hero__banner[data-grab]{cursor:grabbing}
 .hero__id{cursor:auto}
 .hero__folds{position:absolute;bottom:-16px;z-index:2;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;width:15rem;pointer-events:none;opacity:.2;transition:opacity .25s}
