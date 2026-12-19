@@ -54,7 +54,7 @@
      quantum    a Raman measurement: a laser on a nanorod substrate, the molecules
                 on it, and their spectrum taken apart into its analytes (SERS)
      diffusion  a generative model: threads that lead from noise to data
-     attention  a language model writing a sentence on a wall of glass bricks, whose lights are its attention;
+     attention  a language model writing a sentence; its attention map is a part of a wall of glass bricks;
                 a second button lets the wall grow into the background of the whole page
      landscape  cells rolling down Waddington's landscape into their fates
    Each scene answers the pointer in two ways. Moving it: the chain melts where
@@ -63,7 +63,7 @@
    ground gives way.
    Clicking: the protein unfolds or folds again, a star goes off and its shock
    runs through the disc, a drop of a new analyte lands on the substrate, the
-   model gets its next data set, the room behind the glass changes colour, a handful of
+   model gets its next data set, the next attention head lights up, a handful of
    cells is dropped. */
 (function () {
   var banner = document.querySelector('.hero__banner');
@@ -312,9 +312,9 @@
   }
   function galaxy(T, dt) {
     if (!tex) tex = nebula();
-    var R = below ? Math.min(0.5 * w, 0.95 * (h - textB)) : Math.min(0.27 * w, 0.8 * h);
+    var R = below ? Math.min(0.5 * w, 0.95 * (h - textB)) : Math.min(0.25 * w, 0.7 * h);
     var near = pa > 0.004, S2 = 1 / (2 * 100 * 100);
-    var gx0 = (below ? 0.5 : 0.73) * w, gy0 = below ? 0.5 * (textB + h) : 0.5 * h;
+    var gx0 = (below ? 0.5 : 0.755) * w, gy0 = below ? 0.5 * (textB + h) : 0.5 * h;
     var tilt = TILT0 + 0.34 * lean, flat = FLAT0 + 0.14 * tip + 0.03 * Math.sin(T * 0.21);
     var X, Y, dx, dy, al, s, k, b, hs;
 
@@ -407,11 +407,11 @@
     }
     rNext = (rNext + 1) % 3;
   }
-  function bedLeft() { return below ? 0.08 * w : Math.max(0.585 * w, Math.min(textR + 0.045 * w, 0.64 * w)); }   // clear of the text beside it
+  function bedLeft() { return below ? 0.08 * w : Math.max(0.585 * w, Math.min(textR + 0.07 * w, 0.66 * w)); }   // clear of the text beside it
   function quantum(T, dt) {
     if (!rSpec) ramanInit();
     var X0 = bedLeft(), X1 = (below ? 0.92 : 0.94) * w, XW = X1 - X0, strip = h - textB;
-    var yb = below ? textB + 0.88 * strip : 0.8 * h, RL = (below ? 0.09 : 0.115) * h, yf = yb - RL * 0.84, bond = Math.max(5.5, 0.034 * h), sig = 0.09 * h;
+    var yb = below ? textB + 0.83 * strip : 0.8 * h, RL = (below ? 0.09 : 0.115) * h, yf = yb - RL * 0.84, bond = Math.max(5.5, 0.034 * h), sig = 0.09 * h;
     var PYB = below ? textB + 0.5 * strip : 0.45 * h, PH = below ? 0.38 * strip : 0.3 * h, n, k, m, x, y, v, I, sp, raw = [0, 0, 0], tot;
     var laser = 'rgb(' + tone.laser + ')', line = 'rgb(' + tone.line + ')', muted = 'rgb(' + tone.cols[1] + ')';
 
@@ -557,7 +557,7 @@
   var turnY = 0, turnX = 0, velY = 0, grab = null, calm = 1;   // the turn given by a drag, its momentum, the drag itself, and how far the heat is held back
   var textR = 0, textB = 0;                    // right edge of the name and the line under it, and bottom edge of them and the photo, within the banner
   var below = false;                           // no room beside the text (phones): the scene goes in the strip under it
-  var narrow = window.matchMedia ? window.matchMedia('(max-width:760px)') : { matches: false };
+  var narrow = window.matchMedia ? window.matchMedia('(max-width:579px)') : { matches: false };
   function measureText(r) {
     textR = textB = 0;
     if (!document.createRange) return;
@@ -719,11 +719,12 @@
 
   // Where the protein goes: on the right edge, level with the photo and the name and about as tall as the photo;
   // or in the strip under them. The buttons sit at its foot.
+  function rim() { return below ? 0 : attentionPlace().b; }        // the free margin round the photo, the name and the scene
   function stage() {
     var x0, half;
     if (below) return { x: 0.5 * w, y: (textB + 8 + h - 46) / 2, rx: 0.42 * w, ry: (h - 54 - textB) / 2, x0: 0.04 * w, x1: 0.96 * w };
-    x0 = textR + 0.04 * w; half = Math.min(0.145 * w, (w - x0) / 2);
-    return { x: w - half, y: h / 2, rx: half, ry: h / 2 - 20, x0: x0, x1: w };
+    x0 = textR + 0.04 * w; half = Math.min(0.155 * w, (w - x0) / 2);
+    return { x: w - 0.6 * rim() - half, y: h / 2, rx: half, ry: h / 2 - 20, x0: x0, x1: w };
   }
   function refold() {                          // a click: unfold if it is folded or folding, fold if it is not
     if (fState === 1 || fState === 2) { fState = 3; fT = (1 - fold) * 3.2; }
@@ -1352,7 +1353,7 @@
     A = difSet(dA); B = difSet(dB);
     if (!d.sets[dNext] && dMix >= 1) { if (!dJob) dJob = flowStart(dNext); if (flowRun(dJob, 24)) difSet(dNext); }   // the next one is worked out ahead, a little every frame
 
-    x0 = below ? Math.max(0.02 * w, w / 2 - 250) : textR + 0.045 * w; x1 = below ? Math.min(0.98 * w, w / 2 + 250) : w;
+    x0 = below ? Math.max(0.02 * w, w / 2 - 250) : textR + 0.045 * w; x1 = below ? Math.min(0.98 * w, w / 2 + 250) : w - 0.8 * rim();
     R = Math.min(below ? 0.36 * (h - textB) : 0.31 * h, 0.22 * (x1 - x0));
     yaw = 0.88 + 0.08 * Math.sin(T * 0.17) + 0.22 * lean; pitch = 0.1 + 0.04 * Math.sin(T * 0.13 + 1) + 0.14 * tip;
     L = (x1 - x0 - 12 - 1.4 * R) / 0.617;                           // the data end just inside the right edge, the noise fading out beside the text
@@ -1378,12 +1379,12 @@
   }
 
   /* ---------- Scene 5: attention, as a wall of glass ----------
-     A wall of glass bricks, all of one size and none of them cut. The photo and
-     the name stand in the middle of it with glass on every side, and under them
-     a language model writes a sentence, a word to a brick. The bricks above and
-     below the sentence are its attention, a row for each head: the light behind
-     a brick shows how much the word of the moment draws on the word over or
-     under it.
+     A wall of glass bricks, none of them cut. The photo and the name stand at the
+     left, with glass on every side; at the right bricks of half the size show the
+     attention map of a small language model. It writes a sentence, a word to a
+     row, and the bricks beside each word are its attention: one for every word of
+     the sentence, and the light behind a brick shows how much the word of the row
+     draws on that one.
      The glass itself has no colour. What is seen in it is the room behind the
      wall: a light floor, a back wall with curtains in two places, and a dark
      ceiling full of lamps. For every point the line of sight is followed through
@@ -1391,9 +1392,9 @@
      meets the room; so the lowest bricks show the floor, the middle ones the
      wall, and the top ones the lamps, all broken up by the drops. On the dark
      page the room is dim and little more than its lamps is left.
-     The pointer carries a lamp along the back of the wall, and on a word it
-     shows what that word draws on; a click sends light through the wall, which
-     changes the colour of the room.
+     The pointer carries a lamp along the back of the wall and names the two words
+     that belong to a brick of the map; a click sends light through the wall, which
+     changes the colour of the room and brings on the next head.
      A second small button lets the wall grow until it is the background of the
      whole page. It stays one wall: the page is then laid out on its bricks, and
      every section stands on a large frosted pane, so that the text can be read. */
@@ -1406,10 +1407,15 @@
     [[126, 68, 34], [180, 98, 46], [232, 158, 62], [190, 142, 106], [230, 150, 88]],         // amber
     [[22, 70, 84], [40, 118, 130], [188, 212, 186], [122, 164, 166], [152, 200, 196]],       // sea
     [[106, 52, 64], [172, 88, 94], [240, 186, 128], [188, 144, 148], [232, 174, 156]]];      // rose
-  var att = null, aV = new Float32Array(24), aF = new Float32Array(24), aOn = new Float32Array(8), aNow = new Float32Array(8), aTex = null;
-  var aPos = -1, aT = 0, aHue = 0, aOld = 0, aWave = null;                        // the word of the moment, its time, the colour of the room now and before
+  var att = null, aV = new Float32Array(64), aF = new Float32Array(64), aOwn = new Uint8Array(64), aOn = new Float32Array(8), aTex = new Uint8Array(288);
+  var aPos = -1, aT = 0, aHead = 0, aHue = 0, aOld = 0, aWave = null;             // the last word written, the time since, the head that is shown, the colour of the room now and before
   var wide = false, going = false, grow = 0, view = null, sharp = 1, slow = 0, stir = 0;      // the glass across the page: on, on its way back, how many bricks beyond the banner it reaches, the part of it that is drawn
-  var ABOUT = 'bool within(vec2 g, vec4 r) { return g.x > r.x && g.x < r.z && g.y > r.y && g.y < r.w; } float beyond(vec2 g) { return length(max(abs(g - 0.5 * uSize) - 0.5 * uSize, 0.0)); }';      // how far a point is from the part of the wall in the banner
+  var ABOUT = 'uniform vec4 uZone, uWords, uMap; bool within(vec2 g, vec4 r) { return g.x > r.x && g.x < r.z && g.y > r.y && g.y < r.w; } float beyond(vec2 g) { return length(max(abs(g - 0.5 * uSize) - 0.5 * uSize, 0.0)); }' +      // how far a point is from the part of the wall in the banner
+    'vec4 brick(vec2 g, out vec2 lo, out vec2 hi, out float q, out float word, out float map) {' +                  // the brick at g: its corners, its size, whether it belongs to the words or the map, and its light
+    ' q = within(g, uZone) ? 0.5 : 1.0; lo = floor(g / q) * q; hi = lo + q; word = map = 0.0;' +
+    ' if (within(g, uWords)) { word = 1.0; lo.x = uWords.x; hi.x = uWords.z; return texture2D(uLit, vec2(0.5 / 9.0, (lo.y - uWords.y) * 0.25 + 0.0625)); }' +
+    ' if (within(g, uMap)) { map = 1.0; return texture2D(uLit, vec2((2.0 * (lo.x - uMap.x) + 1.5) / 9.0, (lo.y - uMap.y) * 0.25 + 0.0625)); }' +
+    ' return vec4(0.0); }';
   var AFS = [                                  // the wall; alpha: how strongly a lamp shines here
     'precision highp float;',
     'uniform vec4 uPane, uPhoto, uSheet[8]; uniform vec3 uWave, uRoom[10]; uniform vec2 uO, uLamp, uView, uSize; uniform float uB, uH, uDpr, uT, uDark, uPtr, uGrow; uniform sampler2D uLit, uIce;', ABOUT,
@@ -1430,29 +1436,28 @@
     '  return mix(c, over * 0.4, 0.6 * min(line, 1.0));',           // thin dark lines where two surfaces meet
     '}',
     'void main() {',
-    '  vec2 g = (vec2(gl_FragCoord.x, uH * uDpr - gl_FragCoord.y) / uDpr - uO) / uB, lo = floor(g), hi = lo + 1.0, z0 = g - lo - 0.5; float row = mod(lo.y, 16.0), n = floor(hash(lo + 4.0) * 4.0), m = mod(n + 1.0, 4.0); row = 0.5 + min(row, 15.0 - row);',      // the room is eight rows high; further down the page it is seen upside down and upright in turn
-    '  float far = beyond(lo + 0.5); if (far > uGrow) { gl_FragColor = vec4(0.0); return; }',
+    '  vec2 g = (vec2(gl_FragCoord.x, uH * uDpr - gl_FragCoord.y) / uDpr - uO) / uB, lo, hi; float q, word, map, pane = 0.0, far = beyond(floor(g) + 0.5); if (far > uGrow) { gl_FragColor = vec4(0.0); return; }',
+    '  vec4 lit = brick(g, lo, hi, q, word, map); vec2 z0 = fract(g / q) - 0.5; float row = mod(0.5 * (lo.y + hi.y) * 8.0 / uSize.y, 16.0), n = floor(hash(lo + 4.0) * 4.0), m = mod(n + 1.0, 4.0); row = min(row, 16.0 - row);',      // the room is as high as the part of the wall in the banner; further down the page it is seen upside down and upright in turn
     '  if (within(g, uPhoto)) { gl_FragColor = vec4(uRoom[0] * 0.14, 0.0); return; }',             // the photo hides this part
-    '  float pane = 0.0, word = 0.0, map = 0.0, px = 0.75 / (uB * uDpr); vec4 lit = vec4(0.0);',
     '  if (within(g, uPane)) { lo = uPane.xy; hi = uPane.zw; pane = 1.0; }',          // the pane behind the name
-    '  else if (far < 0.01) { lit = texture2D(uLit, (lo + 0.5) / uSize); word = step(0.75, lit.a); map = step(0.25, lit.a) * (1.0 - word); }',
-    '  else for (int i = 0; i < 8; i++) if (within(g, uSheet[i])) { lo = uSheet[i].xy; hi = uSheet[i].zw; pane = 1.0; }',          // the panes behind the rest of the page
-    '  vec2 mid = 0.5 * (lo + hi), f = g - mid, w = 0.5 * (hi - lo) - abs(f); float e0 = 0.03 - length(max(0.044 - w, 0.0)), e = 0.1 - length(max(0.114 - w, 0.0));',      // how far inside the edge of the brick, whose corners are round, and more so further in
+    '  else if (far > 0.01) for (int i = 0; i < 8; i++) if (within(g, uSheet[i])) { lo = uSheet[i].xy; hi = uSheet[i].zw; pane = 1.0; }',          // the panes behind the rest of the page
+    '  float px = 0.75 / (uB * uDpr), edge = q < 0.9 ? 0.66 : 1.0, pe = px / edge;',       // small bricks have thinner edges
+    '  vec2 mid = 0.5 * (lo + hi), f = g - mid, w = (0.5 * (hi - lo) - abs(f)) / edge; float e0 = 0.03 - length(max(0.044 - w, 0.0)), e = 0.1 - length(max(0.114 - w, 0.0));',      // how far inside the edge of the brick, whose corners are round, and more so further in
     '  float wd = distance(pane > 0.5 ? g : mid, uWave.xy) - uWave.z, k = uWave.z < 0.0 ? 1.0 : smoothstep(0.0, 1.2, -wd), flash = uWave.z < 0.0 ? 0.0 : exp(-wd * wd * 2.5); if (far > 0.01) { wd = uGrow - far - 1.2; flash += exp(-wd * wd * 0.8); }',
     '  vec3 dim = mix(vec3(1.0), vec3(0.42, 0.41, 0.37), uDark), dusk = mix(vec3(1.0), vec3(0.41, 0.45, 0.39), uDark);',
     '  over = mix(uRoom[0], uRoom[5], k) * dusk; wall = mix(uRoom[1], uRoom[6], k) * dim; gold = mix(uRoom[2], uRoom[7], k) * dim; frieze = mix(uRoom[3], uRoom[8], k) * dusk; ground = mix(uRoom[4], uRoom[9], k) * dim;',
-    '  vec2 at = vec2(g.x, row + z0.y), s = (at - vec2(0.5 * uSize.x, 4.5)) / 12.0 + uView;',                       // the room is eight bricks high: each row looks from higher up than the one below it
+    '  vec2 at = vec2(g.x, row + q * z0.y), s = (at - vec2(0.5 * uSize.x, 4.5)) / 12.0 + uView;',                       // the room is eight bricks high: each row looks from higher up than the one below it
     '  float side = step(w.x, w.y), low = step(0.0, f.y) * (1.0 - side), high = smoothstep(3.6, 1.2, at.y), u = fract(g.x / uSize.x), run = 0.5 + 0.5 * sin(g.y * 1.7 + lo.x * 2.4) * sin(g.x * 1.3 + lo.y * 1.9), lamp = 0.0, own = map * lit.r, glow = 0.0, core = 0.0;',
     '  vec3 c = vec3(0.0), mean = mix(mix(mix(wall, gold, 0.15 + 0.5 * (smoothstep(0.3, 0.1, u) + bump(u, 0.565, 0.15))), ground, 0.35 + 0.6 * smoothstep(5.5, 7.5, at.y)), mix(over, frieze, 0.25), 0.9 * high);',
     '  {',
     '    vec2 P[4], V[4]; float seen = 0.0, part = pane > 0.5 ? 1.0 : 0.25;',
     '    for (int i = 0; i < 4; i++) {',                            // four lines of sight for every pixel; behind a pane, where all is out of focus, one will do
     '      if (i > 0 && pane > 0.5) break;',
-    '      vec2 o = vec2(i == 1 || i == 3 ? 0.333 : -0.333, i > 1 ? 0.333 : -0.333) * px * (1.0 - pane), z = z0 + o, a = bend(z, n), q = z + 0.25 * (0.25 * s + a), r = step(0.49, abs(q)), p; float t;',
-    '      q = mix(q, sign(q) * 0.98 - q, r);',                     // through the front half and the hollow, whose sides are like mirrors,
-    '      a = (s + a) * (1.0 - 2.0 * r) + 0.6 * bend(vec2(-q.x, q.y), m) * vec2(-1.0, 1.0);',                                           // and the back half: the same mould, turned
+    '      vec2 o = vec2(i == 1 || i == 3 ? 0.333 : -0.333, i > 1 ? 0.333 : -0.333) * px * (1.0 - pane), z = z0 + o / q, a = bend(z, n), b = z + 0.25 * (0.25 * s + a), r = step(0.49, abs(b)), p; float t;',
+    '      b = mix(b, sign(b) * 0.98 - b, r);',                     // through the front half and the hollow, whose sides are like mirrors,
+    '      a = (s + a) * (1.0 - 2.0 * r) + 0.6 * bend(vec2(-b.x, b.y), m) * vec2(-1.0, 1.0);',                                           // and the back half: the same mould, turned
     '      c += part * room(at + o, a, p, t); P[i] = p; V[i] = a; seen += part * t;',
-    '      a -= s; p = g + o + 1.1 * a - uLamp; glow += part * exp(-dot(p, p) / 0.035); p = z0 + o + 0.8 * a; core += part * exp(-dot(p, p) / 0.06);',      // the lamps close behind the wall
+    '      a -= s; p = g + o + 1.1 * q * a - uLamp; glow += part * exp(-dot(p, p) / 0.035); p = z + 0.8 * a; core += part * exp(-dot(p, p) / 0.06);',      // the lamps close behind the wall
     '    }',
     '    if (pane < 0.5) {',
     '    vec2 dx = V[1] - V[0] + V[3] - V[2], dy = V[2] - V[0] + V[3] - V[1];',
@@ -1465,7 +1470,7 @@
     '  }',
     // The clear edge of the brick: two fine lines where the light runs along it, brighter near the lamps.
     '  float hem = smoothstep(0.092, 0.06, e); c = mix(c, mix(mean, over, 0.35), 0.92 * hem) * (1.0 - 0.3 * bump(e, 0.053, 0.006)); lamp *= 1.0 - hem;',
-    '  float rim = smoothstep(0.047 + px, 0.047 - px, e); vec3 r = mix(mean, frieze, 0.65) * (0.92 - 0.16 * bump(e, 0.024, 0.009)); r = mix(r, mix(vec3(1.0, 0.95, 0.87), frieze * 1.3, 0.25) * mix(1.0, 0.62, uDark), min(1.0, bump(e0, 0.007, 0.0065) + 0.75 * bump(e, 0.041, 0.006)) * (0.45 + 0.55 * run) * mix(0.7, 1.0, max(side, low)));',
+    '  float rim = smoothstep(0.047 + pe, 0.047 - pe, e); vec3 r = mix(mean, frieze, 0.65) * (0.92 - 0.16 * bump(e, 0.024, 0.009)); r = mix(r, mix(vec3(1.0, 0.95, 0.87), frieze * 1.3, 0.25) * mix(1.0, 0.62, uDark), min(1.0, bump(e0, 0.007, 0.0065) + 0.75 * bump(e, 0.041, 0.006)) * (0.45 + 0.55 * run) * mix(0.7, 1.0, max(side, low)));',
     '  c = mix(c, r, rim); lamp = mix(lamp, (bump(e0, 0.006, 0.005) + 0.8 * bump(e, 0.039, 0.005)) * (side * high * (0.12 + 1.3 * run * run) + low * 0.35 * run * run), rim);',
     '  float al = (side > 0.5 ? g.y : g.x) * 21.0, no = floor(al) + lo.x * 37.0 * side + lo.y * 53.0 * (1.0 - side) + step(0.0, f.x) * side * 11.0, r1 = hash(vec2(no, 3.0)), r2 = hash(vec2(no, 8.0)), bead = bump((fract(al) - 0.5) / 21.0, 0.018 * (r2 - 0.5), 0.004 + 0.011 * r1 * r1) * bump(e, 0.059, 0.005) * step(0.3, r2);',
     '  lamp += bead * (0.4 + r1) * (side > 0.5 ? 3.0 * high : (1.0 - low) * (1.5 + 2.0 * high)) * (1.0 - pane) * (1.0 - word) * smoothstep(0.07, 0.1, max(w.x, w.y) - 0.014);',
@@ -1474,7 +1479,7 @@
     '  vec2 ld = g - uLamp; float near = exp(-dot(ld, ld) / 2.2) * uPtr, ex = 1.0 + 0.1 * sin(g.x * 0.5 + uT * 0.07) * sin(g.y * 0.6 - uT * 0.05);',
     '  ex = mix(ex, mix(0.72, 0.78, uDark) + 0.5 * own, map) + 0.25 * near * (1.0 - pane) + 0.5 * lit.g + 0.35 * flash;',
     '  c = c * ex + mix(uRoom[2], uRoom[7], k) * mix(1.0, 0.62, uDark) * (own * (0.16 + 0.7 * core) + 0.8 * glow * uPtr); lamp *= (1.0 + 1.5 * flash) * mix(1.0, 0.45 + 1.2 * own, map);',
-    '  float joint = smoothstep(-px, px, e0);',
+    '  float joint = smoothstep(-pe, pe, e0);',
     '  gl_FragColor = vec4(mix(uRoom[0] * 0.14, c, joint), joint * min(1.0, lamp * 0.125));',
     '}'];
   var AGLOW = [                                // the wall out of focus, at a quarter of the size: the glow round the lamps, and what is seen through frosted glass
@@ -1483,15 +1488,14 @@
   var ALENS = [                                // the wall as a camera sees it: every point of light a small round spot with a glow round it; the panes with writing on them are frosted
     'precision highp float; uniform sampler2D uA, uSoft, uLit; uniform vec4 uPane, uSheet[8]; uniform vec2 uR, uO, uSize; uniform vec3 uG; uniform float uB, uH, uDpr, uDark, uGrow;', ABOUT,
     'void main() {',
-    '  vec2 p = gl_FragCoord.xy / uR, g = (vec2(gl_FragCoord.x, uH * uDpr - gl_FragCoord.y) / uDpr - uO) / uB, lo = floor(g), hi = lo + 1.0; float far = beyond(lo + 0.5);',
+    '  vec2 p = gl_FragCoord.xy / uR, g = (vec2(gl_FragCoord.x, uH * uDpr - gl_FragCoord.y) / uDpr - uO) / uB, lo, hi; float q, word, map, far = beyond(floor(g) + 0.5);',
     '  if (far > uGrow) { gl_FragColor = vec4(0.0); return; }',
-    '  vec3 c = texture2D(uA, p).rgb; vec4 b = texture2D(uSoft, p), t = vec4(0.0); float s, frost = 0.0, px = 0.75 / (uB * uDpr), on = 1.0, page = 0.0, here = far < 0.01 ? 1.0 : smoothstep(0.0, 1.8, uGrow - far);',
+    '  vec4 l = brick(g, lo, hi, q, word, map); vec3 c = texture2D(uA, p).rgb; vec4 b = texture2D(uSoft, p), t = vec4(0.0); float s, frost = word, edge = q < 0.9 ? 0.66 : 1.0, px = 0.75 / (uB * uDpr * edge), on = mix(1.0, l.b, word), page = 0.0, here = far < 0.01 ? 1.0 : smoothstep(0.0, 1.8, uGrow - far);',
     '  for (int i = 0; i < 8; i++) t += texture2D(uA, p + uG.z * vec2(cos(0.7854 * float(i)), sin(0.7854 * float(i))) / uR);',
     '  s = texture2D(uA, p).a + 0.5 * t.a; c = mix(mix(c, 0.125 * t.rgb, 0.55), b.rgb, 0.1);',
     '  if (within(g, uPane)) { lo = uPane.xy; hi = uPane.zw; frost = 1.0; }',
-    '  else if (far < 0.01) { vec4 l = texture2D(uLit, (lo + 0.5) / uSize); frost = step(0.75, l.a); on = l.b; }',
-    '  else for (int i = 0; i < 8; i++) if (within(g, uSheet[i])) { lo = uSheet[i].xy; hi = uSheet[i].zw; frost = page = 1.0; }',
-    '  vec2 w = 0.5 * (hi - lo) - abs(g - 0.5 * (lo + hi)); frost *= smoothstep(0.047 - px, 0.047 + px, 0.1 - length(max(0.114 - w, 0.0)));',
+    '  else if (far > 0.01) for (int i = 0; i < 8; i++) if (within(g, uSheet[i])) { lo = uSheet[i].xy; hi = uSheet[i].zw; frost = page = 1.0; }',
+    '  vec2 w = (0.5 * (hi - lo) - abs(g - 0.5 * (lo + hi))) / edge; frost *= smoothstep(0.047 - px, 0.047 + px, 0.1 - length(max(0.114 - w, 0.0)));',
     '  c = mix(c, mix(mix(b.rgb, vec3(1.0, 0.94 + 0.03 * page, 0.85 + 0.08 * page), 0.5 + 0.33 * page) * (0.72 + 0.28 * on), b.rgb * (0.46 + 0.14 * on - 0.26 * page), uDark), frost);',
     '  s = 1.0 - exp(-uG.y * s / 5.0 * (1.0 - frost)); c += (mix(vec3(1.0, 0.95, 0.87), vec3(1.0, 0.98, 0.92), uDark) - c) * s;',
     '  gl_FragColor = vec4(c + (vec3(1.0, 0.9, 0.74) - c) * (1.0 - exp(-uG.x * b.a)) * (1.0 - s) * (1.0 - 0.6 * frost - 0.3 * page), 1.0) * here;',
@@ -1546,29 +1550,22 @@
     });
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
-  // Where everything stands, in bricks from the banner's upper left corner. Beside each other where there is
-  // room: a photo of 3 x 3 bricks, the name on 5 x 3, and the eight words under them. On phones the photo
-  // stands above the name and the sentence runs over two lines.
+  // Where everything stands, in bricks from the banner's upper left corner: a photo of 3 x 4 bricks, the name
+  // beside it, and at the right the words and their map, 8 rows of bricks of half the size. On phones the map
+  // stands under the photo and the name and is as wide as both.
   function attentionPlace() {
-    var tall = w < 500, n = tall ? (w < 420 ? 6 : 8) : w < 620 ? 10 : 12, m = (n - (tall ? 4 : 8)) / 2;
+    var tall = narrow.matches, n = tall ? 8 : 15, p = n - 6;
     return {
-      b: w / n, n: n, rows: tall ? 9 : 8, tall: tall,
-      photo: tall ? [m + 1, 1, m + 3, 3] : [m, 1, m + 3, 4], pane: tall ? [m, 3, m + 4, 5] : [m + 3, 1, m + 8, 4],                  // left, top, right and bottom edge
-      word: function (k) { return tall ? [m + k % 4, 6 + 2 * (k >> 2)] : [m + k, 5]; },
-      light: function (head, k) { return tall ? head ? null : [m + k % 4, 5 + 2 * (k >> 2)] : [m + k, head ? 5 + head : 4]; }
+      b: w / n, n: n, rows: tall ? 10 : 6, tall: tall,                  // the style sheet has the same numbers
+      photo: tall ? [1, 1, 3, 4] : [1, 1, 4, 5], pane: tall ? [3, 1, 7, 4] : [4, 1, p, 5],                  // left, top, right and bottom edge
+      zone: tall ? [1, 5, 7, 9] : [p, 1, n, 5], words: tall ? [1, 5, 3, 9] : [p + 0.5, 1, p + 1.5, 5], map: tall ? [3, 5, 7, 9] : [p + 1.5, 1, p + 5.5, 5]
     };
   }
   function attentionOn() { return MODES[mode] === 'attention'; }
-  function attentionStand() {                  // the banner, the photo and the name take their places on the wall, or go back to where they were in the other scenes
-    var L = attentionOn() && attentionPlace();
-    banner.style.height = L ? L.rows * L.b + 'px' : '';
-    if (L) root.style.setProperty('--b', L.b + 'px'); else root.style.removeProperty('--b');
-    banner.toggleAttribute('data-tall', !!L && L.tall);
-    [['.hero__photo', 'photo', 0.024], ['.hero__id', 'pane', 0]].forEach(function (o) {
-      var s = banner.querySelector(o[0]), b = L && L[o[1]], g = L && o[2] * L.b; if (!s) return;
-      s = s.style; s.left = L ? b[0] * L.b + g + 'px' : ''; s.top = L ? b[1] * L.b + g + 'px' : ''; s.width = L ? (b[2] - b[0]) * L.b - 2 * g + 'px' : ''; s.height = L ? (b[3] - b[1]) * L.b - 2 * g + 'px' : '';
-    });
-    attentionPage(L);
+  function attentionStand() {                  // the size of a brick, which also sets the photo, the name and the height of the banner in every scene
+    var L = attentionPlace();
+    root.style.setProperty('--b', L.b + 'px');
+    attentionPage(attentionOn() && L);
   }
 
   // The glass across the page. The text below the banner is set on panes: each section gets as much room above and
@@ -1612,10 +1609,10 @@
   function attentionClick(x, y) {
     var b = attentionPlace().b;
     if (aWave) { aWave.then = [x, y]; return; }                         // one light after the other
-    aWave = { x: x / b, y: y / b, r: 0 }; aOld = aHue; aHue = (aHue + 1) % ROOM.length;
+    aWave = { x: x / b, y: y / b, r: 0 }; aOld = aHue; aHue = (aHue + 1) % ROOM.length; aHead = (aHead + 1) % HEADS.length; aPos = 7; aT = 0;
   }
   function attention(T, dt) {
-    var a = att || attentionSetup(), K = G.kit, gl = K.gl, pr = a.pr, u, L = attentionPlace(), b = L.b, V, i, k, n, e = dt ? 1 - Math.exp(-dt * 6) : 1, out = dt ? 1 - Math.exp(-dt * 2.2) : 1, x, y, c = [], at = -1, said, now, v;
+    var a = att || attentionSetup(), K = G.kit, gl = K.gl, pr = a.pr, u, L = attentionPlace(), b = L.b, V, i, j, k, e = dt ? 1 - Math.exp(-dt * 6) : 1, x, y, c = [], hi = -1, hj = -1, v;
     if (!pr) return leave();
     if (wide) {
       grow = Math.max(0, Math.min(1e4, grow + dt * (going ? -(8 + 1.6 * Math.min(grow, 60)) : 3 + 1.5 * grow)));
@@ -1624,23 +1621,25 @@
     }
     V = wide && view || { x: 0, y: 0, w: w, h: h, d: dpr };
 
-    // The sentence. It is written once and then stays; after that the words take turns to show what they draw on.
+    // The sentence is written once, word by word, and then stays. After that the heads take turns, row by row; or,
+    // where somebody has clicked, the next one comes with the light.
+    function passed(x, y) { x -= aWave.x; y -= aWave.y; return x * x + y * y < aWave.r * aWave.r; }
     aT += dt;
     if (reduce) aPos = 7;
-    else if (aT > (aPos < 7 ? 0.5 : aPos % 8 === 7 ? 3.2 : 1.8)) { aPos++; aT = 0; }
-    said = Math.min(aPos, 7); now = aPos < 0 ? -1 : aPos % 8;
-    x = Math.floor(px / b); y = Math.floor(py / b);
-    function cell(p) { return p && p[0] === x && p[1] === y; }
-    if (aim) for (k = 0; k <= said; k++) if (cell(L.word(k)) || cell(L.light(0, k)) || cell(L.light(1, k)) || cell(L.light(2, k))) at = now = k;
-    n = L.n * L.rows * 4; if (!aTex || aTex.length !== n) aTex = new Uint8Array(n); else aTex.fill(0);
-    function put(p, r, g, b, a) { var o = (p[1] * L.n + p[0]) * 4; aTex[o] = 255 * r; aTex[o + 1] = 255 * g; aTex[o + 2] = 255 * b; aTex[o + 3] = a; }
-    for (k = 0; k < 8; k++) {
-      aOn[k] += ((k <= said ? 1 : 0) - aOn[k]) * e; aNow[k] += ((k === now ? 1 : 0) - aNow[k]) * (k === now ? e : out);
-      put(L.word(k), 0, 0, 0.55 * aOn[k] + 0.45 * aNow[k], 255);
-      for (i = 0; i < 3; i++) {
-        n = i * 8 + k; v = now >= 0 && HEADS[i][now][k] / 9 || 0;
-        aV[n] += (v - aV[n]) * (v > aV[n] ? e : out);
-        if (L.light(i, k)) put(L.light(i, k), aV[n], 0, 0, 128);
+    else if (aPos < 7) { if (aT > 0.6) { aPos++; aT = 0; } }
+    else if (aT > 14 && !aWave) { aHead = (aHead + 1) % HEADS.length; aT = 0; }
+    x = (px / b - L.map[0]) * 2; y = (py / b - L.map[1]) * 2;
+    if (aim && y > 0 && y < 8 && px / b > L.words[0] && x < 8) { hi = Math.floor(y); hj = x < 0 ? hi : Math.floor(x); }
+    for (i = 0, k = 0; i < 8; i++) {
+      aOn[i] += ((i <= aPos ? 1 : 0) - aOn[i]) * e;
+      v = i * 36; aTex[v] = aTex[v + 1] = 0; aTex[v + 2] = 255 * aOn[i] * (hi < 0 || i === hi || i === hj ? 1 : 0.6); aTex[v + 3] = 255;
+      for (j = 0; j < 8; j++, k++) {
+        if (aWave ? passed(L.map[0] + (j + 0.5) / 2, L.map[1] + (i + 0.5) / 2) : reduce || aPos < 7 || aT > 0.16 * i + 0.05 * j) aOwn[k] = aHead;
+        v = i > aPos || i === aPos && aPos < 7 && aT < 0.04 * (j + 1) ? 0 : (HEADS[aOwn[k]][i][j] || 0) / 9;
+        if (v > aV[k] + 0.3 && aF[k] < 0.05) aF[k] = 0.35 * v;
+        if (i === hi && j === hj) aF[k] = Math.max(aF[k], 0.2);
+        aV[k] += (v - aV[k]) * e; aF[k] *= Math.exp(-dt * 2.6);
+        v = i * 36 + j * 4 + 4; aTex[v] = 255 * aV[k]; aTex[v + 1] = 255 * Math.min(1, aF[k]); aTex[v + 2] = 0; aTex[v + 3] = 255;
       }
     }
 
@@ -1667,10 +1666,10 @@
     }
     function place() {
       gl.uniform1f(u.uB, b); gl.uniform1f(u.uH, V.h); gl.uniform1f(u.uDpr, V.d); gl.uniform1f(u.uDark, dark ? 1 : 0); gl.uniform1f(u.uGrow, wide ? grow : 0);
-      gl.uniform2fv(u.uO, N.uO); gl.uniform2fv(u.uSize, N.uSize); gl.uniform4fv(u.uPane, L.pane); gl.uniform4fv(u['uSheet[0]'], near);
+      gl.uniform2fv(u.uO, N.uO); gl.uniform2fv(u.uSize, N.uSize); gl.uniform4fv(u.uPane, L.pane); gl.uniform4fv(u.uZone, L.zone); gl.uniform4fv(u.uWords, L.words); gl.uniform4fv(u.uMap, L.map); gl.uniform4fv(u['uSheet[0]'], near);
     }
     pass(pr, a.to[0], [a.lit, a.ice]); place();
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, L.n, L.rows, 0, gl.RGBA, gl.UNSIGNED_BYTE, aTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 9, 8, 0, gl.RGBA, gl.UNSIGNED_BYTE, aTex);
     gl.uniform1i(u.uLit, 0); gl.uniform1i(u.uIce, 1);
     [aOld, aHue].forEach(function (k) { ROOM[k].forEach(function (v) { c.push(v[0] / 255, v[1] / 255, v[2] / 255); }); }); gl.uniform3fv(u['uRoom[0]'], c);
     gl.uniform4fv(u.uPhoto, L.photo); gl.uniform3f(u.uWave, aWave ? aWave.x : 0, aWave ? aWave.y : 0, aWave ? aWave.r : -1);
@@ -1681,12 +1680,12 @@
     pass(a.glow, a.to[2], [a.to[1].t]); gl.uniform2f(u.uR, a.to[1].w, a.to[1].h); gl.uniform2f(u.uD, 0, 1 / a.to[1].h); gl.drawArrays(gl.TRIANGLES, 0, 3);
     pass(a.lens, null, [a.to[0].t, a.to[2].t, a.lit]); gl.uniform1i(u.uSoft, 1); gl.uniform1i(u.uLit, 2); gl.uniform2f(u.uR, a.w, a.h); gl.uniform3f(u.uG, dark ? 1.7 : 0.8, dark ? 10 : 12, (dark ? 1.3 : 1) * V.d / 2); place(); gl.drawArrays(gl.TRIANGLES, 0, 3);
 
-    // The words, each on its own brick.
-    ctx.font = '500 ' + (0.21 * b).toFixed(1) + 'px Inter,"Helvetica Neue",Arial,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = dark ? '#f4e8d2' : '#1d110a';
-    for (k = 0; k < 8; k++) {
-      if (aOn[k] < 0.02) continue;
-      v = L.word(k); ctx.globalAlpha = aOn[k] * (at < 0 || k === at || HEADS[0][at][k] || HEADS[1][at][k] ? 0.95 : 0.55);
-      ctx.fillText(SAID[k], (v[0] + 0.5) * b, (v[1] + 0.5) * b + 0.5);
+    // The words, each at its row of the map.
+    ctx.font = '500 ' + ((L.tall ? 0.29 : 0.225) * b).toFixed(1) + 'px Inter,"Helvetica Neue",Arial,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = dark ? '#f4e8d2' : '#1d110a';
+    for (i = 0; i < 8; i++) {
+      if (aOn[i] < 0.02) continue;
+      ctx.globalAlpha = aOn[i] * (hi < 0 || i === hi || i === hj ? 0.95 : 0.6);
+      ctx.fillText(SAID[i], (L.words[0] + L.words[2]) / 2 * b, (L.words[1] + (i + 0.5) / 2) * b + 0.5);
     }
     ctx.globalAlpha = 1; ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
   }
@@ -1832,8 +1831,8 @@
         lBox[0] = Math.min(lBox[0], X); lBox[1] = Math.max(lBox[1], X); lBox[2] = Math.min(lBox[2], V - relief(x, z) * Math.cos(P0)); lBox[3] = Math.max(lBox[3], V - LBASE * Math.cos(P0));
       }
     }
-    S = Math.min((below ? 0.94 * w : 0.9 * (w - textR)) / (lBox[1] - lBox[0]), (below ? 0.88 * (h - textB) : 0.93 * h) / (lBox[3] - lBox[2]));
-    return { S: S, x: below ? w / 2 - S * (lBox[0] + lBox[1]) / 2 : w - 2 - S * lBox[1], y: (below ? (textB + h) / 2 : h / 2) - S * (lBox[2] + lBox[3]) / 2,
+    S = Math.min((below ? 0.94 * w : 0.87 * (w - textR - rim())) / (lBox[1] - lBox[0]), (below ? 0.88 * (h - textB) : 0.93 * h) / (lBox[3] - lBox[2]));
+    return { S: S, x: below ? w / 2 - S * (lBox[0] + lBox[1]) / 2 : w - rim() - S * lBox[1], y: (below ? (textB + h) / 2 : h / 2) - S * (lBox[2] + lBox[3]) / 2,
       cy: Math.cos(yaw), sy: Math.sin(yaw), cp: Math.cos(pitch), sp: Math.sin(pitch) };
   }
   function landPick(L, x, y) {                 // the place on the ground under a point of the page
