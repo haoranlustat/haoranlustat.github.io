@@ -562,10 +562,12 @@
      end of the chain to the other. Each starts as a loose coil and folds from
      its first end to its last: the helices wind up where they lie, then helix
      by helix and strand by strand the pieces swing into place. After a while
-     it unfolds and the next protein takes its turn; once one is picked with the
-     buttons under the scene, that one stays. Near the pointer the ribbons melt
+     it fades, and once it is gone the next protein comes, another chain with a
+     coil of its own; none is ever seen to turn into another. The one picked
+     with the buttons under the scene stays. Near the pointer the ribbons melt
      back to thread and shake, as if heated, and a drag turns the molecule. A
-     click folds it, or unfolds it if it is folded.
+     click folds it, or unfolds it if it is folded; the same chain always folds
+     to the same shape.
      Data: the alpha-carbon positions and secondary structure of PDB entries,
      2 characters a coordinate; lig: the atoms and bonds of what the protein holds. */
   var FOLDS = [
@@ -585,7 +587,7 @@
     { name: 'Top7, designed from scratch', pdb: '1QYS', pitch: 0.2, ss: 'L1E8L4E8L3H18L2E7L2H19L3E7L2E7L1',
       ca: 'jrXPcpi6ZGd0iqa+cdibdCdihqe0cPhog6dSgtircEgvk1c/fvmkbzf6o0cZfnqha0hFqVZBiTovaNh4mdaEjQk6bLjLipapkWhLcFkge7bglfdYc8lnbEc+l5aEfCmAX7f7mEX9iQkQZHjKmGZwkcnIbBixk6boiak7cukdmydyjjloeehpjye/i8k7gTkemEhPiqkHh1hhjOivjdk7kUjck3k3hKillThaiumdjdkOn3iYjCoJgZg/oVhhfwn6fldcoCfcdQl+eYejkDeveQh7dzfSf9eZe4d5daf3b5eAfwaActfuYOeMf1V7dydsVfeob0WzfDb7WPhUeDXJhRdUZFgLb4ZUh/dkZOjleoa3iUcvcLiJcmcHkee1c2kieieii+cpfRkEdyftmCffgukzeBiNjuc0iklserjEm/fdkglUdclrlYcek2jcaTkckKY4kDiVZtiBhhZGgrfuZtecf1ZddRd1aAbEddaaaYbRa8YJbVc5YDcmdTaUcaclbueHcceAducQfbfjcAhpe6b1jUggbblngkcSnEiL' }
   ];
-  var pick = 0, next = -1, held = false;       // the protein shown, the one to come once this has unfolded, and whether the visitor chose it
+  var pick = 0, next = -1, held = false, show = 1;             // the protein shown, the one to come once this has gone, whether the visitor chose it, and how much of it is to be seen
   try { i = FOLDS.map(function (f) { return f.pdb; }).indexOf(sessionStorage.getItem('fold')); if (i >= 0) { pick = i; held = true; } } catch (e) {}
   var fState = 1, fT = 0, fold = 0, HR = 0.9, FOLD_S = 7, HOLD_S = 12;
   var quick = false, pace = 1, asked = 0, still = null;        // whether a click has told it to fold, how fast it goes, when the last click was, and where, for as long as the pointer stays there
@@ -742,11 +744,11 @@
     return (f.m = m);
   }
 
-  // The loose coil every protein starts from, the same curve for all of them, so one can give way to the next:
-  // a thread that loops its way from left to right, slowly adrift.
-  var cx1 = 0, cy1 = 0, cz1 = 0, coilT = 0;
+  // The loose coil a protein starts from: a thread that loops its way from left to right, slowly adrift. Each has its
+  // own, with more loops the longer the chain is.
+  var cx1 = 0, cy1 = 0, cz1 = 0, coilT = 0, coilN = 0, coilA = 0;
   function coil(t, rx, ry) {                   // sets cx1, cy1, cz1
-    var q = coilT, b = TAU * (4.4 * t + 0.16 * Math.sin(TAU * 1.3 * t + 0.31 * q)) + 0.4, g = 0.8 + 0.2 * Math.sin(TAU * 1.7 * t + 1 - 0.37 * q);
+    var q = coilT, b = TAU * (coilN * t + 0.16 * Math.sin(TAU * 1.3 * t + 0.31 * q + coilA)) + 0.4 + coilA, g = 0.8 + 0.2 * Math.sin(TAU * 1.7 * t + 1 - 0.37 * q + coilA);
     cx1 = rx * (1.66 * t - 0.83 + 0.11 * Math.sin(b * 0.83 + 2 + 0.23 * q));
     cy1 = ry * (0.72 * g * Math.sin(b) + 0.2 * Math.sin(TAU * 1.9 * t + 0.27 * q));
     cz1 = rx * 0.36 * g * Math.cos(b + 0.3);
@@ -766,33 +768,32 @@
     var now = performance.now();
     if (now - asked < 350) return;
     asked = now;
-    if (next >= 0) quick = true;               // another protein has been chosen and is on its way: that one folds
+    if (next >= 0) quick = true;               // another protein is on its way: that one folds
     else if (fold > 0.85) { fState = 3; fT = (1 - fold) * 3.2; quick = false; pace = 3; }
     else foldUp();
   }
   function foldUp() { next = -1; mark(); fState = 1; fT = fold * FOLD_S; quick = true; pace = 5; }        // with a push at first, so that the click is seen to do something
-  function choose(k) {                         // a button: this one unfolds, quickly, and the chosen one folds
-    held = true;
+  function choose(k) {                         // a button: the one shown goes, and the chosen one comes and folds
+    held = true; quick = false;
     try { sessionStorage.setItem('fold', FOLDS[k].pdb); } catch (e) {}
-    if (k === pick && next < 0) { if (fState !== 2) foldUp(); return; }
-    next = k; quick = false;
-    if (reduce) { pick = k; next = -1; draw(t0 + performance.now() / 1000, 0); }
-    else if (fState !== 0) { fState = 3; fT = (1 - fold) * 3.2; }
+    if (reduce) { pick = k; draw(t0 + performance.now() / 1000, 0); }
+    else if (k !== pick) next = k;
+    else if (next >= 0) next = -1;             // the one that was about to go stays after all
+    else if (fState !== 2) foldUp();
     mark(); run();
   }
 
   function protein(T, dt) {
     var k, o, s, st = stage();
-    // unfolded, folding, folded, unfolding
-    pace += ((next >= 0 || quick ? 2.4 : 1) - pace) * (1 - Math.exp(-dt * 8));
-    fT += dt * pace;
-    if (fState === 0 && (fT > 1 || next >= 0)) { if (next >= 0) { pick = next; next = -1; mark(); } fState = 1; fT = 0; }
+    // Unfolded, folding, folded, unfolding. Another protein is another chain, so it does not come out of this one: this
+    // one fades as it is, and the other comes when nothing is left of it.
+    pace += ((quick ? 2.4 : 1) - pace) * (1 - Math.exp(-dt * 8));
+    fT += dt * pace; show = Math.max(0, Math.min(1, show + (next >= 0 ? -dt / 0.55 : dt / 0.8)));
+    if (next >= 0 && !show) { pick = next; next = -1; mark(); fState = 1; fT = fold = 0; }
+    else if (fState === 0 && fT > 1) { fState = 1; fT = 0; }
     else if (fState === 1) { fold = Math.min(1, fT / FOLD_S); if (fold >= 1) { fState = 2; fT = 0; quick = false; } }
-    else if (fState === 2 && fT > HOLD_S && !grab) { fState = 3; fT = 0; }
-    else if (fState === 3) {
-      fold = Math.max(0, 1 - fT / 3.2);
-      if (fold <= 0) { if (next < 0 && !held) next = (pick + 1) % FOLDS.length; fState = 0; fT = 0; }
-    }
+    else if (fState === 2 && fT > HOLD_S && !grab) { if (held) { fState = 3; fT = 0; } else if (next < 0) { next = (pick + 1) % FOLDS.length; mark(); } }
+    else if (fState === 3) { fold = Math.max(0, 1 - fT / 3.2); if (fold <= 0) { fState = 0; fT = 0; } }
     if (reduce) fold = 1;
     var f = FOLDS[pick], m = model(f), N = m.N, segs = m.segs, all = smooth(fold * 1.15 - 0.1);
     var U = Math.min(st.rx / (m.rx * 1.06), st.ry / (m.ry * 1.06), 0.05 * h * 1.02);
@@ -807,7 +808,7 @@
 
     // Each piece as a body of its own: from lying along the coil to its place in the fold.
     var RX = Math.min(st.rx * 1.25, st.x - st.x0, st.x1 - st.x) * 0.92 / U, RY = st.ry * 0.8 / U, t, e, M = m.mat, ang, c1, s1, ax, d, q, b;
-    coilT = T;
+    coilT = T; coilN = 2.4 + f.ca.length / 750; coilA = 2.4 * pick;
     for (k = 0; k < segs.length; k++) {
       s = segs[k]; t = fold * 1.0 - 0.6 * s.t;
       m.ef[k] = s.k === 1 ? smooth(t / 0.15) : smooth((t - 0.1) / 0.22);
@@ -897,9 +898,8 @@
   var dots = [], label = null, foldsBox = null;
   function mark() {
     if (!foldsBox) return;
-    var cur = next >= 0 ? next : pick;
-    dots.forEach(function (b, k) { b.setAttribute('aria-pressed', k === cur ? 'true' : 'false'); });
-    label.textContent = FOLDS[cur].name;
+    dots.forEach(function (b, k) { b.setAttribute('aria-pressed', k === (next >= 0 ? next : pick) ? 'true' : 'false'); });
+    label.textContent = FOLDS[pick].name;      // the name of what is to be seen; it changes when the protein does
   }
   function buttons() {
     foldsBox = document.createElement('div'); foldsBox.className = 'hero__folds';
@@ -1970,7 +1970,7 @@
   }
 
   /* ---------- Shared: drawing, pointer, loop ---------- */
-  var scenes = [protein, galaxy, quantum, diffusion, attention, landscape];
+  var scenes = [protein, galaxy, quantum, diffusion, attention, landscape], veil = '';
   function draw(T, dt) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
@@ -1978,6 +1978,8 @@
     scenes[mode](T, dt);
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
+    var a = MODES[mode] === 'protein' && show < 1 ? smooth(show).toFixed(3) : '';        // the picture fades as a whole: nothing shows through its front
+    if (a !== veil) { veil = a; banner.querySelectorAll('.hero__fx').forEach(function (c) { c.style.opacity = a; }); }
   }
 
   // The lamp behind the glass has to be at the pointer and not on its way there. What is drawn now is seen about a
@@ -2068,7 +2070,7 @@
       do want = (want + 1) % MODES.length; while (!ready(want));
       mode = want;
       try { sessionStorage.setItem('fx', MODES[mode]); } catch (e) {}
-      dust.length = 0; novae.length = 0; rSpot = -1; fState = 1; fT = 0; fold = 0; next = -1; quick = false;
+      dust.length = 0; novae.length = 0; rSpot = -1; fState = 1; fT = 0; fold = 0; next = -1; show = 1; quick = false;
       size();
     });
     // The second button, beside the first and as quiet: the glass across the page, and back.
@@ -2078,8 +2080,8 @@
     swap.parentNode.insertBefore(spread, swap); attentionPage(attentionPlace());
   }
   if (window.ResizeObserver) {                 // pictures that arrive, or the list of awards unfolding, change the height of a section, and with it the panes
-    var held = new ResizeObserver(function () { if (wide) { attentionPage(attentionPlace()); if (reduce) size(); } });
-    sheets.forEach(function (s) { held.observe(s); });
+    var taller = new ResizeObserver(function () { if (wide) { attentionPage(attentionPlace()); if (reduce) size(); } });
+    sheets.forEach(function (s) { taller.observe(s); });
   }
   window.addEventListener('scroll', function () { if (wide) { stir = performance.now(); if (reduce) draw(t0 + performance.now() / 1000, 0); } }, { passive: true });
   if (reduce) return;
@@ -2092,10 +2094,17 @@
     if (trail.length > 8) trail.shift();
     cx = e.clientX; cy = e.clientY;
   }, { passive: true });
-  document.addEventListener('click', function (e) {      // a click on the clear glass beside the text
-    if (!wide || banner.contains(e.target) || e.target.closest('.section,.foot,.hero__main,.nav,.lightbox') || !getSelection().isCollapsed) return;
+  // With the glass across the page a click anywhere sends light out, beside the words and on them; but not where something
+  // has an answer of its own, and not at the end of a drag that marks words. Quick clicks are single clicks here, each
+  // with its own light: as a double click they would mark the words nearest to them.
+  var downX = 0, downY = 0;
+  function own(e) { return e.target.closest('a,button,.zoomable,.lightbox'); }
+  document.addEventListener('mousedown', function (e) { downX = e.clientX; downY = e.clientY; if (wide && e.detail > 1 && !own(e)) e.preventDefault(); });
+  document.addEventListener('click', function (e) {
+    if (!wide || banner.contains(e.target) || own(e) || Math.abs(e.clientX - downX) + Math.abs(e.clientY - downY) > 10) return;
     var r = banner.getBoundingClientRect(); attentionClick(e.clientX - r.left, e.clientY - r.top); run();
   });
+  document.querySelector('main').addEventListener('click', function () {});      // an iPhone sends a click only to what has somebody listening below the body
   document.addEventListener('mouseleave', function () { cx = -1; trail.length = 0; });
   // A drag over the protein turns it; on a touch screen sideways only, so the page still scrolls.
   function drag(e) {

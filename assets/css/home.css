@@ -89,6 +89,8 @@ html[data-glass] .section::before,html[data-glass] .foot::before{opacity:0}
 html[data-spreading]:not([data-fading]) :is(body,.nav){transition:background-color .9s,border-color .9s}
 html[data-spreading]:not([data-fading]) :is(.section,.foot)::before{transition:opacity .9s}
 html[data-spreading]:not([data-fading]) :is(a,.nav__theme,.news__date,.card__authors,.card__venue,.foot){transition:color .9s,border-color .9s}
+html[data-glass],.hero__banner[data-fx=attention]{touch-action:manipulation}   /* quick taps are light on the glass, not a zoom */
+@media(hover:none){html[data-glass] main{-webkit-tap-highlight-color:transparent}}
 .hero__banner[data-grab]{cursor:grabbing}
 .hero__id{cursor:auto}
 .hero__folds{position:absolute;bottom:0;z-index:2;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;width:15rem;pointer-events:none;opacity:.2;transition:opacity .25s}
