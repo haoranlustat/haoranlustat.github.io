@@ -83,9 +83,9 @@
   badge: "Analyst 2025"
   venue: "Analyst, 150(3), 460–469, 2025"
   award: "Cover Page"
-  media: "sers-transfer.jpg"
-  thumb: "thumb/sers-transfer.webp"
-  size: [960, 728]
+  media: "spectra-frm.png"
+  thumb: "thumb/spectra-frm.webp"
+  size: [960, 480]
   summary: "Penalized functional regression that maps SERS spectra from different instruments onto a standard one."
   links:
     - { label: "Paper", url: "https://doi.org/10.1039/d4an01177e" }
