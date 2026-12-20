@@ -87,6 +87,7 @@
   var w = 0, h = 0, dpr = 1;
   var shade = 0, dark = false, fading = false;                     // how dark the page is, 0 to 1; whether it is more dark than light; whether it is on its way from one to the other
   var cx = -1, cy = -1, px = 0, py = 0, lx = 0, ly = 0, pa = 0, aim = 0, placed = false;
+  var trail = [], gx = 0, gy = 0;              // the last places the pointer was seen at, [when, x, y]; how far on from the last one the lamp behind the glass is
   var lean = 0, tip = 0;                       // how far the object is turned and tipped by the pointer, -1 to 1
   var raf = 0, last = 0, was = 0, visible = true, t0 = Math.random() * 600;
 
@@ -1438,7 +1439,8 @@
      page the room is dim and little more than its lamps is left.
      The pointer carries a lamp along the back of the wall and names the two words
      that belong to a brick of the map; a click sends light through the wall, which
-     changes the colour of the room and takes the map four layers further.
+     changes the colour of the room and takes the map four layers further. The next
+     click need not wait for it: its light follows the first and changes both again.
      A second small button lets the wall grow until it is the background of the
      whole page. It stays one wall, and nothing on the page moves for it: the page
      is laid out on its bricks in any case, and every section, and the menu, gets a
@@ -1465,8 +1467,10 @@
     [[126, 68, 34], [180, 98, 46], [232, 158, 62], [190, 142, 106], [230, 150, 88]],         // amber
     [[22, 70, 84], [40, 118, 130], [188, 212, 186], [122, 164, 166], [152, 200, 196]],       // sea
     [[106, 52, 64], [172, 88, 94], [240, 186, 128], [188, 144, 148], [232, 174, 156]]];      // rose
+  var PAINTS = new Float32Array(45);           // the same for the graphics card: a matrix for the ceiling, one for the wall and so on, with a column for every colour of the room
+  ROOM.forEach(function (room, n) { room.forEach(function (c, m) { c.forEach(function (v, k) { PAINTS[m * 9 + n * 3 + k] = v / 255; }); }); });
   var att = null, aF = new Float32Array(64), aZ = new Float32Array(64), aU = new Float32Array(64), aOwn = new Uint8Array(64), aOn = new Float32Array(8), aTex = new Uint8Array(288);
-  var aPos = -1, aT = 0, aHead = 2, aHue = 0, aOld = 0, aWave = null;             // the last word that has come, the time since, the layer that is shown (the third one first), the colour of the room now and before
+  var aPos = -1, aT = 0, aHead = 2, aHue = 0, aWaves = [], WAVES = 12;            // the last word that has come, the time since, the layer that is shown (the third one first), the colour of the room, and the ripples that change both, the latest one last
   var wide = false, going = false, grow = 0, view = null, sharp = 1, slow = 0, stir = 0, bar = null, barT = -9;      // the glass across the page: on, on its way back, how many bricks beyond the banner it reaches, the part of it that is drawn; the picture behind the menu, and when it was made
   var ABOUT = 'uniform vec4 uZone, uWords, uMap; bool within(vec2 g, vec4 r) { return g.x > r.x && g.x < r.z && g.y > r.y && g.y < r.w; } float beyond(vec2 g) { return length(max(abs(g - 0.5 * uSize) - 0.5 * uSize, 0.0)); }' +      // how far a point is from the part of the wall in the banner
     'vec4 brick(vec2 g, out vec2 lo, out vec2 hi, out float q, out float word, out float map) {' +                  // the brick at g: its corners, its size, whether it belongs to the words or the map, and its light
@@ -1476,10 +1480,11 @@
     ' return vec4(0.0); }';
   var AFS = [                                  // the wall; alpha: how strongly a lamp shines here
     'precision highp float;',
-    'uniform vec4 uPane, uPhoto, uSheet[8]; uniform vec3 uWave, uRoom[10]; uniform vec2 uO, uLamp, uView, uSize; uniform float uB, uH, uDpr, uT, uDark, uPtr, uGrow; uniform sampler2D uLit, uIce;', ABOUT,
+    'uniform vec4 uPane, uPhoto, uSheet[8], uWave[' + WAVES + '], uLamp; uniform mat3 uRoom[5]; uniform vec3 uHue; uniform vec2 uO, uView, uSize; uniform float uB, uH, uDpr, uT, uDark, uPtr, uGrow; uniform sampler2D uLit, uIce;', ABOUT,      // uLamp: the lamp that wanders, and the pointer's
     'vec3 over, wall, gold, frieze, ground; const vec2 KEEP = vec2(0.996109, 0.003891);',
     'float hash(vec2 p) { p = fract((p + 64.0) * vec2(0.1031, 0.11369)); p += dot(p, p.yx + 19.19); return fract((p.x + p.y) * p.x * 7.13 + p.y * 3.7); }',
     'float bump(float x, float m, float s) { x = (x - m) / s; return exp(-x * x); }',
+    'float blob(vec2 d, float r) { return exp(-dot(d, d) / r); }',
     'vec2 turn(vec2 t, float n) { return n > 2.5 ? vec2(t.y, -t.x) : n > 1.5 ? -t : n > 0.5 ? vec2(-t.y, t.x) : t; }',
     'vec2 back(vec2 t, float n) { return n > 2.5 ? vec2(-t.y, t.x) : n > 1.5 ? -t : n > 0.5 ? vec2(t.y, -t.x) : t; }',
     'vec2 bend(vec2 z, float n) { vec4 m = texture2D(uIce, turn(z, n) + 0.5); return back(vec2(dot(m.xy, KEEP), dot(m.zw, KEEP)) - 0.5, n) * 3.84; }',      // how far one half of the brick turns the light at z
@@ -1499,17 +1504,19 @@
     '}',
     'void main() {',
     '  vec2 g = (vec2(gl_FragCoord.x, uH * uDpr - gl_FragCoord.y) / uDpr - uO) / uB, lo, hi; float q, word, map, pane = 0.0, far = beyond(floor(g) + 0.5); if (far > uGrow) { gl_FragColor = vec4(0.0); return; }',
-    '  vec4 lit = brick(g, lo, hi, q, word, map); vec2 z0 = fract(g / q) - 0.5; float row = mod(0.5 * (lo.y + hi.y) * 8.0 / uSize.y, 16.0), n = floor(hash(lo + 4.0) * 4.0), m = mod(n + 1.0, 4.0); row = min(row, 16.0 - row);',      // the room is as high as the part of the wall in the banner; further down the page it is seen upside down and upright in turn
-    '  if (within(g, uPhoto)) { gl_FragColor = vec4(uRoom[0] * 0.14, 0.0); return; }',             // the photo hides this part
+    '  vec4 lit = brick(g, lo, hi, q, word, map); vec2 z0 = fract(g / q) - 0.5; float row = 0.5 * (lo.y + hi.y), n = floor(hash(lo + 4.0) * 4.0), m = mod(n + 1.0, 4.0); row = row < uSize.y ? abs(row) * 8.0 / uSize.y : mix(8.0 - 4.0 / uSize.y, 4.0 / uSize.y, abs(mod((row - uSize.y - 0.5) / 15.0 + 1.0, 2.0) - 1.0));',      // the room is as high as the part of the wall in the banner; further down the page it is seen upside down and upright in turn, each time over fifteen rows, so that one window does not show light and dark again and again
+    '  if (within(g, uPhoto)) { gl_FragColor = vec4(uRoom[0] * uHue * 0.14, 0.0); return; }',             // the photo hides this part
     '  if (within(g, uPane)) { lo = uPane.xy; hi = uPane.zw; pane = 1.0; }',          // the pane behind the name
     '  else if (far > 0.01) for (int i = 0; i < 8; i++) if (within(g, uSheet[i])) { lo = uSheet[i].xy; hi = uSheet[i].zw; pane = 1.0; }',          // the panes behind the rest of the page
     '  float px = 0.75 / (uB * uDpr), edge = q < 0.9 ? 0.66 : 1.0, pe = px / edge;',       // small bricks have thinner edges
     '  vec2 mid = 0.5 * (lo + hi), f = g - mid, w = (0.5 * (hi - lo) - abs(f)) / edge; float e0 = 0.03 - length(max(0.044 - w, 0.0)), e = 0.1 - length(max(0.114 - w, 0.0));',      // how far inside the edge of the brick, whose corners are round, and more so further in
-    '  float wd = distance(pane > 0.5 ? g : mid, uWave.xy) - uWave.z, k = uWave.z < 0.0 ? 1.0 : smoothstep(0.0, 1.2, -wd), flash = uWave.z < 0.0 ? 0.0 : exp(-wd * wd * 2.5); if (far > 0.01) { wd = uGrow - far - 1.2; flash += exp(-wd * wd * 0.8); }',
+    '  float wd, flash = 0.0; vec3 hue = uHue;',
+    '  for (int i = 0; i < ' + WAVES + '; i++) { vec4 v = uWave[i]; if (v.z < 0.0) break; wd = distance(pane > 0.5 ? g : mid, v.xy) - v.z; hue = mix(hue, max(1.0 - abs(v.w - vec3(0.0, 1.0, 2.0)), 0.0), smoothstep(0.0, 1.2, -wd)); flash += exp(-wd * wd * 2.5); }',      // every ripple brings its own colour; where several have passed, the latest one counts
+    '  flash = min(flash, 1.4); if (far > 0.01) { wd = uGrow - far - 1.2; flash += exp(-wd * wd * 0.8); }',
     '  vec3 dim = mix(vec3(1.0), vec3(0.42, 0.41, 0.37), uDark), dusk = mix(vec3(1.0), vec3(0.41, 0.45, 0.39), uDark);',
-    '  over = mix(uRoom[0], uRoom[5], k) * dusk; wall = mix(uRoom[1], uRoom[6], k) * dim; gold = mix(uRoom[2], uRoom[7], k) * dim; frieze = mix(uRoom[3], uRoom[8], k) * dusk; ground = mix(uRoom[4], uRoom[9], k) * dim;',
+    '  over = uRoom[0] * hue * dusk; wall = uRoom[1] * hue * dim; gold = uRoom[2] * hue * dim; frieze = uRoom[3] * hue * dusk; ground = uRoom[4] * hue * dim;',
     '  vec2 at = vec2(g.x, row + q * z0.y), s = (at - vec2(0.5 * uSize.x, 4.5)) / 12.0 + uView;',                       // the room is eight bricks high: each row looks from higher up than the one below it
-    '  float side = step(w.x, w.y), low = step(0.0, f.y) * (1.0 - side), high = smoothstep(3.6, 1.2, at.y), u = fract(g.x / uSize.x), run = 0.5 + 0.5 * sin(g.y * 1.7 + lo.x * 2.4) * sin(g.x * 1.3 + lo.y * 1.9), lamp = 0.0, own = map * lit.r, glow = 0.0, core = 0.0;',
+    '  float side = step(w.x, w.y), low = step(0.0, f.y) * (1.0 - side), high = smoothstep(3.6, 1.2, at.y), u = fract(g.x / uSize.x), run = 0.5 + 0.5 * sin(g.y * 1.7 + lo.x * 2.4) * sin(g.x * 1.3 + lo.y * 1.9), lamp = 0.0, own = map * lit.r, core = 0.0; vec2 glow = vec2(0.0);',
     '  vec3 c = vec3(0.0), mean = mix(mix(mix(wall, gold, 0.15 + 0.5 * (smoothstep(0.3, 0.1, u) + bump(u, 0.565, 0.15))), ground, 0.35 + 0.6 * smoothstep(5.5, 7.5, at.y)), mix(over, frieze, 0.25), 0.9 * high), trim = frieze;',
     '  {',
     '    vec2 P[4], V[4]; float seen = 0.0, part = pane > 0.5 ? 1.0 : 0.25;',
@@ -1519,7 +1526,7 @@
     '      b = mix(b, sign(b) * 0.98 - b, r);',                     // through the front half and the hollow, whose sides are like mirrors,
     '      a = (s + a) * (1.0 - 2.0 * r) + 0.6 * bend(vec2(-b.x, b.y), m) * vec2(-1.0, 1.0);',                                           // and the back half: the same mould, turned
     '      c += part * room(at + o, a, p, t); P[i] = p; V[i] = a; seen += part * t;',
-    '      a -= s; p = g + o + 1.1 * q * a - uLamp; glow += part * exp(-dot(p, p) / 0.035); p = z + 0.8 * a; core += part * exp(-dot(p, p) / 0.06);',      // the lamps close behind the wall
+    '      a -= s; p = g + o + 1.1 * q * a; glow += part * vec2(blob(p - uLamp.xy, 0.035), blob(p - uLamp.zw, 0.08)); core += part * blob(z + 0.8 * a, 0.06);',      // the lamps close behind the wall
     '    }',
     '    if (map > 0.5) { mean = vec3(0.0); for (int i = 0; i < 8; i++) { float w0 = 0.7854 * float(i) + 0.4, t; vec2 p; mean += 0.125 * room(vec2(mid.x, row), s + (mod(float(i), 2.0) < 0.5 ? 0.12 : 0.28) * vec2(cos(w0), sin(w0)), p, t); } trim = 1.2 * mean; }',        // on the map the glass must not add any light and shade of its own: this is what the brick shows on the average
     '    if (pane < 0.5) {',
@@ -1539,12 +1546,12 @@
     '  lamp += bead * (0.4 + r1) * (side > 0.5 ? 3.0 * high : (1.0 - low) * (1.5 + 2.0 * high)) * (1.0 - pane) * (1.0 - word) * smoothstep(0.07, 0.1, max(w.x, w.y) - 0.014);',
     '  c += (1.0 - c) * low * 0.5 * bump(w.y, 0.074 + 0.004 * sin(g.x * 41.0 + lo.y) + 0.003 * sin(g.x * 97.0), 0.009) * step(w.y, w.x - 0.01) * (0.45 + 0.55 * run) * (1.0 - pane) * (1.0 - word);',
     '  c = mix(c, ground * mix(1.0, 0.85, uDark), 0.4 * (pane + word) * (1.0 - rim));',
-    '  vec2 ld = g - uLamp; float near = exp(-dot(ld, ld) / 2.2) * uPtr, ex = 1.0 + 0.1 * sin(g.x * 0.5 + uT * 0.07) * sin(g.y * 0.6 - uT * 0.05);',
+    '  float idle = 0.35 * (1.0 - uPtr), near = idle * blob(g - uLamp.xy, 2.2) + uPtr * blob(g - uLamp.zw, 3.6), ex = 1.0 + 0.1 * sin(g.x * 0.5 + uT * 0.07) * sin(g.y * 0.6 - uT * 0.05);',
     '  ex = mix(ex, 1.0, map) + 0.25 * near * (1.0 - pane) * (1.0 - 0.6 * map) + 0.5 * lit.g + 0.35 * flash;',
     '  if (map > 0.5) { vec3 t = clamp(c / max(mean, vec3(0.03)), 0.4, 1.7); float l = dot(t, vec3(0.3, 0.5, 0.2)); t = mix(vec3(l), t, 0.6); c = heat(own * (0.74 + 0.42 * core + 0.3 * (l - 1.0))) * mix(vec3(1.0), t, 0.95 - 0.55 * own); }',      // the room gives the map the pattern of its glass, but no light, so that equal weights look the same in every row
-    '  c = c * ex + mix(uRoom[2], uRoom[7], k) * mix(1.0, 0.62, uDark) * 0.8 * glow * mix(uPtr, 1.2 * (uPtr - 0.35), map); lamp *= (1.0 + 1.5 * flash) * mix(1.0, 0.05 + 0.45 * own, map);',
+    '  c = c * ex + uRoom[2] * hue * mix(1.0, 0.62, uDark) * 0.8 * (dot(glow, vec2(idle * (1.0 - map), uPtr * (1.0 - 0.22 * map))) + 0.112 * uPtr * blob(g - uLamp.zw, 0.35)); lamp *= (1.0 + 1.5 * flash) * mix(1.0, 0.05 + 0.45 * own, map);',      // a little of the pointer's light stays in the glass itself, so that it does not go out between two bricks
     '  float joint = smoothstep(-pe, pe, e0);',
-    '  gl_FragColor = vec4(mix(uRoom[0] * 0.14, c, joint), joint * min(1.0, lamp * 0.125));',
+    '  gl_FragColor = vec4(mix(uRoom[0] * hue * 0.14, c, joint), joint * min(1.0, lamp * 0.125));',
     '}'];
   var AGLOW = [                                // the wall out of focus, at a quarter of the size: the glow round the lamps, and what is seen through frosted glass
     'precision mediump float; uniform sampler2D uA; uniform vec2 uD, uR;',
@@ -1659,14 +1666,15 @@
     if (reduce) grow = 1e4; else root.setAttribute('data-spreading', '');
     visible = true; size(); run();
   }
-  function attentionBusy(now) { return fading || !!aWave || wide && (grow < 1e4 || now - stir < 1500); }      // something moves: every frame is wanted
-  function attentionClick(x, y) {
-    var b = attentionPlace().b;
-    if (aWave) { aWave.then = [x, y]; return; }                         // one light after the other
-    aWave = { x: x / b, y: y / b, r: 0 }; aOld = aHue; aHue = (aHue + 1) % ROOM.length; aHead = (aHead + 4) % LAYERS.length; aPos = 7; aT = 0;
+  function attentionBusy(now) { return fading || aWaves.length > 0 || wide && (grow < 1e4 || now - stir < 1500); }      // something moves: every frame is wanted
+  function attentionClick(x, y) {              // light goes out from here; what is still on its way from earlier clicks goes on
+    var b = attentionPlace().b, n = aWaves.length;
+    if (n === WAVES) return;
+    aHead = (aHead + 4) % LAYERS.length; aPos = 7; aT = 0;
+    aWaves.push({ x: x / b, y: y / b, r: 0, hue: ((n ? aWaves[n - 1].hue : aHue) + 1) % ROOM.length, head: aHead });
   }
   function attention(T, dt) {
-    var a = att || attentionSetup(), K = G.kit, gl = K.gl, pr = a.pr, u, L = attentionPlace(), b = L.b, V, i, j, k, e = dt ? 1 - Math.exp(-dt * 4) : 1, x, y, c = [], hi = -1, hj = -1, v, all;
+    var a = att || attentionSetup(), K = G.kit, gl = K.gl, pr = a.pr, u, L = attentionPlace(), b = L.b, V, i, j, k, e = dt ? 1 - Math.exp(-dt * 4) : 1, x, y, n, hi = -1, hj = -1, v, all;
     if (!pr) return leave();
     if (wide) {
       grow = Math.max(0, Math.min(1e4, grow + dt * (going ? -(8 + 1.6 * Math.min(grow, 60)) : 3 + 1.5 * grow)));
@@ -1678,18 +1686,19 @@
 
     // The sentence comes once, word by word, and then stays. After that the map goes on to the next layer from time
     // to time, row by row; where somebody has clicked, it goes four layers further, together with the light.
-    function passed(x, y) { x -= aWave.x; y -= aWave.y; return x * x + y * y < aWave.r * aWave.r; }
+    function passed(v, x, y) { x -= v.x; y -= v.y; return x * x + y * y < v.r * v.r; }
     aT += dt;
     if (reduce) aPos = 7;
     else if (aPos < 7) { if (aT > 0.6) { aPos++; aT = 0; } }
-    else if (aT > 9 && !aWave) { aHead = (aHead + 1) % LAYERS.length; aT = 0; }
+    else if (aT > 9 && !aWaves.length) { aHead = (aHead + 1) % LAYERS.length; aT = 0; }
     x = (px / b - L.map[0]) * 2; y = (py / b - L.map[1]) * 2;
     if (aim && y > 0 && y < 8 && px / b > L.words[0] && x < 8) { hi = Math.floor(y); hj = x < 0 ? hi : Math.floor(x); }
     for (i = 0; i < 8; i++) {
       aOn[i] += ((i <= aPos ? 1 : 0) - aOn[i]) * e; all = 0;
       v = i * 36; aTex[v] = aTex[v + 1] = 0; aTex[v + 2] = 255 * aOn[i] * (hi < 0 || i === hi || i === hj ? 1 : 0.6); aTex[v + 3] = 255;
       for (j = 0, k = i * 8; j <= i; j++, k++) {                         // a softmax, like the model's own: the row adds up to one at every moment of a change
-        if (aWave ? passed(L.map[0] + (j + 0.5) / 2, L.map[1] + (i + 0.5) / 2) : reduce || aPos < 7 || aT > 0.16 * i + 0.05 * j) aOwn[k] = aHead;
+        for (n = aWaves.length - 1; n >= 0 && !passed(aWaves[n], L.map[0] + (j + 0.5) / 2, L.map[1] + (i + 0.5) / 2);) n--;
+        if (n >= 0) aOwn[k] = aWaves[n].head; else if (!aWaves.length && (reduce || aPos < 7 || aT > 0.16 * i + 0.05 * j)) aOwn[k] = aHead;
         v = Math.log(LAYERS[aOwn[k]][i][j] + 0.5);
         if (reduce) aZ[k] = v;
         else if (i > aPos) aZ[k] = aU[k] = 0;
@@ -1704,25 +1713,28 @@
       }
     }
 
-    // The light that a click sends through the wall.
-    if (aWave) {
-      aWave.r += dt * (4 + 0.8 * aWave.r);
-      x = Math.max(aWave.x - V.x / b, (V.x + V.w) / b - aWave.x) + 2; y = Math.max(aWave.y - V.y / b, (V.y + V.h) / b - aWave.y) + 2;
-      if (aWave.r * aWave.r > x * x + y * y) { c = aWave.then; aWave = null; if (c) attentionClick(c[0], c[1]); c = []; }
+    // The light that every click sends through the wall. Many at a time run faster, so that there is always room for one more.
+    e = dt * (1 + 0.25 * Math.max(0, aWaves.length - 4));
+    for (n = 0; n < aWaves.length; n++) {
+      v = aWaves[n]; v.r += e * (4 + 0.8 * v.r);
+      x = Math.max(v.x - V.x / b, (V.x + V.w) / b - v.x) + 2; y = Math.max(v.y - V.y / b, (V.y + V.h) / b - v.y) + 2;
+      if (v.r * v.r < x * x + y * y) continue;
+      aHue = v.hue; for (k = 0; k < n; k++) { aWaves[k].hue = aHue; aWaves[k].head = v.head; }           // it has been everywhere: any older one that is still on its way changes nothing any more
+      aWaves.splice(n--, 1);
     }
-    // A lamp wanders behind the wall until the pointer takes it.
+    // A lamp wanders behind the wall; it goes down while the pointer's own comes up where the pointer is.
     x = L.n * (0.5 + (wide ? 0.9 : 0.55) * Math.sin(T * 0.11)); y = L.rows * (0.45 + 0.35 * Math.sin(T * 0.23 + 1));
     if (wide) y += Math.max(0, -banner.getBoundingClientRect().top / b);
-    x += (px / b - x) * smooth(pa); y += (py / b - y) * smooth(pa);
 
     attentionSize(a);
     gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND);
     gl.bindTexture(gl.TEXTURE_2D, a.lit); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 9, 8, 0, gl.RGBA, gl.UNSIGNED_BYTE, aTex);
-    [aOld, aHue].forEach(function (k) { ROOM[k].forEach(function (v) { c.push(v[0] / 255, v[1] / 255, v[2] / 255); }); });
     function paint(V, pane, down) {            // the part V of the wall; pane: the one that stands out; down: by how many bricks this part seems to have been moved down
-      var W = Math.round(V.w * V.d), H = Math.round(V.h * V.d), near = [];
+      var W = Math.round(V.w * V.d), H = Math.round(V.h * V.d), near = [], waves = [];
       if (wide && !down) rects.forEach(function (r) { if (near.length < 32 && r[1] * b < V.y + V.h && r[3] * b > V.y) near.push.apply(near, r); });
       while (near.length < 32) near.push(0, 0, 0, 0);
+      aWaves.forEach(function (v) { waves.push(v.x, v.y - down, v.r, v.hue); });
+      while (waves.length < 4 * WAVES) waves.push(0, 0, -1, 0);
       function pass(pr, k, pics) {             // everything is drawn as one picture that fills this part of the target
         K.use(pr); u = pr.u; gl.bindFramebuffer(gl.FRAMEBUFFER, k < 0 ? null : a.to[k].f); gl.viewport(0, 0, k > 0 ? Math.ceil(W / 4) : W, k > 0 ? Math.ceil(H / 4) : H);
         pics.forEach(function (t, i) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); }); gl.activeTexture(gl.TEXTURE0);
@@ -1733,9 +1745,9 @@
         gl.uniform2f(u.uO, -V.x, -V.y); gl.uniform2f(u.uSize, L.n, L.rows); gl.uniform4fv(u.uPane, pane); gl.uniform4fv(u.uZone, L.zone); gl.uniform4fv(u.uWords, L.words); gl.uniform4fv(u.uMap, L.map); gl.uniform4fv(u['uSheet[0]'], near);
       }
       pass(pr, 0, [a.lit, a.ice]); place(); gl.uniform1i(u.uLit, 0); gl.uniform1i(u.uIce, 1);
-      gl.uniform3fv(u['uRoom[0]'], c);
-      gl.uniform4fv(u.uPhoto, L.photo); gl.uniform3f(u.uWave, aWave ? aWave.x : 0, aWave ? aWave.y - down : 0, aWave ? aWave.r : -1);
-      gl.uniform1f(u.uT, T % 4000); gl.uniform2f(u.uLamp, x, y - down); gl.uniform1f(u.uPtr, 0.35 + 0.65 * pa);
+      gl.uniformMatrix3fv(u['uRoom[0]'], false, PAINTS); gl.uniform3f(u.uHue, +(aHue === 0), +(aHue === 1), +(aHue === 2));
+      gl.uniform4fv(u.uPhoto, L.photo); gl.uniform4fv(u['uWave[0]'], waves);
+      gl.uniform1f(u.uT, T % 4000); gl.uniform4f(u.uLamp, x, y - down, px / b, py / b - down); gl.uniform1f(u.uPtr, pa);
       gl.uniform2f(u.uView, 0.16 * lean + 0.12 * Math.sin(T * 0.09), -0.07 * tip + 0.04 * Math.sin(T * 0.13 + 2));
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       pass(a.glow, 1, [a.to[0].t]); gl.uniform2f(u.uR, a.to[1].w, a.to[1].h); gl.uniform2f(u.uD, 1 / a.to[1].w, 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -1744,8 +1756,8 @@
       return H;
     }
     // The bar at the top stays in the window while the page scrolls, so the glass behind the menu is a picture of its
-    // own: the row of the wall above the banner, drawn first and copied. It need not be made anew for every frame.
-    if (wide && bar && (aWave || reduce || grow < 1e4 || bar.shade !== shade || !(T - barT < 0.1))) {
+    // own: the row of the wall above the banner, drawn first and copied. It need not be made anew for every frame, unless the lamp is there.
+    if (wide && bar && (aWaves.length || reduce || grow < 1e4 || bar.shade !== shade || !(T - barT < 0.1) || cx >= 0 && cy < 4 * b && performance.now() - stir < 300)) {
       i = -document.body.getBoundingClientRect().top; j = banner.getBoundingClientRect().top + i; k = Math.round(24 * V.d) / V.d; barT = T; bar.shade = shade;      // how far the page is scrolled, the height of the bar with the gap under it, and the margin that is cut off
       v = paint({ x: V.x, y: -j - k, w: V.w, h: j + 2 * k, d: V.d }, [-1, -j / b, L.n + 1, 0], i / b);
       var bw = Math.round(V.w * V.d), bh = Math.round(j * V.d);
@@ -1968,6 +1980,18 @@
     ctx.globalCompositeOperation = 'source-over';
   }
 
+  // The lamp behind the glass has to be at the pointer and not on its way there. What is drawn now is seen about a
+  // fortieth of a second later, so it goes to where the pointer will be by then: on from the last place, as fast as
+  // the pointer has just been moving.
+  function foresee(now, dt) {
+    var k = trail.length - 1, p = trail[k], a = p, x = 0, y = 0, age = now - (p ? p[0] : 0), on = Math.max(0, Math.min(1, (45 - age) / 20)), e = 1 - Math.exp(-dt * 125), far;
+    if (on > 0) {
+      while (k >= 0 && p[0] - trail[k][0] <= 40) a = trail[k--];
+      if (p[0] - a[0] > 4) { on *= (24 + Math.max(0, Math.min(16, age))) / (p[0] - a[0]); x = (p[1] - a[1]) * on; y = (p[2] - a[2]) * on; far = Math.sqrt(x * x + y * y) / 60; if (far > 1) { x /= far; y /= far; } }
+    }
+    gx += (x - gx) * e; gy += (y - gy) * e;
+  }
+
   function frame(now) {
     var wall = attentionOn(), busy = !wall || attentionBusy(now) || !wide && pa > 0.02;
     if (wide && busy && raf) {                 // a graphics card that cannot keep up gets a coarser picture of the large wall
@@ -1983,8 +2007,8 @@
         aim = wide || mx > -40 && mx < w + 40 && my > -40 && my < h + 40 ? 1 : 0;
         if (aim) {
           if (!placed || pa < 0.02) { px = lx = mx; py = ly = my; placed = true; }
-          var e = 1 - Math.exp(-dt * 14);
-          px += (mx - px) * e; py += (my - py) * e;
+          if (wall) { foresee(now, dt); px = mx + gx; py = my + gy; }
+          else { var e = 1 - Math.exp(-dt * 14); px += (mx - px) * e; py += (my - py) * e; }
           nx = Math.max(-1, Math.min(1, (mx - 0.73 * w) / (0.5 * w))); ny = Math.max(-1, Math.min(1, (my - 0.5 * h) / (0.5 * h)));
           if (wide) { nx = 2 * cx / window.innerWidth - 1; ny = 2 * cy / window.innerHeight - 1; }
           var mdx = mx - lx, mdy = my - ly, moved = Math.sqrt(mdx * mdx + mdy * mdy), j;
@@ -1995,7 +2019,7 @@
           lx = mx; ly = my;
         }
       } else { aim = 0; }
-      pa += (aim - pa) * (1 - Math.exp(-dt * (aim ? 7 : 2.2)));
+      pa += (aim - pa) * (1 - Math.exp(-dt * (!aim ? 2.2 : wall ? 10 : 7)));
       var et = 1 - Math.exp(-dt * 5);
       lean += (nx - lean) * et; tip += (ny - tip) * et;
       if (fading) { tint(); settle(); }
@@ -2063,13 +2087,16 @@
     if (grab && e.pointerType === 'mouse' && !e.buttons) letGo(e);       // the button came up outside the window
     if (grab) drag(e);
     if (e.pointerType === 'touch') return;
-    cx = e.clientX; cy = e.clientY; stir = performance.now();
+    stir = performance.now();
+    if (e.clientX !== cx || e.clientY !== cy) trail.push([Math.min(e.timeStamp, stir), e.clientX, e.clientY]);
+    if (trail.length > 8) trail.shift();
+    cx = e.clientX; cy = e.clientY;
   }, { passive: true });
   document.addEventListener('click', function (e) {      // a click on the clear glass beside the text
     if (!wide || banner.contains(e.target) || e.target.closest('.section,.foot,.hero__main,.nav,.lightbox') || !getSelection().isCollapsed) return;
     var r = banner.getBoundingClientRect(); attentionClick(e.clientX - r.left, e.clientY - r.top); run();
   });
-  document.addEventListener('mouseleave', function () { cx = -1; });
+  document.addEventListener('mouseleave', function () { cx = -1; trail.length = 0; });
   // A drag over the protein turns it; on a touch screen sideways only, so the page still scrolls.
   function drag(e) {
     if (e.pointerId !== grab.id) return;
