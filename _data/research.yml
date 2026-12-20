@@ -54,3 +54,62 @@
   summary: "A quantum search algorithm adapted to large-scale CITE-seq analysis."
   links:
     - { label: "Paper", url: "https://app.box.com/s/ok6j8dh33wwa5xo7kthkkultd08jlqln" }
+
+- title: "Mortgage Prepayment Modeling via a Smoothing Spline State Space Model"
+  authors: '<b>Haoran Lu</b>, Huimin Cheng, Ye Wang, Yaoguo Xie, Huan Yan, Xindong Wang, Ping Ma, Wenxuan Zhong'
+  badge: "JDS 2025"
+  venue: "Journal of Data Science, 23(4), 578–591, 2025"
+  media: "quads.png"
+  thumb: "thumb/quads.webp"
+  size: [960, 669]
+  summary: "A hidden Markov model with smoothing-spline transitions and emissions that uncovers the unobserved states behind mortgage prepayment."
+  links:
+    - { label: "Paper", url: "https://jds-online.org/journal/JDS/article/1406/info" }
+    - { label: "Code", url: "https://github.com/haoranlustat/QuadS" }
+
+- title: "Extracting True Virus SERS Spectra and Augmenting Data for Improved Virus Classification and Quantification"
+  authors: 'Yufang Liu, Yanjun Yang, <b>Haoran Lu</b>, Jiaheng Cui, Xianyan Chen, Ping Ma, Wenxuan Zhong, Yiping Zhao'
+  badge: "ACS Sensors 2025"
+  venue: "ACS Sensors, 10(6), 3941–3952, 2025"
+  media: "virus-sers.png"
+  thumb: "thumb/virus-sers.webp"
+  size: [960, 450]
+  summary: "Dual neural networks extract true virus spectra from SERS measurements, enabling data augmentation for virus classification and quantification."
+  links:
+    - { label: "Paper", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC12210261/" }
+
+- title: "Functional Regression for SERS Spectrum Transformation Across Diverse Instruments"
+  authors: 'Tao Wang, Yanjun Yang, <b>Haoran Lu</b>, Jiaheng Cui, Xianyan Chen, Ping Ma, Wenxuan Zhong, Yiping Zhao'
+  badge: "Analyst 2025"
+  venue: "Analyst, 150(3), 460–469, 2025"
+  award: "Cover Page"
+  media: "sers-transfer.jpg"
+  thumb: "thumb/sers-transfer.webp"
+  size: [960, 728]
+  summary: "Penalized functional regression that maps SERS spectra from different instruments onto a standard one."
+  links:
+    - { label: "Paper", url: "https://doi.org/10.1039/d4an01177e" }
+    - { label: "Code", url: "https://doi.org/10.7910/DVN/ZRGPNV" }
+
+- title: "Efficient Multi-Task Inferencing: Model Merging with Gromov-Wasserstein Feature Alignment"
+  authors: 'Luyang Fang, Ehsan Latif, <b>Haoran Lu</b>, Yifan Zhou, Ping Ma, Xiaoming Zhai'
+  badge: "AIED 2025"
+  venue: "International Conference on Artificial Intelligence in Education, 2025"
+  media: "model-merging.png"
+  thumb: "thumb/model-merging.webp"
+  size: [960, 347]
+  summary: "Merges automatic-scoring models with similar feature distributions, measured by Gromov-Wasserstein distance, and halves the storage they need."
+  links:
+    - { label: "arXiv", url: "https://arxiv.org/abs/2503.09774" }
+
+- title: "Orthogonal Multimodality Integration and Clustering in Single-Cell Data"
+  authors: 'Yufang Liu, Yongkai Chen, <b>Haoran Lu</b>, Wenxuan Zhong, Guo-Cheng Yuan, Ping Ma'
+  badge: "BMC Bioinformatics 2024"
+  venue: "BMC Bioinformatics, 25(1), 164, 2024"
+  media: "omic.png"
+  thumb: "thumb/omic.webp"
+  size: [960, 493]
+  summary: "Clusters single cells using RNA together with the part of the protein signal that RNA does not explain."
+  links:
+    - { label: "Paper", url: "https://bmcbioinformatics.biomedcentral.com/articles/10.1186/s12859-024-05773-y" }
+    - { label: "Code", url: "https://github.com/lyfhei/OMIC" }
