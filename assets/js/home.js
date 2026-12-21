@@ -87,7 +87,6 @@
   var w = 0, h = 0, dpr = 1;
   var shade = 0, dark = false, fading = false;                     // how dark the page is, 0 to 1; whether it is more dark than light; whether it is on its way from one to the other
   var cx = -1, cy = -1, px = 0, py = 0, lx = 0, ly = 0, pa = 0, aim = 0, placed = false;
-  var trail = [], gx = 0, gy = 0;              // the last places the pointer was seen at, [when, x, y]; how far on from the last one the lamp behind the glass is
   var lean = 0, tip = 0;                       // how far the object is turned and tipped by the pointer, -1 to 1
   var raf = 0, last = 0, was = 0, visible = true, t0 = Math.random() * 600;
 
@@ -1982,18 +1981,6 @@
     if (a !== veil) { veil = a; banner.querySelectorAll('.hero__fx').forEach(function (c) { c.style.opacity = a; }); }
   }
 
-  // The lamp behind the glass has to be at the pointer and not on its way there. What is drawn now is seen about a
-  // fortieth of a second later, so it goes to where the pointer will be by then: on from the last place, as fast as
-  // the pointer has just been moving.
-  function foresee(now, dt) {
-    var k = trail.length - 1, p = trail[k], a = p, x = 0, y = 0, age = now - (p ? p[0] : 0), on = Math.max(0, Math.min(1, (45 - age) / 20)), e = 1 - Math.exp(-dt * 125), far;
-    if (on > 0) {
-      while (k >= 0 && p[0] - trail[k][0] <= 40) a = trail[k--];
-      if (p[0] - a[0] > 4) { on *= (24 + Math.max(0, Math.min(16, age))) / (p[0] - a[0]); x = (p[1] - a[1]) * on; y = (p[2] - a[2]) * on; far = Math.sqrt(x * x + y * y) / 60; if (far > 1) { x /= far; y /= far; } }
-    }
-    gx += (x - gx) * e; gy += (y - gy) * e;
-  }
-
   function frame(now) {
     var wall = attentionOn(), busy = !wall || attentionBusy(now) || !wide && pa > 0.02;
     if (wide && busy && raf) {                 // a graphics card that cannot keep up gets a coarser picture of the large wall
@@ -2009,7 +1996,7 @@
         aim = wide || mx > -40 && mx < w + 40 && my > -40 && my < h + 40 ? 1 : 0;
         if (aim) {
           if (!placed || pa < 0.02) { px = lx = mx; py = ly = my; placed = true; }
-          if (wall) { foresee(now, dt); px = mx + gx; py = my + gy; }
+          if (wall) { px = mx; py = my; }    // the lamp behind the glass: where the pointer was last seen, never ahead of it. One sent on to where the hand seemed to be going ran past the place where it stopped, and trembled with every guess
           else { var e = 1 - Math.exp(-dt * 14); px += (mx - px) * e; py += (my - py) * e; }
           nx = Math.max(-1, Math.min(1, (mx - 0.73 * w) / (0.5 * w))); ny = Math.max(-1, Math.min(1, (my - 0.5 * h) / (0.5 * h)));
           if (wide) { nx = 2 * cx / window.innerWidth - 1; ny = 2 * cy / window.innerHeight - 1; }
@@ -2090,8 +2077,6 @@
     if (grab) drag(e);
     if (e.pointerType === 'touch') return;
     stir = performance.now();
-    if (e.clientX !== cx || e.clientY !== cy) trail.push([Math.min(e.timeStamp, stir), e.clientX, e.clientY]);
-    if (trail.length > 8) trail.shift();
     cx = e.clientX; cy = e.clientY;
   }, { passive: true });
   // With the glass across the page a click anywhere sends light out, beside the words and on them; but not where something
@@ -2105,7 +2090,7 @@
     var r = banner.getBoundingClientRect(); attentionClick(e.clientX - r.left, e.clientY - r.top); run();
   });
   document.querySelector('main').addEventListener('click', function () {});      // an iPhone sends a click only to what has somebody listening below the body
-  document.addEventListener('mouseleave', function () { cx = -1; trail.length = 0; });
+  document.addEventListener('mouseleave', function () { cx = -1; });
   // A drag over the protein turns it; on a touch screen sideways only, so the page still scrolls.
   function drag(e) {
     if (e.pointerId !== grab.id) return;
