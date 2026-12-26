@@ -19,6 +19,7 @@
     - { label: "Paper", url: "https://proceedings.mlr.press/v335/lu26b.html" }
     - { label: "arXiv", url: "https://arxiv.org/abs/2605.16757" }
     - { label: "Code", url: "https://github.com/haoranlustat/NeuroMAS" }
+    - { label: "X Post", url: "https://x.com/lukelu226/status/2057115165036872009" }
 
 - title: "Optimal Gene Panel Selection for Targeted Spatial Transcriptomics Experiments"
   authors: '<b>Haoran Lu</b>, Luyang Fang, Orlando Zeng, Wenxuan Zhong, Guo-Cheng Yuan, Ping Ma'

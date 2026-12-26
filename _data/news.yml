@@ -1,9 +1,9 @@
 # Homepage news. Newest first, except an item deliberately pinned to the top. `text` supports inline HTML (links, <b>).
-# Style: "Our paper <b>Title</b> is accepted to / is published in <i>Journal</i>." then links in the order [Paper] [arXiv] [Code] [News].
+# Style: "Our paper <b>Title</b> is accepted to / is published in <i>Journal</i>." then links in the order [Paper] [arXiv] [Code] [News] [X Post].
 - date: "2026.11"
   text: 'Our project <b>Empowering generative AI models from snapshots to dynamics</b> received the Kempner Institute Accelerator Award. <a href="https://kempnerinstitute.harvard.edu/news/kempner-institute-announces-newest-accelerator-award-recipients-2/">[News]</a>'
 - date: "2026.12"
-  text: 'Our paper <b>Recursive Self-Deterioration: When Coupled Learning Mechanisms Undermine Self-Improvement</b> is accepted to ICLR 2027. <a href="https://openreview.net/forum?id=j8GSV186VS">[Paper]</a>'
+  text: 'Our paper <b>Recursive Self-Deterioration: When Coupled Learning Mechanisms Undermine Self-Improvement</b> is accepted to ICLR 2027. <a href="https://arxiv.org/abs/2612.31822">[Paper]</a> <a href="https://x.com/lukelu226/status/2134120003125359063">[X Post]</a>'
 - date: "2026.12"
   text: 'Selected for Google''s <b>Antigravity for Science</b> program.'
 - date: "2026.12"
@@ -11,7 +11,7 @@
 - date: "2026.12"
   text: 'Our paper <b>Large-Scale Feature Selection with a Coherent Ising Machine: Methods and Applications to Single-Cell Omics Data</b> is accepted to AAAI 2027.'
 - date: "2026.08"
-  text: 'Our paper on <b>NeuroMAS</b>, multi-agent systems as neural networks with joint reinforcement learning, received a Paper Award Honorable Mention at STAI-X 2026. <a href="https://proceedings.mlr.press/v335/lu26b.html">[Paper]</a> <a href="https://arxiv.org/abs/2605.16757">[arXiv]</a> <a href="https://github.com/haoranlustat/NeuroMAS">[Code]</a>'
+  text: 'Our paper on <b>NeuroMAS</b>, multi-agent systems as neural networks with joint reinforcement learning, received a Paper Award Honorable Mention at STAI-X 2026. <a href="https://proceedings.mlr.press/v335/lu26b.html">[Paper]</a> <a href="https://arxiv.org/abs/2605.16757">[arXiv]</a> <a href="https://github.com/haoranlustat/NeuroMAS">[Code]</a> <a href="https://x.com/lukelu226/status/2115253084209156297">[X Post]</a>'
 - date: "2026.06"
   text: 'Our paper on <b>ReconST</b>, optimal gene panel selection for targeted spatial transcriptomics, is published in <i>Nucleic Acids Research</i>. <a href="https://academic.oup.com/nar/article/54/11/gkag621/8709438">[Paper]</a> <a href="https://github.com/haoranlustat/ReconST">[Code]</a>'
 - date: "2026.05"
